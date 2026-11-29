@@ -106,7 +106,7 @@ test('question text and option validation reports each missing textbox separatel
   );
   assert.deepEqual(
     validateQuestionFields('س', ['گزینه اول', 'گزینه دوم']),
-    { text: 'متن سؤال باید حداقل دو حرف داشته باشد.' , options: [] },
+    { text: 'متن سؤال باید حداقل دو حرف داشته باشد.', options: [undefined, undefined] },
   );
   assert.equal(validateQuestionFields('متن سؤال', ['گزینه اول', 'گزینه دوم']), null);
 });
