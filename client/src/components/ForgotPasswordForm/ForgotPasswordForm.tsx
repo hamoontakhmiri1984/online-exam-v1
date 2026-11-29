@@ -31,6 +31,8 @@ function ForgotPasswordForm() {
   const [resetTicket, setResetTicket] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [newPasswordError, setNewPasswordError] = useState('');
+  const [confirmPasswordError, setConfirmPasswordError] = useState('');
   const otpCaptcha = useOtpCaptcha();
   const requesting = useRef(false);
   const [error, setError] = useState('');
@@ -144,16 +146,27 @@ function ForgotPasswordForm() {
   async function handleNewPasswordSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (requesting.current) return;
-    const invalid = validateIdentityField('password', { password: newPassword, confirmPassword, identifier });
-    if (invalid) {
-      setError(invalid);
+    const invalidPassword = validateIdentityField('password', {
+      password: newPassword,
+      confirmPassword,
+      identifier,
+    });
+    if (invalidPassword) {
+      setNewPasswordError(invalidPassword);
       return;
     }
-    if (newPassword !== confirmPassword) {
-      setError('رمز عبور و تکرار آن یکسان نیستند');
+    const invalidConfirmation = validateIdentityField('confirmPassword', {
+      password: newPassword,
+      confirmPassword,
+      identifier,
+    });
+    if (invalidConfirmation) {
+      setConfirmPasswordError(invalidConfirmation);
       return;
     }
 
+    setNewPasswordError('');
+    setConfirmPasswordError('');
     setError('');
     requesting.current = true;
     setLoading(true);
@@ -243,9 +256,34 @@ function ForgotPasswordForm() {
       {step === 'newPassword' && (
         <NewPasswordStep
           newPassword={newPassword}
-          onNewPasswordChange={setNewPassword}
+          onNewPasswordChange={(value) => {
+            setNewPassword(value);
+            setNewPasswordError('');
+            if (confirmPassword) {
+              setConfirmPasswordError(
+                validateIdentityField('confirmPassword', {
+                  password: value,
+                  confirmPassword,
+                  identifier,
+                }) ?? '',
+              );
+            }
+          }}
           confirmPassword={confirmPassword}
-          onConfirmPasswordChange={setConfirmPassword}
+          onConfirmPasswordChange={(value) => {
+            setConfirmPassword(value);
+            setConfirmPasswordError(
+              value
+                ? validateIdentityField('confirmPassword', {
+                    password: newPassword,
+                    confirmPassword: value,
+                    identifier,
+                  }) ?? ''
+                : '',
+            );
+          }}
+          newPasswordError={newPasswordError}
+          confirmPasswordError={confirmPasswordError}
           loading={loading}
           onSubmit={handleNewPasswordSubmit}
         />
