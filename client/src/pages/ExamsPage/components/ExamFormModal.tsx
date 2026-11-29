@@ -158,7 +158,7 @@ function ExamFormModal({
                 onChange={onCategoryChange}
               />
               {categoryError && (
-                <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <p id="exam-category-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
                   دسته‌بندی آزمون را انتخاب کنید.
                 </p>
               )}
