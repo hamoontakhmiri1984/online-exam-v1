@@ -6,6 +6,8 @@ type Props = {
   onNewPasswordChange: (value: string) => void;
   confirmPassword: string;
   onConfirmPasswordChange: (value: string) => void;
+  newPasswordError: string;
+  confirmPasswordError: string;
   loading: boolean;
   onSubmit: (event: React.FormEvent) => void;
 };
@@ -15,6 +17,8 @@ function NewPasswordStep({
   onNewPasswordChange,
   confirmPassword,
   onConfirmPasswordChange,
+  newPasswordError,
+  confirmPasswordError,
   loading,
   onSubmit,
 }: Props) {
@@ -31,6 +35,10 @@ function NewPasswordStep({
         placeholder="حداقل ۶ کاراکتر، ترکیبی از حرف و عدد"
         value={newPassword}
         onChange={(e) => onNewPasswordChange(e.target.value)}
+        error={newPasswordError}
+        onBlur={() => {
+          if (!newPassword.trim()) return;
+        }}
         showStrength
       />
       <PasswordField
@@ -43,11 +51,7 @@ function NewPasswordStep({
         placeholder="دوباره وارد کن"
         value={confirmPassword}
         onChange={(e) => onConfirmPasswordChange(e.target.value)}
-        error={
-          confirmPassword && confirmPassword !== newPassword
-            ? 'با رمز عبور بالا یکسان نیست'
-            : undefined
-        }
+        error={confirmPasswordError}
       />
       <Button type="submit" disabled={loading}>
         {loading ? 'در حال ثبت...' : 'تغییر رمز عبور'}
