@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthBack from '../AuthBack/AuthBack';
 import Captcha from '../Captcha/Captcha';
@@ -7,6 +8,7 @@ import IdentifierSummary from '../LoginForm/IdentifierSummary';
 import RoleStep from './RoleStep';
 import OtpStep from './OtpStep';
 import useSimpleSignup from './useSimpleSignup';
+import { validateIdentityField } from './signup.validation';
 import {
   detectIdentifierType,
   normalizeIdentifier,
@@ -31,6 +33,7 @@ export default function SignupForm() {
 function SimpleSignup({ identifier }: { identifier: string }) {
   const navigate = useNavigate();
   const form = useSimpleSignup(identifier);
+  const [passwordFieldError, setPasswordFieldError] = useState('');
   const captcha = form.captcha.required ? (
     <Captcha
       onChange={form.captcha.setCaptcha}
@@ -89,7 +92,16 @@ function SimpleSignup({ identifier }: { identifier: string }) {
             label="رمز عبور"
             placeholder="رمز عبور"
             value={form.password}
-            onChange={(event) => form.setPassword(event.target.value)}
+            onChange={(event) => {
+              form.setPassword(event.target.value);
+              if (passwordFieldError) setPasswordFieldError('');
+            }}
+            onBlur={() => setPasswordFieldError(validateIdentityField('password', {
+              identifier,
+              password: form.password,
+              confirmPassword: form.password,
+            }) ?? '')}
+            error={passwordFieldError}
             autoComplete="new-password"
             showRequirements
             showStrength
