@@ -57,6 +57,9 @@ function PasswordLoginForm({
 
   const [captchaResetSignal, setCaptchaResetSignal] = useState(0);
 
+  const passwordError =
+    serverError || (submitted && !password.trim() ? 'رمز عبور را وارد کنید' : '');
+
   function handlePasswordChange(event: React.ChangeEvent<HTMLInputElement>) {
     setPassword(event.target.value);
     if (serverError) setServerError('');
@@ -147,9 +150,9 @@ function PasswordLoginForm({
         placeholder="رمز عبور"
         value={password}
         onChange={handlePasswordChange}
-        error={serverError}
-        invalid={Boolean(serverError) || (submitted && !password)}
-        visualError={Boolean(serverError)}
+        error={passwordError}
+        invalid={Boolean(passwordError)}
+        visualError={Boolean(passwordError)}
       />
 
       <div className="flex items-center justify-between text-sm">
