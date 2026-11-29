@@ -36,7 +36,7 @@ const labelClassName =
   'mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300';
 
 const fieldClassName =
-  'min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-violet-400 dark:focus:ring-violet-500/10';
+  'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-violet-400 dark:focus:ring-violet-500/10';
 
 function ExamFormModal({
   isOpen,
@@ -82,13 +82,13 @@ function ExamFormModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      wide
+      medium
       label={isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
     >
       <div dir="rtl">
-        <header className="mb-4 flex items-center justify-between gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
+        <header className="mb-3 flex items-center justify-between gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
               <CalendarClock size={19} />
             </span>
             <div className="min-w-0">
@@ -107,7 +107,7 @@ function ExamFormModal({
             setAttempted(true);
             onSubmit(event);
           }}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-3"
           noValidate
         >
           {(validationError || saveError) && (
@@ -125,7 +125,7 @@ function ExamFormModal({
             </div>
           )}
 
-          <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          <section className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="min-w-0">
               <label htmlFor="exam-title" className={labelClassName}>
                 نام آزمون
@@ -195,7 +195,7 @@ function ExamFormModal({
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full min-w-0 sm:max-w-32">
                 <label htmlFor="exam-duration" className={labelClassName}>
@@ -231,7 +231,7 @@ function ExamFormModal({
                     type="button"
                     onClick={() => onDurationChange(preset)}
                     aria-pressed={durationMinutes === preset}
-                    className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset
+                    className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${durationMinutes === preset
                       ? 'bg-violet-600 text-white shadow-sm shadow-violet-600/20'
                       : 'border border-slate-200 bg-white text-slate-500 hover:border-violet-200 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-violet-500/10'
                     }`}
@@ -249,7 +249,7 @@ function ExamFormModal({
             )}
           </section>
 
-          <section className="flex min-w-0 items-center justify-between gap-4 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3 dark:border-violet-400/15 dark:bg-violet-500/[0.06]">
+          <section className="flex min-w-0 items-center justify-between gap-4 rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2.5 dark:border-violet-400/15 dark:bg-violet-500/[0.06]">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 اجازه مرور پاسخ‌ها
@@ -300,13 +300,13 @@ function ExamFormModal({
                 هنوز هیچ گروهی نساخته‌اید؛ ابتدا از صفحه گروه‌ها یک گروه بسازید.
               </p>
             ) : (
-              <div className="grid max-h-32 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-2 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-2">
+              <div className="grid max-h-24 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-1.5 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-2">
                 {availableGroups.map((group) => {
                   const checked = groupIds.includes(group.id);
                   return (
                     <label
                       key={group.id}
-                      className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${checked
+                      className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition ${checked
                         ? 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-400/40 dark:bg-violet-500/10 dark:text-violet-100'
                         : 'border-transparent bg-white text-slate-600 hover:border-slate-200 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-slate-600'
                       }`}
@@ -327,7 +327,7 @@ function ExamFormModal({
             )}
           </section>
 
-          <footer className="ui-equal-actions border-t border-slate-100 pt-3 dark:border-slate-800">
+          <footer className="ui-equal-actions border-t border-slate-100 pt-2.5 dark:border-slate-800">
             <button
               type="submit"
               disabled={isSubmitting}
