@@ -153,6 +153,8 @@ function ExamFormModal({
               <CategorySelect
                 label="دسته‌بندی"
                 value={category}
+                invalid={categoryError}
+                errorId="exam-category-error"
                 onChange={onCategoryChange}
               />
               {categoryError && (
