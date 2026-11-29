@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const groupCardColorSchema = z.enum(['Default', 'Stone', 'BlueGray', 'Sage', 'Sand', 'Lavender', 'Teal']);
+export const groupCardColorSchema = z.enum([
+  'Default',
+  'Stone',
+  'BlueGray',
+  'Sage',
+  'Sand',
+  'Lavender',
+  'Teal',
+]);
 
 export const createGroupSchema = z.object({
   name: z.string().trim().min(2).max(120),

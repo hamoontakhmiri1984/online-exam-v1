@@ -9,7 +9,8 @@ export function serializeGroup(group: {
   instructorId: string;
   joinCode: string;
   approvalStatus: 'Pending' | 'Approved' | 'Rejected';
-  cardColor: 'Default' | 'Stone' | 'BlueGray' | 'Sage' | 'Sand' | 'Lavender' | 'Teal';
+  cardColor:
+    'Default' | 'Stone' | 'BlueGray' | 'Sage' | 'Sand' | 'Lavender' | 'Teal';
   students: { id: string }[];
 }) {
   return {

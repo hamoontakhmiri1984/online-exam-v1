@@ -97,7 +97,11 @@ router.post(
       });
 
     const instructor = await prisma.user.findFirst({
-      where: { id: instructorId, role: 'Instructor', approvalStatus: 'Approved' },
+      where: {
+        id: instructorId,
+        role: 'Instructor',
+        approvalStatus: 'Approved',
+      },
       select: { id: true },
     });
     if (!instructor)
@@ -132,13 +136,9 @@ router.post(
     // explicitly and bypasses instructor-level quota accounting.
     const group = isAdmin
       ? await prisma.$transaction((db) => createWithPolicy(db))
-      : await withQuotaLock(
-          req.user!.sub,
-          'groups',
-          1,
-          createWithPolicy,
-          { requireTransaction: true },
-        );
+      : await withQuotaLock(req.user!.sub, 'groups', 1, createWithPolicy, {
+          requireTransaction: true,
+        });
 
     res.status(201).json(serializeGroup(group));
   }),

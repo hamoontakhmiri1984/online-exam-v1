@@ -159,7 +159,7 @@ test('ticketing separates student and instructor requests, provides unique track
   const outsider = await user('Instructor');
   const outsiderId = ids.at(-1)!;
   const admin = await user('SuperAdmin');
-  const unrelatedStudent = await user('Student');
+  await user('Student');
   const unrelatedStudentId = ids.at(-1)!;
   await prisma.group.create({
     data: {
@@ -204,7 +204,10 @@ test('ticketing separates student and instructor requests, provides unique track
   const teacherStudents = (await (
     await request('/teacher/students', instructor)
   ).json()) as Array<{ id: string }>;
-  assert.deepEqual(teacherStudents.map((row) => row.id), [studentId]);
+  assert.deepEqual(
+    teacherStudents.map((row) => row.id),
+    [studentId],
+  );
   const outsiderStudents = (await (
     await request('/teacher/students', outsider)
   ).json()) as Array<{ id: string }>;
@@ -212,13 +215,15 @@ test('ticketing separates student and instructor requests, provides unique track
   assert.equal((await request('/teacher/students', student)).status, 403);
 
   assert.equal(
-    (await request('/tickets', instructor, {
-      studentId: unrelatedStudentId,
-      subject: 'پیام غیرمجاز',
-      category: 'Other',
-      priority: 'Normal',
-      body: 'این دانشجو در گروه من نیست.',
-    })).status,
+    (
+      await request('/tickets', instructor, {
+        studentId: unrelatedStudentId,
+        subject: 'پیام غیرمجاز',
+        category: 'Other',
+        priority: 'Normal',
+        body: 'این دانشجو در گروه من نیست.',
+      })
+    ).status,
     400,
   );
 
@@ -253,15 +258,28 @@ test('ticketing separates student and instructor requests, provides unique track
   };
   assert.equal(teacherStartedTicket.userId, studentId);
   assert.equal(teacherStartedTicket.assignedInstructorId, instructorId);
-  assert.equal((await request(`/tickets/${teacherStartedTicket.id}`, student)).status, 200);
-  assert.equal((await request(`/tickets/${teacherStartedTicket.id}`, instructor)).status, 200);
-  assert.equal((await request(`/tickets/${teacherStartedTicket.id}`, outsider)).status, 404);
+  assert.equal(
+    (await request(`/tickets/${teacherStartedTicket.id}`, student)).status,
+    200,
+  );
+  assert.equal(
+    (await request(`/tickets/${teacherStartedTicket.id}`, instructor)).status,
+    200,
+  );
+  assert.equal(
+    (await request(`/tickets/${teacherStartedTicket.id}`, outsider)).status,
+    404,
+  );
   const teacherStartedMessages = (await (
     await request(`/tickets/${teacherStartedTicket.id}/messages`, student)
   ).json()) as Array<{ body: string; fromStaff: boolean }>;
-  assert.ok(teacherStartedMessages.some(message =>
-    message.body === 'برای هماهنگی جلسهٔ بعدی کلاس پیام می‌دهم.' && message.fromStaff,
-  ));
+  assert.ok(
+    teacherStartedMessages.some(
+      (message) =>
+        message.body === 'برای هماهنگی جلسهٔ بعدی کلاس پیام می‌دهم.' &&
+        message.fromStaff,
+    ),
+  );
 
   const instructorResponse = await request('/tickets', instructor, {
     subject: 'خطای بانک سوال',

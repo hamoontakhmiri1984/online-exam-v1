@@ -98,11 +98,8 @@ test('captcha threshold is scoped to the same IP and login identity', async () =
 
 test('captcha state survives a successful-login counter reset only for its own identity', async () => {
   const redis = createRedis();
-  const {
-    clearIpFailures,
-    isCaptchaRequired,
-    registerIpFailure,
-  } = loadLoginSecurity(redis);
+  const { clearIpFailures, isCaptchaRequired, registerIpFailure } =
+    loadLoginSecurity(redis);
   const ip = 'shared-proxy';
   const accountA = 'PHONE:09123456789';
   const accountB = 'PHONE:09111111111';
