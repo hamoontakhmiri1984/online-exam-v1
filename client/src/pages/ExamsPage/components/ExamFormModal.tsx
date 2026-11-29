@@ -308,7 +308,7 @@ function ExamFormModal({
                       key={group.id}
                       className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition ${checked
                         ? 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-400/40 dark:bg-violet-500/10 dark:text-violet-100'
-                        : 'border-transparent bg-white text-slate-600 hover:border-slate-200 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-slate-600'
+                        : 'border-transparent bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/70 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-violet-400/40 dark:hover:bg-violet-500/10'
                       }`}
                     >
                       <input

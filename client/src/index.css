@@ -225,7 +225,7 @@ select:not([multiple]):not([size]) option {
 input[type="checkbox"], input[type="radio"] {
   accent-color: #7c3aed;
 }
-input[type="checkbox"], input[type="radio"]:focus-visible {
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
   outline: 2px solid #a78bfa;
   outline-offset: 2px;
 }
