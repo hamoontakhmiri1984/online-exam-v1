@@ -377,14 +377,14 @@ input[type="checkbox"], input[type="radio"]:checked {
 
 /* Peer actions in the same row share equal width, height and alignment. */
 .ui-equal-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  display: flex;
   align-items: stretch;
   gap: 0.75rem;
 }
 
 .ui-equal-actions > :is(button, a) {
   display: inline-flex;
+  flex: 1 1 0;
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
@@ -395,6 +395,6 @@ input[type="checkbox"], input[type="radio"]:checked {
 
 @media (max-width: 420px) {
   .ui-equal-actions {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
   }
 }
