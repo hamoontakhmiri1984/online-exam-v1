@@ -93,6 +93,8 @@ function ForgotPasswordForm() {
         setCodeError('');
         setCooldown(RESEND_COOLDOWN_SECONDS);
         setStep('code');
+      } else if (result.captchaRequired) {
+        setCaptchaError(result.message);
       } else {
         setIdentifierError(result.message);
       }
@@ -126,6 +128,8 @@ function ForgotPasswordForm() {
         setCode('');
         setCodeError('');
         setCooldown(RESEND_COOLDOWN_SECONDS);
+      } else if (result.captchaRequired) {
+        setCaptchaError(result.message);
       } else {
         setError(result.message);
       }
