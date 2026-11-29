@@ -147,7 +147,7 @@ function ExamFormModal({
               )}
             </div>
 
-            <div className={`min-w-0 ${categoryError ? '[&_select]:!border-rose-500' : ''}`}>
+            <div className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_select]:!border-rose-500' : ''}`}>
               <CategorySelect
                 label="دسته‌بندی"
                 value={category}
@@ -187,7 +187,7 @@ function ExamFormModal({
                 invalid={timeError}
               />
               <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                قالب ۲۴ ساعته؛ مثلاً ۱۴:۳۰
+                مثلاً ۱۴:۳۰؛ انتخاب قالب ۱۲ یا ۲۴ ساعته از منوی ساعت
               </p>
               {timeError && (
                 <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
