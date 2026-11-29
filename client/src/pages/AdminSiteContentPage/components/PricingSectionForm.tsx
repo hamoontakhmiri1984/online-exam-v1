@@ -51,7 +51,7 @@ function PricingSectionForm({ initialData, saving, onSave }: PricingSectionFormP
           aria-describedby={fieldErrors.title ? 'site-section-title-error' : undefined}
           onChange={(e) => {
             setTitle(e.target.value);
-            if (fieldErrors.title) setFieldErrors(previous => ({ ...previous, title: undefined }));
+            if (fieldErrors.title && e.target.value.trim()) setFieldErrors(previous => ({ ...previous, title: undefined }));
           }}
           className={fieldErrors.title ? inputClass + ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : inputClass}
         />
@@ -67,7 +67,7 @@ function PricingSectionForm({ initialData, saving, onSave }: PricingSectionFormP
           aria-describedby={fieldErrors.subtitle ? 'site-section-subtitle-error' : undefined}
           onChange={(e) => {
             setSubtitle(e.target.value);
-            if (fieldErrors.subtitle) setFieldErrors(previous => ({ ...previous, subtitle: undefined }));
+            if (fieldErrors.subtitle && e.target.value.trim()) setFieldErrors(previous => ({ ...previous, subtitle: undefined }));
           }}
           className={fieldErrors.subtitle ? inputClass + ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : inputClass}
         />
