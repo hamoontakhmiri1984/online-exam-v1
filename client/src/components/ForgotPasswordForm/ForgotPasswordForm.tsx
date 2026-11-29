@@ -211,7 +211,7 @@ function ForgotPasswordForm() {
       <AuthBack onClick={back} disabled={loading || resending} />
       <StepIndicator steps={STEP_LABELS} currentIndex={wizardIndex} />
 
-      {error && (
+      {error && step !== 'code' && (
         <p className="text-danger-600 dark:text-danger-400 text-sm bg-danger-50 dark:bg-danger-950/40 border border-danger-100 dark:border-danger-900 rounded-lg px-3 py-2">
           {error}
         </p>
@@ -235,7 +235,7 @@ function ForgotPasswordForm() {
           identifier={identifier}
           code={code}
           onCodeChange={setCode}
-          hasError={Boolean(error)}
+          error={error}
           cooldown={cooldown}
           captcha={otpCaptcha.captcha}
           captchaRequired={otpCaptcha.required}
