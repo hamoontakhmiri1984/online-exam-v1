@@ -39,6 +39,7 @@ function Editor({ id }: { id?: string }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
+  const [titleError, setTitleError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const pending = useRef(false);
@@ -94,9 +95,11 @@ function Editor({ id }: { id?: string }) {
     event.preventDefault();
     if (pending.current || selecting) return;
     if (title.trim().length < 2) {
-      setError("نام تمرین الزامی است و باید حداقل دو حرف داشته باشد.");
+      setTitleError("نام تمرین باید حداقل دو حرف داشته باشد.");
+      setError("");
       return;
     }
+    setTitleError("");
     if (!frozen && !selected.length) {
       setError("حداقل یک سؤال انتخاب کنید.");
       return;
@@ -159,15 +162,20 @@ function Editor({ id }: { id?: string }) {
               <label className="block text-sm">
                 نام تمرین
                 <input
-                  className={`${input} mt-2`}
+                  className={`${input} mt-2 ${titleError ? '!border-rose-500 focus:!ring-rose-100' : ''}`}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (titleError) setTitleError("");
+                  }}
                   required
-                  aria-invalid={!!error && title.trim().length < 2}
+                  aria-invalid={Boolean(titleError)}
+                  aria-describedby={titleError ? "practice-title-error" : undefined}
                   minLength={2}
                   maxLength={160}
                   placeholder="مثلاً مرور فصل اول ریاضی"
                 />
+                {titleError && <p id="practice-title-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{titleError}</p>}
               </label>
               <label className="block text-sm">
                 توضیحات (اختیاری)
