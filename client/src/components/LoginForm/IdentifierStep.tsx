@@ -28,7 +28,6 @@ function IdentifierStep({
   const [googleActive, setGoogleActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     onIdentifierChange(event.target.value);
@@ -39,7 +38,8 @@ function IdentifierStep({
   }
 
   function handleBlur() {
-    if (!identifier.trim() && !submitted) {
+    if (!identifier.trim()) {
+      setError('');
       return;
     }
 
@@ -49,7 +49,11 @@ function IdentifierStep({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    setSubmitted(true);
+    if (!identifier.trim()) {
+      setError('');
+      inputRef.current?.focus();
+      return;
+    }
 
     const validationError = validateIdentifier(identifier);
 
@@ -91,7 +95,6 @@ function IdentifierStep({
                 onChange={handleChange}
                 onBlur={handleBlur}
                 error={error}
-                reserveErrorSpace
                 ltrInput
               />
             </div>

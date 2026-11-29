@@ -60,6 +60,32 @@ for (const kind of ['phone', 'email'] as const) test(`signup ${kind}: validation
   expect(attempts).toBe(2);
 });
 
+test('empty login identifier remains visually clean after Continue', async ({ page }) => {
+  let entryRequests = 0;
+  await page.route('http://127.0.0.1:4109/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/auth/refresh') {
+      await route.fulfill({ status: 401, json: { error: 'نشست موجود نیست' } });
+    } else if (path === '/auth/entry') {
+      entryRequests += 1;
+      await route.fulfill({ json: { identifier: 'student@example.test', next: 'password' } });
+    } else {
+      await route.fulfill({ status: 503, json: { error: 'درخواست غیرمنتظره' } });
+    }
+  });
+
+  await page.goto('/login');
+  const identifier = page.locator('#login-identifier');
+  await expect(identifier).toBeVisible();
+  await page.getByRole('button', { name: 'ادامه', exact: true }).click();
+
+  await expect(identifier).toBeFocused();
+  await expect(page.locator('#login-identifier-error')).toHaveCount(0);
+  await expect(identifier).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('label[for="login-identifier"]')).not.toHaveCSS('color', 'rgb(220, 38, 38)');
+  expect(entryRequests).toBe(0);
+});
+
 for (const dark of [false, true]) test(`login accessibility: ${dark ? 'dark' : 'light'}`, async ({ page }) => {
   await page.addInitScript(dark => localStorage.setItem('theme', dark ? 'dark' : 'light'), dark);
   await page.route('http://127.0.0.1:4109/**', route => route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' }));
