@@ -34,13 +34,13 @@ function readPillars(data: Record<string, unknown>): Pillar[] {
 function AboutSectionForm({ initialData, saving, onSave }: AboutSectionFormProps) {
   const [formError, setFormError] = useState('');
   const [attempted, setAttempted] = useState(false);
-  const titleError = attempted && !title.trim();
-  const descriptionError = attempted && !description.trim();
   const [title, setTitle] = useState(() => readString(initialData, 'title'));
   const [description, setDescription] = useState(() =>
     readString(initialData, 'description')
   );
   const [pillars, setPillars] = useState<Pillar[]>(() => readPillars(initialData));
+  const titleError = attempted && !title.trim();
+  const descriptionError = attempted && !description.trim();
 
   function updatePillar(index: number, patch: Partial<Pillar>) {
     setPillars((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
