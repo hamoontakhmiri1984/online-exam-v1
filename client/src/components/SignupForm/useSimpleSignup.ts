@@ -132,7 +132,11 @@ export default function useSimpleSignup(identifier: string) {
   }
 
   async function verify(value: string) {
-    if (lock.current || value.length !== 6) return;
+    if (lock.current) return;
+    if (value.length !== 6) {
+      setError('کد ۶ رقمی را کامل وارد کنید');
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError('');
