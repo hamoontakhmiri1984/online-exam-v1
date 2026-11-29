@@ -38,23 +38,12 @@ function IdentifierStep({
   }
 
   function handleBlur() {
-    if (!identifier.trim()) {
-      setError('');
-      return;
-    }
-
     setError(validateIdentifier(identifier) ?? '');
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!identifier.trim()) {
-      setError('');
-      inputRef.current?.focus();
-      return;
-    }
-
     const validationError = validateIdentifier(identifier);
 
     if (validationError) {
