@@ -289,7 +289,7 @@ test('empty password login shows its validation message below without red field 
   await expect(password).toBeVisible();
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
 
-  await expect(page.getByText('رمز عبور را وارد کنید', { exact: true })).toBeVisible();
+  await expect(page.locator('#login-password-error')).toHaveCount(0);
   await expect(password).toHaveAttribute('aria-invalid', 'true');
 
   const borderColor = await password.evaluate(input => getComputedStyle(input).borderTopColor);

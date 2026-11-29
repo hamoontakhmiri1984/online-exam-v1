@@ -31,8 +31,6 @@ type Props = {
   onSuccess: (onboardingCompleted: boolean) => void;
 };
 
-const PASSWORD_REQUIRED_MESSAGE = 'رمز عبور را وارد کنید';
-
 function PasswordLoginForm({
   identifier,
   rememberMe,
@@ -51,8 +49,6 @@ function PasswordLoginForm({
 
   const [password, setPassword] = useState('');
 
-  const [passwordError, setPasswordError] = useState('');
-
   const [serverError, setServerError] = useState('');
 
   const [submitted, setSubmitted] = useState(false);
@@ -65,17 +61,7 @@ function PasswordLoginForm({
     setPassword(event.target.value);
     if (serverError) setServerError('');
 
-    if (passwordError) {
-      setPasswordError('');
-    }
-  }
-
-  function handlePasswordBlur() {
-    if (!password && !submitted) {
-      return;
-    }
-
-    setPasswordError(password ? '' : PASSWORD_REQUIRED_MESSAGE);
+    setSubmitted(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +74,6 @@ function PasswordLoginForm({
     setSubmitted(true);
 
     if (!password) {
-      setPasswordError(PASSWORD_REQUIRED_MESSAGE);
       passwordRef.current?.focus();
       return;
     }
@@ -162,10 +147,9 @@ function PasswordLoginForm({
         placeholder="رمز عبور"
         value={password}
         onChange={handlePasswordChange}
-        onBlur={handlePasswordBlur}
-        error={passwordError || serverError}
+        error={serverError}
+        invalid={Boolean(serverError) || (submitted && !password)}
         visualError={Boolean(serverError)}
-        reserveErrorSpace
       />
 
       <div className="flex items-center justify-between text-sm">
