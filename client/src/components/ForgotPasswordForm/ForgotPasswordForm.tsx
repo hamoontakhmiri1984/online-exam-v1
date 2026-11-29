@@ -267,6 +267,7 @@ function ForgotPasswordForm() {
             if (identifierError) setIdentifierError(validateIdentifier(value) ?? '');
           }}
           identifierError={identifierError}
+          onIdentifierBlur={(value) => setIdentifierError(validateIdentifier(value) ?? '')}
           captcha={otpCaptcha.captcha}
           captchaRequired={otpCaptcha.required}
           captchaError={captchaError}
