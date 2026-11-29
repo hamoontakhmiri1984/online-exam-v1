@@ -95,15 +95,24 @@ function useGroupFormModal({
     isOpen,
     editingId,
     name,
-    setName,
+    setName: (value: string) => {
+      setName(value);
+      setValidationError(null);
+    },
     category,
-    setCategory,
+    setCategory: (value: Category | '') => {
+      setCategory(value);
+      setValidationError(null);
+    },
     studentIds,
     toggleStudent,
     cardColor,
     setCardColor,
     selectedInstructorId,
-    setSelectedInstructorId,
+    setSelectedInstructorId: (value: string) => {
+      setSelectedInstructorId(value);
+      setValidationError(null);
+    },
     validationError,
     dismissValidationError: () => setValidationError(null),
     openAdd,
