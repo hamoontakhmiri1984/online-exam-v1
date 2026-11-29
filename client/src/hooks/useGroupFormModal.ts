@@ -61,15 +61,23 @@ function useGroupFormModal({
     );
   }
 
+  function getValidationError(
+    nextName = name,
+    nextCategory = category,
+    nextInstructorId = selectedInstructorId,
+  ) {
+    if (nextName.trim().length < 2) return 'نام گروه باید حداقل دو حرف داشته باشد.';
+    if (!nextCategory) return 'دسته‌بندی را انتخاب کنید.';
+    if (isAdmin && !nextInstructorId) return 'مدرس مسئول گروه را انتخاب کنید.';
+    return null;
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
-    if (name.trim().length < 2 || !category) {
-      setValidationError('نام گروه باید حداقل دو حرف باشد و دسته‌بندی انتخاب شود.');
-      return;
-    }
-    if (isAdmin && !selectedInstructorId) {
-      setValidationError('مدرس مسئول گروه را انتخاب کنید.');
+    const invalid = getValidationError();
+    if (invalid) {
+      setValidationError(invalid);
       return;
     }
 
@@ -97,12 +105,12 @@ function useGroupFormModal({
     name,
     setName: (value: string) => {
       setName(value);
-      setValidationError(null);
+      if (validationError) setValidationError(getValidationError(value));
     },
     category,
     setCategory: (value: Category | '') => {
       setCategory(value);
-      setValidationError(null);
+      if (validationError) setValidationError(getValidationError(name, value));
     },
     studentIds,
     toggleStudent,
@@ -111,7 +119,7 @@ function useGroupFormModal({
     selectedInstructorId,
     setSelectedInstructorId: (value: string) => {
       setSelectedInstructorId(value);
-      setValidationError(null);
+      if (validationError) setValidationError(getValidationError(name, category, value));
     },
     validationError,
     dismissValidationError: () => setValidationError(null),
