@@ -9,25 +9,20 @@ import IdentifierSummary from './IdentifierSummary';
 import Button from '../Button/Button';
 import Captcha from '../Captcha/Captcha';
 import PasswordField from '../PasswordField/PasswordField';
+import FieldError from '../FieldError/FieldError';
 
 type Props = {
   identifier: string;
   rememberMe: boolean;
   captchaRequired: boolean;
   captcha: CaptchaAnswer | null;
-
   onBack?: () => void;
   onEdit: () => void;
-
   onChangeMethod: () => void;
   codeLabel: string;
-
   onRememberMeChange: (value: boolean) => void;
-
   onCaptchaChange: (value: CaptchaAnswer | null) => void;
-
   onCaptchaRequired: () => void;
-
   onSuccess: (onboardingCompleted: boolean) => void;
 };
 
@@ -46,44 +41,41 @@ function PasswordLoginForm({
   onSuccess,
 }: Props) {
   const passwordRef = useRef<HTMLInputElement>(null);
-
   const [password, setPassword] = useState('');
-
   const [serverError, setServerError] = useState('');
-
+  const [captchaError, setCaptchaError] = useState('');
   const [submitted, setSubmitted] = useState(false);
-
   const [loading, setLoading] = useState(false);
-
   const [captchaResetSignal, setCaptchaResetSignal] = useState(0);
 
   function handlePasswordChange(event: React.ChangeEvent<HTMLInputElement>) {
     setPassword(event.target.value);
     if (serverError) setServerError('');
-
     setSubmitted(false);
+  }
+
+  function handleCaptchaChange(value: CaptchaAnswer | null) {
+    onCaptchaChange(value);
+    if (value) setCaptchaError('');
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (loading) {
-      return;
-    }
+    if (loading) return;
 
     setSubmitted(true);
-
     if (!password) {
       passwordRef.current?.focus();
       return;
     }
 
     if (captchaRequired && !captcha) {
-      setServerError('کد تصویر امنیتی را وارد کنید');
+      setCaptchaError('کد تصویر امنیتی را وارد کنید');
       return;
     }
 
     setServerError('');
+    setCaptchaError('');
     setLoading(true);
 
     let signedIn = false;
@@ -92,22 +84,21 @@ function PasswordLoginForm({
         identifier,
         password,
         rememberMe,
-        captcha ?? undefined
+        captcha ?? undefined,
       );
 
       if (result.status === 'success') {
         onCaptchaChange(null);
-
         onSuccess(result.user.onboardingCompleted);
         signedIn = true;
-
         return;
       }
 
-      setServerError(result.message);
-
       if (result.captchaRequired) {
+        setCaptchaError(result.message);
         onCaptchaRequired();
+      } else {
+        setServerError(result.message);
       }
 
       if (result.captchaRequired || captchaRequired) {
@@ -115,10 +106,12 @@ function PasswordLoginForm({
         setCaptchaResetSignal((current) => current + 1);
       }
     } finally {
-      // Keep the button busy while the destination route loads.
       if (!signedIn) setLoading(false);
     }
   }
+
+  const passwordError =
+    serverError || (submitted && !password ? 'رمز عبور را وارد کنید' : '');
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -147,9 +140,8 @@ function PasswordLoginForm({
         placeholder="رمز عبور"
         value={password}
         onChange={handlePasswordChange}
-        error={serverError}
-        invalid={Boolean(serverError) || (submitted && !password)}
-        visualError={Boolean(serverError)}
+        error={passwordError}
+        reserveErrorSpace
       />
 
       <div className="flex items-center justify-between text-sm">
@@ -173,7 +165,10 @@ function PasswordLoginForm({
       </div>
 
       {captchaRequired && (
-        <Captcha onChange={onCaptchaChange} resetSignal={captchaResetSignal} />
+        <>
+          <Captcha onChange={handleCaptchaChange} resetSignal={captchaResetSignal} />
+          <FieldError message={captchaError} />
+        </>
       )}
 
       <Button type="submit" disabled={loading || (captchaRequired && !captcha)}>
