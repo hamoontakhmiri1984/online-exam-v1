@@ -71,7 +71,7 @@ function GroupFormModal({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} wide label="فرم گروه آموزشی">
+    <Modal isOpen={isOpen} onClose={onClose} medium label="فرم گروه آموزشی">
       <div dir="rtl">
         <header className="mb-4 flex items-center justify-between gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
           <div>
@@ -139,7 +139,7 @@ function GroupFormModal({
             </div>
           )}
 
-          <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          <section className="grid min-w-0 grid-cols-1 gap-3">
             <div className="min-w-0">
               <label htmlFor="group-name" className={labelClassName}>
                 نام گروه
@@ -178,7 +178,7 @@ function GroupFormModal({
               رنگ دلخواه را برای تشخیص سریع‌تر گروه انتخاب کنید.
             </p>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 aria-label="رنگ پیش‌فرض بنفش"
