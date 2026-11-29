@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Question } from '../api/questionApi';
+import { validateQuestionFields, type QuestionFieldErrors } from '../utils/questionFieldValidation';
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
@@ -22,10 +23,12 @@ function useQuestionFormModal({
   const [options, setOptions] = useState<string[]>(['', '']);
   const [correctOptionIndex, setCorrectOptionIndex] = useState(0);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<QuestionFieldErrors | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function openAdd() {
     setValidationError(null);
+    setFieldErrors(null);
     setEditingId(null);
     setText('');
     setOptions(['', '']);
@@ -35,6 +38,7 @@ function useQuestionFormModal({
 
   function openEdit(question: Question) {
     setValidationError(null);
+    setFieldErrors(null);
     setEditingId(question.id);
     setText(question.text);
     setOptions(question.options);
@@ -45,10 +49,18 @@ function useQuestionFormModal({
   function close() {
     setIsOpen(false);
     setValidationError(null);
+    setFieldErrors(null);
+  }
+
+  function updateText(value: string) {
+    setText(value);
+    if (fieldErrors) setFieldErrors(validateQuestionFields(value, options));
   }
 
   function updateOptionText(index: number, value: string) {
-    setOptions((prev) => prev.map((opt, i) => (i === index ? value : opt)));
+    const nextOptions = options.map((opt, i) => (i === index ? value : opt));
+    setOptions(nextOptions);
+    if (fieldErrors) setFieldErrors(validateQuestionFields(text, nextOptions));
   }
 
   function addOption() {
@@ -74,10 +86,13 @@ function useQuestionFormModal({
 
     const trimmedOptions = options.map((opt) => opt.trim());
 
-    if (!text.trim() || trimmedOptions.some((opt) => !opt)) {
-      setValidationError('لطفاً متن سوال و همه‌ی گزینه‌ها را پر کنید');
+    const invalidFields = validateQuestionFields(text, trimmedOptions);
+    if (invalidFields) {
+      setFieldErrors(invalidFields);
+      setValidationError(null);
       return;
     }
+    setFieldErrors(null);
 
     const questionData: QuestionInput = {
       text: text.trim(),
@@ -110,11 +125,12 @@ function useQuestionFormModal({
     isOpen,
     editingId,
     text,
-    setText,
+    setText: updateText,
     options,
     correctOptionIndex,
     setCorrectOptionIndex,
     validationError,
+    fieldErrors,
     isSubmitting,
     dismissValidationError: () => setValidationError(null),
     openAdd,
