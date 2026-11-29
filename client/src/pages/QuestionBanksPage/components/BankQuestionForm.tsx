@@ -1,13 +1,14 @@
 import { Save, X } from 'lucide-react';
 import QuestionEditorFields from '../../../components/QuestionEditorFields';
 import type { BankQuestionInput, QuestionDifficulty } from '../../../api/questionBankApi';
+import type { QuestionFieldErrors } from '../../../utils/questionFieldValidation';
 
 type BankQuestionFormProps = {
   form: BankQuestionInput;
   isEditing: boolean;
   saving: boolean;
   error: string;
-  canSubmit: boolean;
+  fieldErrors: QuestionFieldErrors | null;
   onTextChange: (value: string) => void;
   onOptionChange: (index: number, value: string) => void;
   onAddOption: () => void;
@@ -19,7 +20,7 @@ type BankQuestionFormProps = {
 };
 
 export default function BankQuestionForm({
-  form, isEditing, saving, error, canSubmit,
+  form, isEditing, saving, error, fieldErrors,
   onTextChange, onOptionChange, onAddOption, onRemoveOption, onCorrectOptionChange, onDifficultyChange,
   onSubmit, onCancel,
 }: BankQuestionFormProps) {
@@ -32,6 +33,8 @@ export default function BankQuestionForm({
       <QuestionEditorFields
         text={form.text}
         options={form.options}
+        textError={fieldErrors?.text}
+        optionErrors={fieldErrors?.options}
         correctOptionIndex={form.correctOptionIndex}
         difficulty={form.difficulty}
         onTextChange={onTextChange}
@@ -45,7 +48,7 @@ export default function BankQuestionForm({
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-200">{error}</p>}
       <footer className="ui-equal-actions border-t border-slate-100 pt-4 dark:border-white/10">
         <button type="button" onClick={onCancel} disabled={saving} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-violet-200 px-4 text-sm font-semibold text-brand-ink disabled:opacity-50 dark:border-violet-400/25"><X size={16}/> انصراف</button>
-        <button type="submit" disabled={saving || !canSubmit} className="ui-primary-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-40"><Save size={16}/>{saving ? 'در حال ذخیره…' : isEditing ? 'ذخیره تغییرات' : 'افزودن سؤال'}</button>
+        <button type="submit" disabled={saving} className="ui-primary-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-40"><Save size={16}/>{saving ? 'در حال ذخیره…' : isEditing ? 'ذخیره تغییرات' : 'افزودن سؤال'}</button>
       </footer>
     </form>
   );
