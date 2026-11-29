@@ -168,17 +168,15 @@ function GroupFormModal({
           </section>
 
           <fieldset className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/35">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-              <legend className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                رنگ کارت
-                <span className="mr-1 font-normal text-slate-400">
-                  (اختیاری)
-                </span>
-              </legend>
-              <span className="text-[10px] text-slate-400">
-                انتخاب رنگ دلخواه
+            <legend className="px-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              رنگ کارت
+              <span className="mr-1 font-normal text-slate-400">
+                (اختیاری)
               </span>
-            </div>
+            </legend>
+            <p className="mb-2 mt-1 text-[10px] text-slate-400">
+              رنگ دلخواه را برای تشخیص سریع‌تر گروه انتخاب کنید.
+            </p>
 
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               <button
