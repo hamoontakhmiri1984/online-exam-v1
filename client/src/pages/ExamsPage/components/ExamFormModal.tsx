@@ -149,7 +149,7 @@ function ExamFormModal({
               )}
             </div>
 
-            <div className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_select]:!border-rose-500' : ''}`}>
+            <div className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_.ui-select-trigger]:!border-rose-500' : ''}`}>
               <CategorySelect
                 label="دسته‌بندی"
                 value={category}
