@@ -77,6 +77,8 @@ function ExamFormModal({
     showErrors &&
     (!Number.isFinite(durationMinutes) || durationMinutes <= 0);
   const groupsError = showErrors && groupIds.length === 0;
+  const hasInlineFieldErrors =
+    titleError || categoryError || dateError || timeError || durationError || groupsError;
 
   return (
     <Modal
@@ -110,9 +112,9 @@ function ExamFormModal({
           className="flex flex-col gap-3"
           noValidate
         >
-          {(validationError || saveError) && (
+          {((validationError && !hasInlineFieldErrors) || saveError) && (
             <div className="space-y-1.5">
-              {validationError && (
+              {validationError && !hasInlineFieldErrors && (
                 <p role="alert" className="form-inline-error">
                   {validationError}
                 </p>
