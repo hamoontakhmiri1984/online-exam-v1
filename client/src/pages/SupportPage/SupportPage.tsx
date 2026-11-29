@@ -62,10 +62,13 @@ export default function SupportPage() {
   const [listError, setListError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [subject, setSubject] = useState('');
+  const [subjectError, setSubjectError] = useState('');
   const [category, setCategory] = useState<TicketCategory>('Technical');
   const [priority, setPriority] = useState<TicketPriority>('Normal');
   const [body, setBody] = useState('');
+  const [bodyError, setBodyError] = useState('');
   const [draft, setDraft] = useState('');
+  const [draftError, setDraftError] = useState('');
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -199,7 +202,9 @@ export default function SupportPage() {
   function openCreate(mode: 'own-ticket' | 'student-message' | 'student-ticket') {
     setCreateMode(mode);
     setSubject('');
+    setSubjectError('');
     setBody('');
+    setBodyError('');
     setCategory('Technical');
     setPriority('Normal');
     setTargetStudentId('');
@@ -211,10 +216,20 @@ export default function SupportPage() {
     event.preventDefault();
     const isTeacherToStudent = isTeacher && createMode !== 'own-ticket';
     const isDirectMessage = createMode === 'student-message';
+    const nextSubjectError =
+      !isDirectMessage && subject.trim().length < 3
+        ? 'موضوع تیکت باید حداقل ۳ کاراکتر داشته باشد.'
+        : '';
+    const nextBodyError =
+      body.trim().length < 5
+        ? 'شرح درخواست باید حداقل ۵ کاراکتر داشته باشد.'
+        : '';
+    setSubjectError(nextSubjectError);
+    setBodyError(nextBodyError);
     if (
       saving ||
-      (!isDirectMessage && subject.trim().length < 3) ||
-      body.trim().length < 5 ||
+      nextSubjectError ||
+      nextBodyError ||
       (isStudent && !assigneeId) ||
       (isTeacherToStudent && !targetStudentId)
     ) return;
@@ -231,7 +246,9 @@ export default function SupportPage() {
       });
       setCreateOpen(false);
       setSubject('');
+      setSubjectError('');
       setBody('');
+      setBodyError('');
       setPriority('Normal');
       setCategory('Technical');
       setTargetStudentId('');
@@ -245,7 +262,13 @@ export default function SupportPage() {
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
-    if (!selectedTicket || detailLoading || saving || sending || !draft.trim()) return;
+    if (!selectedTicket || detailLoading || saving || sending) return;
+    if (!draft.trim()) {
+      setDraftError('متن پیام را وارد کنید.');
+      draftTextareaRef.current?.focus();
+      return;
+    }
+    setDraftError('');
     const id = pendingId.current ?? crypto.randomUUID();
     pendingId.current = id;
     setSending(true);
@@ -288,6 +311,7 @@ export default function SupportPage() {
     pendingId.current = null;
     setSelectedTicket(null);
     setDraft('');
+    setDraftError('');
     setError('');
   }
 
@@ -352,20 +376,28 @@ export default function SupportPage() {
       <form onSubmit={e => void sendMessage(e)} className={`shrink-0 border-t border-violet-100 dark:border-violet-400/15 ${isAdmin ? 'px-3 py-3 sm:px-5' : 'px-5 py-4 sm:px-7'}`}>
         {isAdmin && error && <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
         {selectedTicket.status === 'Closed' ? <p className="text-sm text-slate-500">این تیکت بسته شده است. برای ادامه گفتگو ابتدا آن را باز کنید.</p> : <div dir="rtl" className="flex items-end gap-3">
-          <div className="min-w-0 flex-1 rounded-2xl border border-violet-200/70 bg-white p-1 shadow-sm transition duration-200 hover:border-violet-300 hover:shadow-md focus-within:border-violet-400 focus-within:shadow-[0_4px_16px_rgba(124,58,237,0.10)] dark:border-violet-400/25 dark:bg-slate-800 dark:hover:border-violet-300/40">
+          <div className="min-w-0 flex-1">
+          <div className={`rounded-2xl border bg-white p-1 shadow-sm transition duration-200 hover:border-violet-300 hover:shadow-md focus-within:border-violet-400 focus-within:shadow-[0_4px_16px_rgba(124,58,237,0.10)] dark:bg-slate-800 dark:hover:border-violet-300/40 ${draftError ? 'border-rose-500 dark:border-rose-400' : 'border-violet-200/70 dark:border-violet-400/25'}`}>
             <textarea
               ref={draftTextareaRef}
               aria-label="پاسخ به تیکت"
               readOnly={isAdmin && sending}
               value={draft}
-              onChange={e => { setDraft(e.target.value); pendingId.current = null; }}
+              onChange={e => {
+                setDraft(e.target.value);
+                pendingId.current = null;
+                if (draftError && e.target.value.trim()) setDraftError('');
+              }}
               maxLength={2000}
               rows={1}
               placeholder="پاسخ خود را بنویسید…"
               className="block max-h-32 min-h-11 w-full resize-none overflow-y-hidden border-0 bg-transparent px-3 py-2.5 text-right text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-slate-400"
             />
           </div>
-          <button type="submit" disabled={sending || saving || detailLoading || !draft.trim()} className="ui-primary-gradient inline-flex h-12 min-h-12 shrink-0 items-center justify-center gap-2 self-end rounded-xl px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"><Send size={16} aria-hidden="true"/><span>{sending ? 'ارسال…' : 'ارسال'}</span></button>
+          </div>
+          {draftError && <p id="support-reply-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{draftError}</p>}
+          </div>
+          <button type="submit" disabled={sending || saving || detailLoading} className="ui-primary-gradient inline-flex h-12 min-h-12 shrink-0 items-center justify-center gap-2 self-end rounded-xl px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"><Send size={16} aria-hidden="true"/><span>{sending ? 'ارسال…' : 'ارسال'}</span></button>
         </div>}
       </form>
     </section>
@@ -559,10 +591,16 @@ export default function SupportPage() {
                   minLength={3}
                   maxLength={160}
                   value={subject}
-                  onChange={e => setSubject(e.target.value)}
+                  aria-invalid={Boolean(subjectError)}
+                  aria-describedby={subjectError ? 'ticket-subject-error' : undefined}
+                  onChange={e => {
+                    setSubject(e.target.value);
+                    if (subjectError && e.target.value.trim().length >= 3) setSubjectError('');
+                  }}
                   placeholder="مثلاً پیگیری وضعیت آموزشی دانشجو"
-                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className={`min-h-11 w-full rounded-xl border bg-slate-50 px-4 text-sm outline-none focus:border-violet-400 dark:bg-slate-800 dark:text-white ${subjectError ? 'border-rose-500 dark:border-rose-400' : 'border-slate-200 dark:border-slate-700'}`}
                 />
+                {subjectError && <p id="ticket-subject-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{subjectError}</p>}
               </div>
             )}
             {isStudent && (
@@ -601,10 +639,16 @@ export default function SupportPage() {
                 maxLength={2000}
                 rows={5}
                 value={body}
-                onChange={e => setBody(e.target.value)}
+                aria-invalid={Boolean(bodyError)}
+                aria-describedby={bodyError ? 'ticket-body-error' : undefined}
+                onChange={e => {
+                  setBody(e.target.value);
+                  if (bodyError && e.target.value.trim().length >= 5) setBodyError('');
+                }}
                 placeholder={createMode === 'student-message' ? 'پیام خود را برای دانشجو بنویسید…' : 'درخواست را با جزئیات توضیح دهید…'}
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className={`w-full resize-none rounded-xl border bg-slate-50 p-4 text-sm leading-7 outline-none focus:border-violet-400 dark:bg-slate-800 dark:text-white ${bodyError ? 'border-rose-500 dark:border-rose-400' : 'border-slate-200 dark:border-slate-700'}`}
               />
+              {bodyError && <p id="ticket-body-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{bodyError}</p>}
             </div>
             <p className="flex items-center gap-2 text-xs text-slate-500">
               <ClipboardList size={15} aria-hidden="true" />
@@ -616,8 +660,6 @@ export default function SupportPage() {
               type="submit"
               disabled={
                 saving ||
-                (createMode !== 'student-message' && subject.trim().length < 3) ||
-                body.trim().length < 5 ||
                 (isStudent && !assigneeId) ||
                 (isTeacher && createMode !== 'own-ticket' && (!targetStudentId || teacherStudentsLoading || teacherStudents.length === 0))
               }
