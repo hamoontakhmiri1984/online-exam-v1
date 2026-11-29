@@ -75,7 +75,7 @@ function CodeStep({
           <button
             type="button"
             onClick={onResend}
-            disabled={loading || resending || (captchaRequired && !captcha)}
+            disabled={loading || resending}
             className="cursor-pointer text-xs text-brand-ink hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
           >
             {resending ? 'در حال ارسال...' : 'ارسال مجدد کد'}
@@ -83,7 +83,7 @@ function CodeStep({
         </div>
       )}
 
-      <Button type="submit" disabled={loading || resending || code.length !== OTP_CODE_LENGTH}>
+      <Button type="submit" disabled={loading || resending}>
         {loading ? 'در حال بررسی...' : 'تایید کد'}
       </Button>
       <button
