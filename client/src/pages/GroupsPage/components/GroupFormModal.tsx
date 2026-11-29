@@ -173,7 +173,7 @@ function GroupFormModal({
             </div>
 
             <div
-              className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${validationError && !category ? '[&_select]:!border-rose-500' : ''}`}
+              className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_.ui-select-trigger]:!border-rose-500' : ''}`}
             >
               <CategorySelect
                 label="دسته‌بندی موضوعی"
