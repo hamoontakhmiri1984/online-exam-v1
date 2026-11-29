@@ -26,8 +26,10 @@ export default function QuestionEditorFields({
 }: Props) {
   return (
     <fieldset disabled={disabled} className="space-y-5" dir="rtl">
-      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-        متن سؤال
+      <div className="space-y-1">
+        <label htmlFor="question-editor-text" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+          متن سؤال
+        </label>
         <textarea
           value={text}
           onChange={event => onTextChange(event.target.value)}
@@ -47,7 +49,7 @@ export default function QuestionEditorFields({
             {textError}
           </p>
         )}
-      </label>
+      </div>
       <div>
         <p className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
           گزینه‌های پاسخ <span className="text-xs font-normal text-slate-500">(گزینه درست را علامت بزنید)</span>
