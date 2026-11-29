@@ -96,7 +96,7 @@ function ExamFormModal({
                 {isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                زمان‌بندی و دسترسی آزمون را مشخص کنید.
+                اطلاعات آزمون و گروه‌های مجاز را مشخص کنید.
               </p>
             </div>
           </div>
@@ -125,10 +125,10 @@ function ExamFormModal({
             </div>
           )}
 
-          <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[1.15fr_0.85fr]">
+          <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0">
               <label htmlFor="exam-title" className={labelClassName}>
-                عنوان آزمون
+                نام آزمون
               </label>
               <input
                 id="exam-title"
@@ -178,16 +178,14 @@ function ExamFormModal({
             </div>
 
             <div className="min-w-0">
-              <p className={labelClassName}>
-                ساعت برگزاری
-              </p>
+              <p className={labelClassName}>ساعت برگزاری</p>
               <TimePicker
                 value={scheduledTime}
                 onChange={onScheduledTimeChange}
                 invalid={timeError}
               />
               <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                مثلاً ۱۴:۳۰؛ انتخاب قالب ۱۲ یا ۲۴ ساعته از منوی ساعت
+                مثال: ۱۴:۳۰
               </p>
               {timeError && (
                 <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
@@ -197,14 +195,16 @@ function ExamFormModal({
             </div>
           </section>
 
-          <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-700 dark:bg-slate-800/50">
-              <label htmlFor="exam-duration" className={labelClassName}>
-                مدت آزمون
-                <span className="mr-1 font-normal text-slate-400">(دقیقه)</span>
-              </label>
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="relative w-full max-w-32 shrink-0">
+          <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="w-full min-w-0 sm:max-w-32">
+                <label htmlFor="exam-duration" className={labelClassName}>
+                  مدت آزمون
+                  <span className="mr-1 font-normal text-slate-400">
+                    (دقیقه)
+                  </span>
+                </label>
+                <div className="relative">
                   <Clock
                     size={15}
                     className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -218,59 +218,61 @@ function ExamFormModal({
                     onChange={(event) =>
                       onDurationChange(Number(event.target.value))
                     }
-                    className={`${fieldClassName} !bg-white pr-9 pl-2 text-center tabular-nums dark:!bg-slate-900 ${durationError ? '!border-rose-500' : ''}`}
+                    className={`${fieldClassName} bg-white pr-9 text-center tabular-nums dark:bg-slate-900 ${durationError ? '!border-rose-500' : ''}`}
                     placeholder="۳۰"
                   />
                 </div>
-                <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
-                  {DURATION_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => onDurationChange(preset)}
-                      aria-pressed={durationMinutes === preset}
-                      className={`min-h-8 rounded-lg px-2 text-[11px] font-semibold transition ${durationMinutes === preset
-                        ? 'bg-violet-600 text-white shadow-sm shadow-violet-600/20'
-                        : 'border border-slate-200 bg-white text-slate-500 hover:border-violet-200 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-violet-500/10'
-                      }`}
-                    >
-                      {preset.toLocaleString('fa-IR')} دقیقه
-                    </button>
-                  ))}
-                </div>
               </div>
-              {durationError && (
-                <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">
-                  مدت آزمون باید بیشتر از صفر باشد.
-                </p>
-              )}
+
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:justify-end">
+                {DURATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onDurationChange(preset)}
+                    aria-pressed={durationMinutes === preset}
+                    className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset
+                      ? 'bg-violet-600 text-white shadow-sm shadow-violet-600/20'
+                      : 'border border-slate-200 bg-white text-slate-500 hover:border-violet-200 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-violet-500/10'
+                    }`}
+                  >
+                    {preset.toLocaleString('fa-IR')} دقیقه
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-3 dark:border-violet-400/15 dark:bg-violet-500/[0.06]">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  اجازه مرور پاسخ‌ها
-                </p>
-                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                  دانشجو قبل از ثبت نهایی می‌تواند پاسخ‌های قبلی را مرور کند.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={allowReview}
-                aria-label="اجازه مرور قبل از ثبت نهایی"
-                onClick={onAllowReviewChange}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${allowReview
-                  ? 'bg-violet-600'
-                  : 'bg-slate-300 dark:bg-slate-600'
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${allowReview ? 'left-[22px]' : 'left-0.5'}`}
-                />
-              </button>
+            {durationError && (
+              <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                مدت آزمون باید بیشتر از صفر باشد.
+              </p>
+            )}
+          </section>
+
+          <section className="flex min-w-0 items-center justify-between gap-4 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3 dark:border-violet-400/15 dark:bg-violet-500/[0.06]">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                اجازه مرور پاسخ‌ها
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                دانشجو می‌تواند پیش از ثبت نهایی به سؤال‌های قبلی برگردد.
+              </p>
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={allowReview}
+              aria-label="اجازه مرور قبل از ثبت نهایی"
+              onClick={onAllowReviewChange}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${allowReview
+                ? 'bg-violet-600'
+                : 'bg-slate-300 dark:bg-slate-600'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${allowReview ? 'left-[22px]' : 'left-0.5'}`}
+              />
+            </button>
           </section>
 
           <section className="min-w-0">
@@ -281,7 +283,8 @@ function ExamFormModal({
               </label>
               {availableGroups.length > 0 && (
                 <span className="text-[11px] text-slate-400">
-                  {groupIds.length.toLocaleString('fa-IR')} از {availableGroups.length.toLocaleString('fa-IR')} گروه
+                  {groupIds.length.toLocaleString('fa-IR')} از{' '}
+                  {availableGroups.length.toLocaleString('fa-IR')} گروه
                 </span>
               )}
             </div>
@@ -324,19 +327,11 @@ function ExamFormModal({
             )}
           </section>
 
-          <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="min-h-10 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              انصراف
-            </button>
+          <footer className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-[minmax(0,1fr)_auto]">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="ui-primary-gradient inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-sm shadow-violet-600/15 transition hover:shadow-md disabled:cursor-wait disabled:opacity-60 sm:min-w-44"
+              className="ui-primary-gradient inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-sm shadow-violet-600/15 transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
             >
               <Save size={16} />
               {isSubmitting
@@ -344,6 +339,14 @@ function ExamFormModal({
                 : isEditing
                   ? 'ذخیره تغییرات'
                   : 'افزودن آزمون'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="min-h-10 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              انصراف
             </button>
           </footer>
         </form>
