@@ -258,7 +258,13 @@ function ForgotPasswordForm() {
           newPassword={newPassword}
           onNewPasswordChange={(value) => {
             setNewPassword(value);
-            setNewPasswordError('');
+            if (newPasswordError) {
+              setNewPasswordError(validateIdentityField('password', {
+                password: value,
+                confirmPassword,
+                identifier,
+              }) ?? '');
+            }
             if (confirmPassword) {
               setConfirmPasswordError(
                 validateIdentityField('confirmPassword', {
@@ -272,15 +278,15 @@ function ForgotPasswordForm() {
           confirmPassword={confirmPassword}
           onConfirmPasswordChange={(value) => {
             setConfirmPassword(value);
-            setConfirmPasswordError(
-              value
-                ? validateIdentityField('confirmPassword', {
-                    password: newPassword,
-                    confirmPassword: value,
-                    identifier,
-                  }) ?? ''
-                : '',
-            );
+            if (confirmPasswordError) {
+              setConfirmPasswordError(
+                validateIdentityField('confirmPassword', {
+                  password: newPassword,
+                  confirmPassword: value,
+                  identifier,
+                }) ?? '',
+              );
+            }
           }}
           newPasswordError={newPasswordError}
           confirmPasswordError={confirmPasswordError}
