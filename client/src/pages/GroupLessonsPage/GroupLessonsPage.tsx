@@ -1,7 +1,7 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, XCircle, AlertTriangle, Video } from 'lucide-react';
+import { Plus, XCircle, Video } from 'lucide-react';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import Spinner from '../../components/Spinner/Spinner';
 import Toast from '../../components/Toast/Toast';
