@@ -1,4 +1,3 @@
-import { notifySaveError } from '../../../components/Toast/Toast';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 
@@ -19,16 +18,17 @@ function readString(data: Record<string, unknown>, key: string, fallback = ''): 
 
 function NewsSectionForm({ initialData, saving, onSave }: NewsSectionFormProps) {
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; subtitle?: string }>({});
   const [title, setTitle] = useState(() => readString(initialData, 'title'));
   const [subtitle, setSubtitle] = useState(() => readString(initialData, 'subtitle'));
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !subtitle.trim()) {
-      setFormError('عنوان و زیرعنوان این بخش الزامی است.');
-      notifySaveError('عنوان و زیرعنوان این بخش الزامی است.');
-      return;
-    }
+    const errors: { title?: string; subtitle?: string } = {};
+    if (!title.trim()) errors.title = 'عنوان را وارد کنید.';
+    if (!subtitle.trim()) errors.subtitle = 'زیرعنوان را وارد کنید.';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setFormError('');
     const saved = await onSave({ title: title.trim(), subtitle: subtitle.trim() });
     if (!saved) setFormError('ذخیره انجام نشد؛ دوباره تلاش کنید.');
@@ -43,21 +43,35 @@ function NewsSectionForm({ initialData, saving, onSave }: NewsSectionFormProps) 
       </p>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>عنوان</label>
+        <label htmlFor="site-section-title" className={labelClass}>عنوان</label>
         <input
+          id="site-section-title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className={inputClass}
+          aria-invalid={Boolean(fieldErrors.title)}
+          aria-describedby={fieldErrors.title ? 'site-section-title-error' : undefined}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (fieldErrors.title) setFieldErrors(previous => ({ ...previous, title: undefined }));
+          }}
+          className={fieldErrors.title ? inputClass + ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : inputClass}
         />
+        {fieldErrors.title && <p id="site-section-title-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">{fieldErrors.title}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>زیرعنوان</label>
+        <label htmlFor="site-section-subtitle" className={labelClass}>زیرعنوان</label>
         <input
+          id="site-section-subtitle"
           value={subtitle}
-          onChange={(e) => setSubtitle(e.target.value)}
-          className={inputClass}
+          aria-invalid={Boolean(fieldErrors.subtitle)}
+          aria-describedby={fieldErrors.subtitle ? 'site-section-subtitle-error' : undefined}
+          onChange={(e) => {
+            setSubtitle(e.target.value);
+            if (fieldErrors.subtitle) setFieldErrors(previous => ({ ...previous, subtitle: undefined }));
+          }}
+          className={fieldErrors.subtitle ? inputClass + ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : inputClass}
         />
+        {fieldErrors.subtitle && <p id="site-section-subtitle-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">{fieldErrors.subtitle}</p>}
       </div>
 
       <button
