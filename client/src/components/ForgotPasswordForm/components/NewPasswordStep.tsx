@@ -36,9 +36,6 @@ function NewPasswordStep({
         value={newPassword}
         onChange={(e) => onNewPasswordChange(e.target.value)}
         error={newPasswordError}
-        onBlur={() => {
-          if (!newPassword.trim()) return;
-        }}
         showStrength
       />
       <PasswordField
