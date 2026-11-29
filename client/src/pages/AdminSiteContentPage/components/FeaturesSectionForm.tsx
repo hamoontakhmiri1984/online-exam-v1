@@ -34,11 +34,11 @@ function readItems(data: Record<string, unknown>): FeatureItem[] {
 function FeaturesSectionForm({ initialData, saving, onSave }: FeaturesSectionFormProps) {
   const [formError, setFormError] = useState('');
   const [attempted, setAttempted] = useState(false);
-  const titleError = attempted && !title.trim();
-  const subtitleError = attempted && !subtitle.trim();
   const [title, setTitle] = useState(() => readString(initialData, 'title'));
   const [subtitle, setSubtitle] = useState(() => readString(initialData, 'subtitle'));
   const [items, setItems] = useState<FeatureItem[]>(() => readItems(initialData));
+  const titleError = attempted && !title.trim();
+  const subtitleError = attempted && !subtitle.trim();
 
   function updateItem(index: number, patch: Partial<FeatureItem>) {
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
