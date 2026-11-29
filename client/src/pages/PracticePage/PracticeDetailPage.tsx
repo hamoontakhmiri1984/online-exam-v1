@@ -143,7 +143,7 @@ function Detail({ id }: { id: string }) {
                       {!practice.publishedAt &&
                         " • پس از انتشار، سؤال‌ها برای حفظ سابقه ثابت می‌مانند."}
                     </p>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="ui-equal-actions">
                       <Link to={`/practice/${id}/edit`} className={secondary}>
                         ویرایش مشخصات و دسترسی
                       </Link>

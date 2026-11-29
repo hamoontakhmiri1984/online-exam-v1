@@ -156,7 +156,7 @@ function StudentsPage() {
             ? `آیا از حذف «${userDisplayName(deleteTarget)}» مطمئنی؟ حساب کاربری‌اش کامل و برای همیشه پاک می‌شه. این عملیات قابل بازگشت نیست.`
             : `آیا از حذف «${userDisplayName(deleteTarget)}» مطمئنی؟ فقط از تمام گروه‌های تو بیرون می‌شه (حسابش پاک نمی‌شه). این عملیات قابل بازگشت نیست.`}
         </p>
-        <div className="flex gap-3">
+        <div className="ui-equal-actions">
           <button
             onClick={() => setDeleteTarget(null)}
             className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition"

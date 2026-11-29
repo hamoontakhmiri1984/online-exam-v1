@@ -327,7 +327,7 @@ function ExamFormModal({
             )}
           </section>
 
-          <footer className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <footer className="ui-equal-actions border-t border-slate-100 pt-3 dark:border-slate-800">
             <button
               type="submit"
               disabled={isSubmitting}

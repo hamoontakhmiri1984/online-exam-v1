@@ -373,3 +373,28 @@ input[type="checkbox"], input[type="radio"]:checked {
     padding-bottom: 0.375rem;
   }
 }
+
+
+/* Peer actions in the same row share equal width, height and alignment. */
+.ui-equal-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.ui-equal-actions > :is(button, a) {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .ui-equal-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

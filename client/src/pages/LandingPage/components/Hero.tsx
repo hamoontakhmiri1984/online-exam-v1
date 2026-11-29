@@ -65,7 +65,7 @@ function Hero({ data }: HeroProps) {
               'بانک سوال بساز، آزمون زمان‌دار طراحی کن، و نتیجه رو لحظه‌ای ببین — همه‌چیز تو یه پنل ساده و شیک، آماده‌ی استفاده.'}
           </p>
 
-          <div className="glass-delay-2 glass-enter mt-8 flex flex-wrap items-center gap-3">
+          <div className="glass-delay-2 glass-enter ui-equal-actions mt-8 max-w-lg">
             <button
               type="button"
               onClick={() => navigate(account.status === 'authenticated' ? account.dashboardPath : '/signup')}

@@ -94,7 +94,7 @@ function ImportQuestionsModal({
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="ui-equal-actions">
         <button
           disabled={isImporting} onClick={onClose}
           className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition"

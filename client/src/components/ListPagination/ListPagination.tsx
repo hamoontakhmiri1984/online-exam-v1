@@ -23,10 +23,10 @@ export default function ListPagination({ page, pageSize, total, loading, q, setP
           {pages > 1 && (
             <nav aria-label="صفحه‌بندی" className="flex items-center gap-1.5">
               <button type="button" aria-label="صفحه قبلی" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}
-                className="inline-flex h-10 items-center gap-1 rounded-xl border border-violet-100 bg-white/80 px-3 text-gray-600 transition hover:border-violet-300 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-gray-200"><ChevronRight size={15}/> قبلی</button>
+                className="inline-flex h-10 w-20 items-center justify-center gap-1 rounded-xl border border-violet-100 bg-white/80 px-2 text-gray-600 transition hover:border-violet-300 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-gray-200"><ChevronRight size={15}/> قبلی</button>
               <span className="min-w-16 text-center text-xs text-gray-500 dark:text-gray-400">{page.toLocaleString('fa-IR')} / {pages.toLocaleString('fa-IR')}</span>
               <button type="button" aria-label="صفحه بعدی" disabled={loading || page >= pages} onClick={() => setPage(page + 1)}
-                className="inline-flex h-10 items-center gap-1 rounded-xl border border-violet-100 bg-white/80 px-3 text-gray-600 transition hover:border-violet-300 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-gray-200">بعدی <ChevronLeft size={15}/></button>
+                className="inline-flex h-10 w-20 items-center justify-center gap-1 rounded-xl border border-violet-100 bg-white/80 px-2 text-gray-600 transition hover:border-violet-300 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-gray-200">بعدی <ChevronLeft size={15}/></button>
             </nav>
           )}
         </div>

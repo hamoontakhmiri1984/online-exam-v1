@@ -25,7 +25,7 @@ export default function LogoutDialog({ open, onCancel, onConfirm }: Props) {
       <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-200/70 bg-violet-500/10 text-brand-ink dark:border-violet-300/20 dark:bg-violet-400/15"><LogOut size={22} aria-hidden="true" /></div>
       <h2 id="logout-title" className="text-lg font-bold">از حساب خارج می‌شوید؟</h2>
       <p id="logout-description" className="mt-2 text-sm leading-6 text-gray-500 dark:text-gray-400">برای استفاده دوباره از پنل، باید وارد حساب شوید.</p>
-      <div className="mt-6 flex gap-3">
+      <div className="ui-equal-actions mt-6">
         <button ref={cancel} type="button" onClick={onCancel} className="glass-logout-cancel flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-violet-500">انصراف</button>
         <button type="button" onClick={onConfirm} className="glass-logout-confirm flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-violet-500">خروج از حساب</button>
       </div>

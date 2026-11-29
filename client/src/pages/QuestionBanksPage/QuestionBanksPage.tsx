@@ -157,7 +157,7 @@ export default function QuestionBanksPage() {
             </label>
             <CategorySelect label="دسته‌بندی" value={form.category} onChange={category => setForm(v => ({ ...v, category }))}/>
             {formError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-200">{formError}</p>}
-            <div className="flex gap-3 pt-2">
+            <div className="ui-equal-actions pt-2">
               <button type="button" onClick={closeForm} disabled={saving} className="min-h-11 flex-1 rounded-xl border border-violet-200 px-4 text-sm font-semibold text-brand-ink dark:border-violet-400/25">انصراف</button>
               <button type="submit" disabled={saving || form.name.trim().length < 2 || !form.category} className="ui-primary-gradient min-h-11 flex-1 rounded-xl px-4 text-sm font-bold disabled:opacity-40">{saving ? 'در حال ثبت…' : editing ? 'ذخیره تغییرات' : 'ایجاد بانک'}</button>
             </div>

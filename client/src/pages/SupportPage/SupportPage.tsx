@@ -295,9 +295,9 @@ export default function SupportPage() {
     : isTeacher && ticketView === 'students' ? 'تیکت‌های دانشجویان من' : 'تیکت‌های من';
   const pagination = (
     <div className="flex items-center justify-center gap-3">
-      <button type="button" disabled={page === 0 || loading} onClick={() => setPage(p => Math.max(0, p - 1))} className="rounded-xl border border-violet-200 px-4 py-2 text-sm text-brand-ink disabled:opacity-40 dark:border-violet-400/25">قبلی</button>
+      <button type="button" disabled={page === 0 || loading} onClick={() => setPage(p => Math.max(0, p - 1))} className="inline-flex h-10 w-20 items-center justify-center rounded-xl border border-violet-200 px-3 text-sm text-brand-ink disabled:opacity-40 dark:border-violet-400/25">قبلی</button>
       <span className="text-xs text-slate-500">صفحه {(page + 1).toLocaleString('fa-IR')}</span>
-      <button type="button" disabled={loading || (isAdmin ? !hasMore : tickets.length < 50)} onClick={() => setPage(p => p + 1)} className="rounded-xl border border-violet-200 px-4 py-2 text-sm text-brand-ink disabled:opacity-40 dark:border-violet-400/25">بعدی</button>
+      <button type="button" disabled={loading || (isAdmin ? !hasMore : tickets.length < 50)} onClick={() => setPage(p => p + 1)} className="inline-flex h-10 w-20 items-center justify-center rounded-xl border border-violet-200 px-3 text-sm text-brand-ink disabled:opacity-40 dark:border-violet-400/25">بعدی</button>
     </div>
   );
   const teacherIsRespondingToStudent = isTeacher && selectedTicket?.user?.role === 'Student';

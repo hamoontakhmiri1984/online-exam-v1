@@ -53,11 +53,11 @@ export default function PracticeQuestions({
       <span className="whitespace-nowrap text-xs text-gray-600 dark:text-gray-300 sm:text-sm" aria-live="polite">
         سؤال {questionNumber.toLocaleString("fa-IR")} از {list.total.toLocaleString("fa-IR")}
       </span>
-      <div className="ms-auto inline-flex items-center gap-2">
+      <div className="ms-auto grid w-64 grid-cols-2 items-center gap-2">
         <button
           type="button"
           aria-label="سؤال قبلی"
-          className={`${secondary} min-h-11 px-2 text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:px-4`}
+          className={`${secondary} min-h-11 w-full justify-center px-2 text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:px-4`}
           disabled={questionNumber <= 1}
           onClick={() => moveQuestion(-1)}
         >
@@ -67,7 +67,7 @@ export default function PracticeQuestions({
         <button
           type="button"
           aria-label="سؤال بعدی"
-          className={`${primary} ui-primary-gradient min-h-11 px-2 sm:px-4`}
+          className={`${primary} ui-primary-gradient min-h-11 w-full justify-center px-2 sm:px-4`}
           disabled={questionNumber >= list.total}
           onClick={() => moveQuestion(1)}
         >

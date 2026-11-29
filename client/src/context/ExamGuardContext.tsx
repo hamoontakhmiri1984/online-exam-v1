@@ -61,7 +61,7 @@ export function ExamGuardProvider({ children }: { children: ReactNode }) {
           می‌خوای از صفحه خارج بشی؟ پاسخ‌هایی که ذخیره شده‌اند باقی می‌مانند؛
           اما تغییراتی که هنوز ذخیره نشده‌اند ممکن است از دست بروند.
         </p>
-        <div className="flex gap-3">
+        <div className="ui-equal-actions">
           <button
             onClick={cancelLeave}
             className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"

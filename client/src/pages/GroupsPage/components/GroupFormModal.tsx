@@ -273,7 +273,7 @@ function GroupFormModal({
             </p>
           )}
 
-          <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:flex-row sm:justify-end">
+          <footer className="ui-equal-actions border-t border-slate-100 pt-3 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
