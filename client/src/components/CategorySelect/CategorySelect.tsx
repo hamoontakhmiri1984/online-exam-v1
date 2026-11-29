@@ -7,12 +7,14 @@ type CategorySelectProps = {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  invalid?: boolean;
+  errorId?: string;
 };
 
 const inputClassName =
   'border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-50 dark:focus:ring-brand-900 transition';
 
-function CategorySelect({ value, onChange, label }: CategorySelectProps) {
+function CategorySelect({ value, onChange, label, invalid = false, errorId }: CategorySelectProps) {
   const { categories, loading, isProposing, addCategory, error, clearError } =
     useCategories();
   const [isAdding, setIsAdding] = useState(false);
@@ -96,6 +98,8 @@ function CategorySelect({ value, onChange, label }: CategorySelectProps) {
             onChange(e.target.value);
           }}
           className="w-full"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
         >
           <option value="">
             {loading ? 'در حال بارگذاری...' : 'انتخاب کنید'}
