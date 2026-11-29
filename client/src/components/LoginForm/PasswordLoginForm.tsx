@@ -171,7 +171,7 @@ function PasswordLoginForm({
         </>
       )}
 
-      <Button type="submit" disabled={loading || (captchaRequired && !captcha)}>
+      <Button type="submit" disabled={loading}>
         {loading ? (
           <span className="flex items-center justify-center gap-2">
             <Loader2 size={15} aria-hidden="true" className="motion-safe:animate-spin" />
