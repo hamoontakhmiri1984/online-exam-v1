@@ -84,7 +84,7 @@ test('SuperAdmin creates a group by selecting an approved instructor', async ({ 
   expect(menuHeight).toBeGreaterThan(300);
   await teacherList.getByRole('option', { name: /مریم احمدی.*mary/ }).click();
 
-  await dialog.getByPlaceholder('مثلاً: کلاس ریاضی - ترم پاییز').fill('گروه ریاضی ادمین');
+  await dialog.getByPlaceholder('مثلاً: ریاضی دهم - پاییز').fill('گروه ریاضی ادمین');
   const categorySelect = dialog.getByRole('combobox').nth(1);
   await categorySelect.click();
   await dialog.getByRole('listbox').getByRole('option', { name: 'ریاضی' }).click();

@@ -49,15 +49,25 @@ test('question banks, groups, and exams share the same page header and content s
 
   for (const item of pages) {
     await page.goto(item.path);
-    await expect(page.locator('.learning-page-header')).toBeVisible();
-    await expect(page.locator('.learning-page-header h1', { hasText: item.title })).toBeVisible();
+    const pageHeader = page.locator('header').filter({
+      has: page.getByRole('heading', { name: item.title, exact: true }),
+    });
+    await expect(pageHeader).toBeVisible();
+    await expect(pageHeader.getByRole('heading', { name: item.title, exact: true })).toBeVisible();
     await expect(page.locator('.learning-page-panel')).toBeVisible();
   }
 });
 
 test('the groups and exams primary actions stay in the shared page header', async ({ page }) => {
   await page.goto('/groups');
-  await expect(page.locator('.learning-page-header').getByRole('button', { name: /گروه جدید/ })).toBeVisible();
+  const groupsHeader = page.locator('header').filter({
+    has: page.getByRole('heading', { name: 'گروه‌ها', exact: true }),
+  });
+  await expect(groupsHeader.getByRole('button', { name: /گروه جدید/ })).toBeVisible();
+
   await page.goto('/exams');
-  await expect(page.locator('.learning-page-header').getByRole('button', { name: /آزمون جدید/ })).toBeVisible();
+  const examsHeader = page.locator('header').filter({
+    has: page.getByRole('heading', { name: 'آزمون‌ها', exact: true }),
+  });
+  await expect(examsHeader.getByRole('button', { name: /آزمون جدید/ })).toBeVisible();
 });

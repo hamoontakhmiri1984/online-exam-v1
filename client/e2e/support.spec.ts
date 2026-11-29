@@ -99,7 +99,7 @@ test('student can create a ticket with tracking code and open the conversation',
   await expect(description).toHaveCSS('resize', 'none');
   await description.fill(messages[0].body);
   await page.getByRole('button', { name: 'ثبت تیکت', exact: true }).click();
-  await expect(page.getByText(ticket.trackingCode)).toBeVisible();
+  await expect(page.getByText(ticket.trackingCode, { exact: true })).toBeVisible();
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText(messages[0].body);
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText(messages[1].body);
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText('پشتیبانی');
