@@ -104,7 +104,15 @@ function SimpleSignup({ identifier }: { identifier: string }) {
             value={form.password}
             onChange={(event) => {
               form.setPassword(event.target.value);
-              if (passwordFieldError) setPasswordFieldError('');
+              if (passwordFieldError) {
+                setPasswordFieldError(
+                  validateIdentityField('password', {
+                    identifier,
+                    password: event.target.value,
+                    confirmPassword: event.target.value,
+                  }) ?? '',
+                );
+              }
             }}
             onBlur={() => setPasswordFieldError(validateIdentityField('password', {
               identifier,
