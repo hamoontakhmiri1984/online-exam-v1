@@ -65,12 +65,16 @@ function useQuestionFormModal({
 
   function addOption() {
     if (options.length >= MAX_OPTIONS) return;
-    setOptions((prev) => [...prev, '']);
+    const nextOptions = [...options, ''];
+    setOptions(nextOptions);
+    if (fieldErrors) setFieldErrors(validateQuestionFields(text, nextOptions));
   }
 
   function removeOption(index: number) {
     if (options.length <= MIN_OPTIONS) return;
-    setOptions((prev) => prev.filter((_, i) => i !== index));
+    const nextOptions = options.filter((_, i) => i !== index);
+    setOptions(nextOptions);
+    if (fieldErrors) setFieldErrors(validateQuestionFields(text, nextOptions));
     if (correctOptionIndex === index) {
       setCorrectOptionIndex(0);
     } else if (correctOptionIndex > index) {
