@@ -178,10 +178,12 @@ function GroupFormModal({
               <CategorySelect
                 label="دسته‌بندی موضوعی"
                 value={category}
+                invalid={categoryError}
+                errorId="group-category-error"
                 onChange={(value) => onCategoryChange(value as Category)}
               />
               {categoryError && (
-                <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <p id="group-category-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
                   دسته‌بندی را انتخاب کنید.
                 </p>
               )}
