@@ -98,7 +98,7 @@ function OtpStep({
 
       <Button
         type="submit"
-        disabled={loading || resending || code.length !== OTP_CODE_LENGTH}
+        disabled={loading || resending}
       >
         {loading ? 'در حال بررسی...' : 'تأیید و ورود'}
       </Button>
