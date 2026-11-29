@@ -83,6 +83,16 @@ function SimpleSignup({ identifier }: { identifier: string }) {
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
+            const invalid = validateIdentityField('password', {
+              identifier,
+              password: form.password,
+              confirmPassword: form.password,
+            });
+            if (invalid) {
+              setPasswordFieldError(invalid);
+              return;
+            }
+            setPasswordFieldError('');
             void form.send();
           }}
         >
