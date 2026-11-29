@@ -375,30 +375,42 @@ export default function SupportPage() {
       </div>
       <form onSubmit={e => void sendMessage(e)} className={`shrink-0 border-t border-violet-100 dark:border-violet-400/15 ${isAdmin ? 'px-3 py-3 sm:px-5' : 'px-5 py-4 sm:px-7'}`}>
         {isAdmin && error && <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
-        {selectedTicket.status === 'Closed' ? <p className="text-sm text-slate-500">این تیکت بسته شده است. برای ادامه گفتگو ابتدا آن را باز کنید.</p> : <div dir="rtl" className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-          <div className={`rounded-2xl border bg-white p-1 shadow-sm transition duration-200 hover:border-violet-300 hover:shadow-md focus-within:border-violet-400 focus-within:shadow-[0_4px_16px_rgba(124,58,237,0.10)] dark:bg-slate-800 dark:hover:border-violet-300/40 ${draftError ? 'border-rose-500 dark:border-rose-400' : 'border-violet-200/70 dark:border-violet-400/25'}`}>
-            <textarea
-              ref={draftTextareaRef}
-              aria-label="پاسخ به تیکت"
-              readOnly={isAdmin && sending}
-              value={draft}
-              onChange={e => {
-                setDraft(e.target.value);
-                pendingId.current = null;
-                if (draftError && e.target.value.trim()) setDraftError('');
-              }}
-              maxLength={2000}
-              rows={1}
-              placeholder="پاسخ خود را بنویسید…"
-              className="block max-h-32 min-h-11 w-full resize-none overflow-y-hidden border-0 bg-transparent px-3 py-2.5 text-right text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-slate-400"
-            />
+        {selectedTicket.status === 'Closed' ? (
+          <p className="text-sm text-slate-500">این تیکت بسته شده است. برای ادامه گفتگو ابتدا آن را باز کنید.</p>
+        ) : (
+          <div dir="rtl" className="flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <div className={`rounded-2xl border bg-white p-1 shadow-sm transition duration-200 hover:border-violet-300 hover:shadow-md focus-within:border-violet-400 focus-within:shadow-[0_4px_16px_rgba(124,58,237,0.10)] dark:bg-slate-800 dark:hover:border-violet-300/40 ${draftError ? 'border-rose-500 dark:border-rose-400' : 'border-violet-200/70 dark:border-violet-400/25'}`}>
+                <textarea
+                  ref={draftTextareaRef}
+                  aria-label="پاسخ به تیکت"
+                  aria-invalid={Boolean(draftError)}
+                  aria-describedby={draftError ? 'support-reply-error' : undefined}
+                  readOnly={isAdmin && sending}
+                  value={draft}
+                  onChange={e => {
+                    setDraft(e.target.value);
+                    pendingId.current = null;
+                    if (draftError && e.target.value.trim()) setDraftError('');
+                  }}
+                  maxLength={2000}
+                  rows={1}
+                  placeholder="پاسخ خود را بنویسید…"
+                  className="block max-h-32 min-h-11 w-full resize-none overflow-y-hidden border-0 bg-transparent px-3 py-2.5 text-right text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-slate-400"
+                />
+              </div>
+              {draftError && (
+                <p id="support-reply-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  {draftError}
+                </p>
+              )}
+            </div>
+            <button type="submit" disabled={sending || saving || detailLoading} className="ui-primary-gradient inline-flex h-12 min-h-12 shrink-0 items-center justify-center gap-2 self-end rounded-xl px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40">
+              <Send size={16} aria-hidden="true"/>
+              <span>{sending ? 'ارسال…' : 'ارسال'}</span>
+            </button>
           </div>
-          </div>
-          {draftError && <p id="support-reply-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{draftError}</p>}
-          </div>
-          <button type="submit" disabled={sending || saving || detailLoading} className="ui-primary-gradient inline-flex h-12 min-h-12 shrink-0 items-center justify-center gap-2 self-end rounded-xl px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"><Send size={16} aria-hidden="true"/><span>{sending ? 'ارسال…' : 'ارسال'}</span></button>
-        </div>}
+        )}
       </form>
     </section>
   );
