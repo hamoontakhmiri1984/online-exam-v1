@@ -111,6 +111,8 @@ export default function useSimpleSignup(identifier: string) {
         setResendSignal((x) => x + 1);
         setResendAvailableAt(Date.now() + 90_000);
         setStep('otp');
+      } else if (result.captchaRequired) {
+        setCaptchaError(result.message);
       } else {
         setError(result.message);
       }
@@ -178,6 +180,8 @@ export default function useSimpleSignup(identifier: string) {
         setCodeState('');
         setResendSignal((x) => x + 1);
         setResendAvailableAt(Date.now() + 90_000);
+      } else if (result.captchaRequired) {
+        setCaptchaError(result.message);
       } else {
         setError(result.message);
       }
