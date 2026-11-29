@@ -112,6 +112,7 @@ function GroupFormModal({
                 }
                 className={instructorError ? 'w-full [&_.ui-select-trigger]:!border-rose-500' : 'w-full'}
                 aria-invalid={instructorError}
+                aria-describedby={instructorError ? 'group-instructor-error' : undefined}
               >
                 <option value="">
                   {instructorsLoading
@@ -137,7 +138,7 @@ function GroupFormModal({
                 </p>
               )}
               {instructorError && (
-                <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <p id="group-instructor-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
                   مدرس مسئول گروه را انتخاب کنید.
                 </p>
               )}
