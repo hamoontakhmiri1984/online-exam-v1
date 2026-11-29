@@ -33,11 +33,17 @@ test('create and update group accept each supported muted card color', () => {
 
 test('group schemas reject unknown card colors', () => {
   assert.equal(
-    createGroupSchema.safeParse({ ...validGroup, cardColor: 'NeonPink' }).success,
+    createGroupSchema.safeParse({
+      ...validGroup,
+      cardColor: 'NeonPink',
+    }).success,
     false,
   );
   assert.equal(
-    updateGroupSchema.safeParse({ ...validGroup, cardColor: 'unknown' }).success,
+    updateGroupSchema.safeParse({
+      ...validGroup,
+      cardColor: 'unknown',
+    }).success,
     false,
   );
 });
