@@ -19,14 +19,21 @@ function CategorySelect({ value, onChange, label, invalid = false, errorId }: Ca
     useCategories();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newNameError, setNewNameError] = useState('');
 
   // This control lives inside a form; do not introduce a nested form.
   async function handleAdd() {
-    if (isProposing || !newName.trim()) return;
+    if (isProposing) return;
+    if (!newName.trim()) {
+      setNewNameError('نام دسته‌بندی را وارد کنید.');
+      return;
+    }
+    setNewNameError('');
     const created = await addCategory(newName);
     if (created) {
       onChange(created.name);
       setNewName('');
+      setNewNameError('');
       setIsAdding(false);
     }
   }
@@ -54,23 +61,31 @@ function CategorySelect({ value, onChange, label, invalid = false, errorId }: Ca
 
       {isAdding ? (
         <div className="flex gap-2">
-          <input
-            autoFocus
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void handleAdd();
-              }
-            }}
-            placeholder="مثلاً: زبان آلمانی"
-            className={`${inputClassName} min-w-0 flex-1`}
-          />
+          <div className="min-w-0 flex-1">
+            <input
+              autoFocus
+              value={newName}
+              aria-invalid={Boolean(newNameError)}
+              aria-describedby={newNameError ? 'category-new-name-error' : undefined}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                if (newNameError && e.target.value.trim()) setNewNameError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleAdd();
+                }
+              }}
+              placeholder="مثلاً: زبان آلمانی"
+              className={inputClassName + ' w-full min-w-0' + (newNameError ? ' !border-danger-500 focus:!border-danger-500' : '')}
+            />
+            {newNameError && <p id="category-new-name-error" role="alert" className="mt-1 text-xs text-danger-600 dark:text-danger-400">{newNameError}</p>}
+          </div>
           <button
             type="button"
             onClick={() => void handleAdd()}
-            disabled={isProposing || !newName.trim()}
+            disabled={isProposing}
             className="shrink-0 whitespace-nowrap rounded-xl bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 transition disabled:cursor-not-allowed disabled:opacity-50"
           >
             افزودن
@@ -80,6 +95,7 @@ function CategorySelect({ value, onChange, label, invalid = false, errorId }: Ca
             onClick={() => {
               setIsAdding(false);
               setNewName('');
+              setNewNameError('');
             }}
             className="shrink-0 whitespace-nowrap rounded-xl border border-gray-200 dark:border-gray-600 px-3 text-sm text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
           >
