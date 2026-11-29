@@ -76,7 +76,7 @@ function PasswordLoginForm({
 
     setSubmitted(true);
 
-    if (!password) {
+    if (!password.trim()) {
       passwordRef.current?.focus();
       return;
     }
