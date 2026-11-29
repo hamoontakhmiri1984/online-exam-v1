@@ -14,6 +14,8 @@ type TextBoxProps = {
   icon?: ReactNode;
   toggleablePassword?: boolean;
   error?: string;
+  /** Control red field styling independently from the inline error message. */
+  visualError?: boolean;
   reserveErrorSpace?: boolean;
   // Keep empty identifiers RTL for the label; switch typed email/phone values to LTR.
   ltrInput?: boolean;
@@ -37,6 +39,7 @@ function TextBox({
   icon,
   toggleablePassword = false,
   error,
+  visualError = Boolean(error),
   reserveErrorSpace = false,
   ltrInput = false,
   inputMode,
@@ -87,13 +90,13 @@ function TextBox({
           className={`peer w-full border rounded-xl ${floatingLabel ? 'h-14 pt-6 pb-1.5' : 'py-2.5'} text-sm outline-none transition duration-300 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white disabled:cursor-not-allowed disabled:opacity-60
             ${rightPadding} ${leftPadding}
             ${
-              error
+              visualError
                 ? 'border-danger-400 focus:border-danger-500 focus:ring-4 focus:ring-danger-50 dark:focus:ring-danger-950'
                 : 'border-gray-200 dark:border-gray-600 focus:bg-white dark:focus:bg-gray-700 focus:border-brand-400 focus:ring-4 focus:ring-brand-50 dark:focus:ring-brand-900'
             }`}
         />
         {floatingLabel && (
-          <label htmlFor={id} className={`pointer-events-none absolute right-4 top-4 max-w-[calc(100%-2rem)] origin-right truncate text-sm leading-5 transition-[transform,color] duration-200 ease-out motion-reduce:transition-none ${focused || value ? '-translate-y-3 scale-[0.8]' : 'translate-y-0 scale-100'} ${error ? 'text-danger-600 dark:text-danger-400' : focused ? 'text-brand-ink' : 'text-gray-500 dark:text-gray-300'} peer-autofill:-translate-y-3 peer-autofill:scale-[0.8]`}>
+          <label htmlFor={id} className={`pointer-events-none absolute right-4 top-4 max-w-[calc(100%-2rem)] origin-right truncate text-sm leading-5 transition-[transform,color] duration-200 ease-out motion-reduce:transition-none ${focused || value ? '-translate-y-3 scale-[0.8]' : 'translate-y-0 scale-100'} ${visualError ? 'text-danger-600 dark:text-danger-400' : focused ? 'text-brand-ink' : 'text-gray-500 dark:text-gray-300'} peer-autofill:-translate-y-3 peer-autofill:scale-[0.8]`}>
             {floatingLabel}
           </label>
         )}

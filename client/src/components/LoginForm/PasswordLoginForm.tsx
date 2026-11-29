@@ -164,6 +164,7 @@ function PasswordLoginForm({
         onChange={handlePasswordChange}
         onBlur={handlePasswordBlur}
         error={passwordError || serverError}
+        visualError={Boolean(serverError)}
         reserveErrorSpace
       />
 

@@ -264,3 +264,37 @@ for (const method of ['password', 'otp'] as const) {
     }
   });
 }
+
+
+test('empty password login shows its validation message below without red field styling', async ({ page }) => {
+  let passwordLoginAttempts = 0;
+
+  await page.route('http://127.0.0.1:4109/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/auth/refresh') {
+      await route.fulfill({ status: 401, json: { error: 'نشست موجود نیست' } });
+    } else if (path === '/auth/entry') {
+      await route.fulfill({ json: { identifier: 'student@example.test', next: 'password' } });
+    } else {
+      if (path === '/auth/login/password') passwordLoginAttempts += 1;
+      await route.fulfill({ status: 503, json: { error: 'درخواست غیرمنتظره' } });
+    }
+  });
+
+  await page.goto('/login');
+  await page.locator('#login-identifier').fill('student@example.test');
+  await page.getByRole('button', { name: 'ادامه', exact: true }).click();
+
+  const password = page.locator('#login-password');
+  await expect(password).toBeVisible();
+  await page.getByRole('button', { name: 'ورود', exact: true }).click();
+
+  await expect(page.getByText('رمز عبور را وارد کنید', { exact: true })).toBeVisible();
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
+
+  const borderColor = await password.evaluate(input => getComputedStyle(input).borderTopColor);
+  const labelColor = await page.locator('label[for="login-password"]').evaluate(label => getComputedStyle(label).color);
+  expect(borderColor).not.toBe('rgb(248, 113, 113)');
+  expect(labelColor).not.toBe('rgb(220, 38, 38)');
+  expect(passwordLoginAttempts).toBe(0);
+});
