@@ -1,4 +1,3 @@
-import { notifySaveError } from '../../../components/Toast/Toast';
 import { useState } from 'react';
 import { Plus, X, Save } from 'lucide-react';
 import { ICON_NAMES, resolveIcon, DEFAULT_ICON_NAME } from '../../../constants/iconRegistry';
@@ -34,6 +33,9 @@ function readItems(data: Record<string, unknown>): FeatureItem[] {
 
 function FeaturesSectionForm({ initialData, saving, onSave }: FeaturesSectionFormProps) {
   const [formError, setFormError] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const titleError = attempted && !title.trim();
+  const subtitleError = attempted && !subtitle.trim();
   const [title, setTitle] = useState(() => readString(initialData, 'title'));
   const [subtitle, setSubtitle] = useState(() => readString(initialData, 'subtitle'));
   const [items, setItems] = useState<FeatureItem[]>(() => readItems(initialData));
@@ -48,11 +50,8 @@ function FeaturesSectionForm({ initialData, saving, onSave }: FeaturesSectionFor
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !subtitle.trim() || items.some(p => !p.title.trim() || !p.description.trim())) {
-      setFormError('عنوان، زیرعنوان و مشخصات تمام امکانات افزوده‌شده الزامی است.');
-      notifySaveError('عنوان، زیرعنوان و مشخصات تمام امکانات افزوده‌شده الزامی است.');
-      return;
-    }
+    setAttempted(true);
+    if (!title.trim() || !subtitle.trim() || items.some(p => !p.title.trim() || !p.description.trim())) return;
     setFormError('');
     const saved = await onSave({
       title: title.trim(),
@@ -70,21 +69,29 @@ function FeaturesSectionForm({ initialData, saving, onSave }: FeaturesSectionFor
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {formError && <p role="alert" className="form-inline-error">{formError}</p>}
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>عنوان</label>
+        <label htmlFor="features-title" className={labelClass}>عنوان</label>
         <input
+          id="features-title"
           value={title}
+          aria-invalid={Boolean(titleError)}
+          aria-describedby={titleError ? 'features-title-error' : undefined}
           onChange={(e) => setTitle(e.target.value)}
-          className={inputClass}
+          className={inputClass + (titleError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {titleError && <p id="features-title-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">عنوان را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>زیرعنوان</label>
+        <label htmlFor="features-subtitle" className={labelClass}>زیرعنوان</label>
         <input
+          id="features-subtitle"
           value={subtitle}
+          aria-invalid={Boolean(subtitleError)}
+          aria-describedby={subtitleError ? 'features-subtitle-error' : undefined}
           onChange={(e) => setSubtitle(e.target.value)}
-          className={inputClass}
+          className={inputClass + (subtitleError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {subtitleError && <p id="features-subtitle-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">زیرعنوان را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -123,18 +130,26 @@ function FeaturesSectionForm({ initialData, saving, onSave }: FeaturesSectionFor
               </div>
 
               <input
+                id={'feature-title-' + index}
                 value={item.title}
+                aria-invalid={attempted && !item.title.trim()}
+                aria-describedby={attempted && !item.title.trim() ? 'feature-title-error-' + index : undefined}
                 onChange={(e) => updateItem(index, { title: e.target.value })}
                 placeholder="عنوان"
-                className={inputClass}
+                className={inputClass + (attempted && !item.title.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
               />
+              {attempted && !item.title.trim() && <p id={'feature-title-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">عنوان این امکان را وارد کنید.</p>}
               <textarea
+                id={'feature-description-' + index}
                 value={item.description}
+                aria-invalid={attempted && !item.description.trim()}
+                aria-describedby={attempted && !item.description.trim() ? 'feature-description-error-' + index : undefined}
                 onChange={(e) => updateItem(index, { description: e.target.value })}
                 placeholder="توضیح"
                 rows={2}
-                className={`${inputClass} resize-y`}
+                className={inputClass + ' resize-y' + (attempted && !item.description.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
               />
+              {attempted && !item.description.trim() && <p id={'feature-description-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">توضیح این امکان را وارد کنید.</p>}
             </div>
           );
         })}
