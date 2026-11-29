@@ -146,6 +146,8 @@ export default function SupportPage() {
     setSelectedTicket(ticket);
     setDetailLoading(true);
     setMessages([]);
+    setDraft('');
+    setDraftError('');
     setError('');
     try {
       const [latest, history] = await Promise.all([getTicket(ticket.id), getTicketMessages(ticket.id)]);
