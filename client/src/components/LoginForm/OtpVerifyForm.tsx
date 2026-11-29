@@ -187,9 +187,7 @@ export default function OtpVerifyForm({
           <Button
             type="submit"
             disabled={
-              busy ||
-              code.length !== OTP_CODE_LENGTH ||
-              (captchaRequired && !captcha)
+              busy
             }
           >
             {loading ? 'در حال ورود…' : 'تأیید و ورود'}
