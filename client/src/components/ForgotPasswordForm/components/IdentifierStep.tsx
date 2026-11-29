@@ -8,6 +8,7 @@ type Props = {
   identifier: string;
   onIdentifierChange: (value: string) => void;
   identifierError?: string;
+  onIdentifierBlur?: (value: string) => void;
   captcha: CaptchaAnswer | null;
   captchaRequired: boolean;
   captchaError?: string;
@@ -21,6 +22,7 @@ function IdentifierStep({
   identifier,
   onIdentifierChange,
   identifierError,
+  onIdentifierBlur,
   captcha,
   captchaRequired,
   captchaError,
@@ -43,6 +45,7 @@ function IdentifierStep({
             floatingLabel="شماره تماس یا پست الکترونیکی"
             value={identifier}
             onChange={(event) => onIdentifierChange(event.target.value)}
+            onBlur={(event) => onIdentifierBlur?.(event.currentTarget.value)}
             error={identifierError}
           />
           <p className="text-xs text-gray-400 dark:text-gray-500">
@@ -57,7 +60,7 @@ function IdentifierStep({
           </>
         )}
 
-        <Button type="submit" disabled={loading || (captchaRequired && !captcha)}>
+        <Button type="submit" disabled={loading}>
           {loading ? 'در حال ارسال کد...' : 'ارسال کد تایید'}
         </Button>
       </fieldset>
