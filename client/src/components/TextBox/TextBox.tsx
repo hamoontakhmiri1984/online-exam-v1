@@ -14,7 +14,6 @@ type TextBoxProps = {
   icon?: ReactNode;
   toggleablePassword?: boolean;
   error?: string;
-  describedBy?: string;
   /** Preserve validation semantics without requiring a visible message. */
   invalid?: boolean;
   /** Control red field styling independently from the inline error message. */
@@ -42,7 +41,6 @@ function TextBox({
   icon,
   toggleablePassword = false,
   error,
-  describedBy,
   invalid = Boolean(error),
   visualError = Boolean(error),
   reserveErrorSpace = false,
@@ -65,9 +63,6 @@ function TextBox({
   const errorId = id ? `${id}-error` : undefined;
   const inputDirection = ltrInput ? (value ? 'ltr' : 'rtl') : undefined;
   const showErrorSlot = Boolean(error) || reserveErrorSpace;
-  const ariaDescribedBy = [error ? errorId : undefined, describedBy]
-    .filter(Boolean)
-    .join(' ') || undefined;
 
   return (
     <div className="flex flex-col gap-1">
@@ -94,7 +89,7 @@ function TextBox({
           disabled={disabled}
           dir={inputDirection}
           aria-invalid={invalid ? true : undefined}
-          aria-describedby={ariaDescribedBy}
+          aria-describedby={error ? errorId : undefined}
           className={`peer w-full border rounded-xl ${floatingLabel ? 'h-14 pt-6 pb-1.5' : 'py-2.5'} text-sm outline-none transition duration-300 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white disabled:cursor-not-allowed disabled:opacity-60
             ${rightPadding} ${leftPadding}
             ${

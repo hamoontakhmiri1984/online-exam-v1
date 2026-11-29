@@ -125,16 +125,6 @@ function PasswordLoginForm({
       <AuthBack onClick={onBack ?? onEdit} disabled={loading} />
       <IdentifierSummary identifier={identifier} onEdit={onEdit} disabled={loading} />
 
-      {serverError && (
-        <p
-          id="login-password-error"
-          role="alert"
-          className="text-xs text-danger-600 dark:text-danger-400"
-        >
-          {serverError}
-        </p>
-      )}
-
       <input
         type="text"
         name="username"
@@ -157,7 +147,7 @@ function PasswordLoginForm({
         placeholder="رمز عبور"
         value={password}
         onChange={handlePasswordChange}
-        describedBy={serverError ? 'login-password-error' : undefined}
+        error={serverError}
         invalid={Boolean(serverError) || (submitted && !password)}
         visualError={Boolean(serverError)}
       />

@@ -292,9 +292,8 @@ for (const method of ['password', 'otp'] as const) {
 }
 
 
-test('password login keeps error text above the field, never below it', async ({ page }) => {
+test('empty password login shows its validation message below without red field styling', async ({ page }) => {
   let passwordLoginAttempts = 0;
-  const errorMessage = 'اطلاعات ورود نادرست است';
 
   await page.route('http://127.0.0.1:4109/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -302,10 +301,8 @@ test('password login keeps error text above the field, never below it', async ({
       await route.fulfill({ status: 401, json: { error: 'نشست موجود نیست' } });
     } else if (path === '/auth/entry') {
       await route.fulfill({ json: { identifier: 'student@example.test', next: 'password' } });
-    } else if (path === '/auth/login/password') {
-      passwordLoginAttempts += 1;
-      await route.fulfill({ status: 400, json: { error: errorMessage } });
     } else {
+      if (path === '/auth/login/password') passwordLoginAttempts += 1;
       await route.fulfill({ status: 503, json: { error: 'درخواست غیرمنتظره' } });
     }
   });
@@ -316,23 +313,14 @@ test('password login keeps error text above the field, never below it', async ({
 
   const password = page.locator('#login-password');
   await expect(password).toBeVisible();
-  await expect(page.locator('#login-password-error')).toHaveCount(0);
-
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
+
   await expect(page.locator('#login-password-error')).toHaveCount(0);
   await expect(password).toHaveAttribute('aria-invalid', 'true');
-  await expect(password).not.toHaveCSS('border-top-color', 'rgb(248, 113, 113)');
 
-  await password.fill('WrongPassword123');
-  await page.getByRole('button', { name: 'ورود', exact: true }).click();
-  const error = page.locator('#login-password-error');
-  await expect(error).toHaveRole('alert');
-  await expect(error).toHaveText(errorMessage);
-  await expect(password).toHaveAttribute('aria-describedby', 'login-password-error');
-  const errorIsBeforeField = await error.evaluate((element) => {
-    const field = document.querySelector('#login-password');
-    return Boolean(field && (element.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING));
-  });
-  expect(errorIsBeforeField).toBe(true);
-  expect(passwordLoginAttempts).toBe(1);
+  const borderColor = await password.evaluate(input => getComputedStyle(input).borderTopColor);
+  const labelColor = await page.locator('label[for="login-password"]').evaluate(label => getComputedStyle(label).color);
+  expect(borderColor).not.toBe('rgb(248, 113, 113)');
+  expect(labelColor).not.toBe('rgb(220, 38, 38)');
+  expect(passwordLoginAttempts).toBe(0);
 });

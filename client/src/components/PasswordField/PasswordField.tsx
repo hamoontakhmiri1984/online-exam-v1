@@ -11,7 +11,6 @@ type PasswordFieldProps = {
   value: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   error?: string;
-  describedBy?: string;
   invalid?: boolean;
   visualError?: boolean;
   id?: string;
@@ -40,7 +39,6 @@ function PasswordField({
   value,
   onChange,
   error,
-  describedBy,
   invalid = Boolean(error),
   visualError = Boolean(error),
   id,
@@ -76,7 +74,6 @@ function PasswordField({
         disabled={disabled}
         toggleablePassword
         error={error}
-        describedBy={describedBy}
         invalid={invalid}
         visualError={visualError}
         reserveErrorSpace={reserveErrorSpace}
