@@ -60,7 +60,7 @@ for (const kind of ['phone', 'email'] as const) test(`signup ${kind}: validation
   expect(attempts).toBe(2);
 });
 
-test('empty login identifier remains visually clean after Continue', async ({ page }) => {
+test('empty login identifier shows one inline error below the textbox', async ({ page }) => {
   let entryRequests = 0;
   await page.route('http://127.0.0.1:4109/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -80,9 +80,11 @@ test('empty login identifier remains visually clean after Continue', async ({ pa
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
 
   await expect(identifier).toBeFocused();
-  await expect(page.locator('#login-identifier-error')).toHaveCount(0);
-  await expect(identifier).not.toHaveAttribute('aria-invalid', 'true');
-  await expect(page.locator('label[for="login-identifier"]')).not.toHaveCSS('color', 'rgb(220, 38, 38)');
+  await expect(identifier).toHaveAttribute('aria-invalid', 'true');
+  await expect(identifier).toHaveAttribute('aria-describedby', 'login-identifier-error');
+  await expect(page.locator('#login-identifier-error')).toHaveText('ایمیل یا شماره تماس را وارد کنید');
+  await expect(page.getByText('ایمیل یا شماره تماس را وارد کنید', { exact: true })).toHaveCount(1);
+  await expect(identifier).toHaveClass(/border-danger-400/);
   expect(entryRequests).toBe(0);
 });
 
@@ -292,7 +294,7 @@ for (const method of ['password', 'otp'] as const) {
 }
 
 
-test('empty password login shows its validation message below without red field styling', async ({ page }) => {
+test('empty password login shows one inline error below the textbox', async ({ page }) => {
   let passwordLoginAttempts = 0;
 
   await page.route('http://127.0.0.1:4109/**', async route => {
@@ -315,12 +317,14 @@ test('empty password login shows its validation message below without red field 
   await expect(password).toBeVisible();
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
 
-  await expect(page.locator('#login-password-error')).toHaveCount(0);
   await expect(password).toHaveAttribute('aria-invalid', 'true');
-
-  const borderColor = await password.evaluate(input => getComputedStyle(input).borderTopColor);
-  const labelColor = await page.locator('label[for="login-password"]').evaluate(label => getComputedStyle(label).color);
-  expect(borderColor).not.toBe('rgb(248, 113, 113)');
-  expect(labelColor).not.toBe('rgb(220, 38, 38)');
+  await expect(password).toHaveAttribute('aria-describedby', 'login-password-error');
+  await expect(page.locator('#login-password-error')).toHaveText('رمز عبور را وارد کنید');
+  await expect(page.getByText('رمز عبور را وارد کنید', { exact: true })).toHaveCount(1);
+  await expect(password).toHaveClass(/border-danger-400/);
   expect(passwordLoginAttempts).toBe(0);
+
+  await password.fill('ExamplePassword123');
+  await expect(password).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#login-password-error')).toHaveCount(0);
 });
