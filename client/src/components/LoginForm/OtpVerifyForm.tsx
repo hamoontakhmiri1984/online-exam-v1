@@ -6,6 +6,7 @@ import Button from '../Button/Button';
 import OtpInput from '../OtpInput/OtpInput';
 import AuthBack from '../AuthBack/AuthBack';
 import IdentifierSummary from './IdentifierSummary';
+import FieldError from '../FieldError/FieldError';
 
 type Props = {
   identifier: string;
@@ -24,6 +25,7 @@ type Props = {
   captcha?: CaptchaAnswer | null;
   onVerifyFailed?: (captchaRequired: boolean) => void;
 };
+
 export default function OtpVerifyForm({
   identifier,
   rememberMe,
@@ -43,6 +45,7 @@ export default function OtpVerifyForm({
 }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [captchaError, setCaptchaError] = useState('');
   const [loading, setLoading] = useState(false);
   const [inputKey, setInputKey] = useState(0);
   const pending = useRef(false);
@@ -51,16 +54,19 @@ export default function OtpVerifyForm({
   const resendCountdown = waitingToResend && (
     <>ارسال مجدد در <bdi dir="ltr">{formatCountdown(cooldown)}</bdi></>
   );
+
   async function verify(value: string) {
     if (pending.current || sending || !sent || value.length !== OTP_CODE_LENGTH)
       return;
     if (captchaRequired && !captcha) {
-      setError('ابتدا کد تصویر امنیتی را وارد کنید');
+      setCaptchaError('ابتدا کد تصویر امنیتی را وارد کنید');
       return;
     }
+
     pending.current = true;
     setLoading(true);
     setError('');
+    setCaptchaError('');
     let signedIn = false;
     try {
       const result = await verifyOtp(
@@ -75,9 +81,11 @@ export default function OtpVerifyForm({
         signedIn = true;
         return;
       }
-      setError(result.message);
+
       const captchaProblem =
         result.status === 'error' && Boolean(result.captchaRequired);
+      if (captchaProblem) setCaptchaError(result.message);
+      else setError(result.message);
       onVerifyFailed?.(captchaProblem);
       if (!captchaProblem) {
         setCode('');
@@ -90,17 +98,25 @@ export default function OtpVerifyForm({
       }
     }
   }
+
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (code.length !== OTP_CODE_LENGTH) {
+      setError('کد ۶ رقمی را کامل وارد کنید');
+      return;
+    }
     void verify(code);
   }
+
   function resend() {
     if (pending.current || busy || waitingToResend) return;
     setCode('');
     setError('');
+    setCaptchaError('');
     setInputKey((current) => current + 1);
     onResend();
   }
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <AuthBack onClick={onBack ?? onEdit} disabled={busy} />
@@ -121,12 +137,12 @@ export default function OtpVerifyForm({
               ? 'اگر این حساب وجود داشته باشد، کد تأیید برای آن ارسال می‌شود.'
               : 'کد هنوز ارسال نشده است. دوباره تلاش کنید یا با رمز عبور وارد شوید.'}
       </p>
-      {(sendError || error) && (
+      {sendError && (
         <p
           role="alert"
           className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-600 dark:bg-danger-950/40 dark:text-danger-400"
         >
-          {sendError || error}
+          {sendError}
         </p>
       )}
       {sent && (
@@ -140,10 +156,11 @@ export default function OtpVerifyForm({
             length={OTP_CODE_LENGTH}
             disabled={busy}
             error={Boolean(error)}
+            errorMessage={error}
             onChange={(value) => {
               setCode(value);
-              setError('');
-              // Auto-submit a complete OTP only when no captcha is required.
+              if (error) setError('');
+              if (captchaError) setCaptchaError('');
               if (value.length === OTP_CODE_LENGTH && !captchaRequired) {
                 void verify(value);
               }
@@ -152,6 +169,7 @@ export default function OtpVerifyForm({
         </>
       )}
       {captchaSlot}
+      {captchaSlot && <FieldError message={captchaError} />}
       {!sent ? (
         <Button type="button" onClick={resend} disabled={busy || waitingToResend}>
           {resendCountdown || 'ارسال کد تأیید'}
