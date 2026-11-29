@@ -328,7 +328,16 @@ function ForgotPasswordForm() {
                 confirmPassword,
                 identifier,
               });
-              setNewPasswordError(validation ?? '');
+                setNewPasswordError(validation ?? '');
+            }
+            if (confirmPasswordError) {
+              setConfirmPasswordError(
+                confirmPassword
+                  ? confirmPassword === value
+                    ? ''
+                    : 'با رمز عبور بالا یکسان نیست'
+                  : 'تکرار رمز عبور را وارد کنید',
+              );
             }
           }}
           confirmPassword={confirmPassword}
