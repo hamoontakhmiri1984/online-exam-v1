@@ -178,9 +178,9 @@ function ExamFormModal({
             </div>
 
             <div className="min-w-0">
-              <label htmlFor="exam-start-time" className={labelClassName}>
+              <p className={labelClassName}>
                 ساعت برگزاری
-              </label>
+              </p>
               <TimePicker
                 value={scheduledTime}
                 onChange={onScheduledTimeChange}
