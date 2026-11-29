@@ -155,9 +155,7 @@ router.put(
       data: {
         name: parsed.data.name,
         category: parsed.data.category,
-        ...(parsed.data.cardColor
-          ? { cardColor: parsed.data.cardColor }
-          : {}),
+        ...(parsed.data.cardColor ? { cardColor: parsed.data.cardColor } : {}),
         students: { set: studentSet },
       },
       include: withStudents,
