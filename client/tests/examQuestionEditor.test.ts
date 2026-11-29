@@ -6,6 +6,8 @@ import { addQuestion, addQuestionsBulk, addQuestionsFromBank } from '../src/api/
 import QuestionSources from '../src/pages/QuestionsPage/components/QuestionSources';
 import QuestionCard from '../src/pages/QuestionsPage/components/QuestionCard';
 import QuestionFormModal from '../src/pages/QuestionsPage/components/QuestionFormModal';
+import QuestionEditorFields from '../src/components/QuestionEditorFields';
+import { validateQuestionFields } from '../src/utils/questionFieldValidation';
 import QuestionsPage from '../src/pages/QuestionsPage/QuestionsPage';
 import { routes } from '../src/routes/routeConfig';
 
@@ -91,4 +93,39 @@ test('Persian CSV works with and without BOM and real Excel works without any ba
   const parsed = await parseQuestionsFromExcel(new File([XLSX.write(workbook, { type: 'array', bookType: 'xlsx' })], 'questions.xlsx'));
   assert.equal(parsed.questions[0].text, 'سؤال اکسل');
   assert.equal(parsed.questions[0].correctOptionIndex, 1);
+});
+
+
+test('question text and option validation reports each missing textbox separately', () => {
+  assert.deepEqual(
+    validateQuestionFields('', ['', 'متن گزینه دوم']),
+    {
+      text: 'متن سؤال را وارد کنید.',
+      options: ['متن این گزینه را وارد کنید.', undefined],
+    },
+  );
+  assert.deepEqual(
+    validateQuestionFields('س', ['گزینه اول', 'گزینه دوم']),
+    { text: 'متن سؤال باید حداقل دو حرف داشته باشد.' , options: [] },
+  );
+  assert.equal(validateQuestionFields('متن سؤال', ['گزینه اول', 'گزینه دوم']), null);
+});
+
+test('question editor associates each error with its own textbox and renders it once beneath', () => {
+  const html = renderToString(createElement(QuestionEditorFields, {
+    text: '',
+    options: ['', 'گزینه معتبر'],
+    correctOptionIndex: 0,
+    textError: 'متن سؤال را وارد کنید.',
+    optionErrors: ['متن این گزینه را وارد کنید.', undefined],
+    onTextChange: () => {},
+    onOptionChange: () => {},
+    onCorrectOptionChange: () => {},
+  }));
+  assert.ok(html.includes('aria-describedby="question-editor-text-error"'));
+  assert.ok(html.includes('id="question-editor-text-error"'));
+  assert.ok(html.includes('aria-describedby="question-editor-option-error-0"'));
+  assert.ok(html.includes('id="question-editor-option-error-0"'));
+  assert.equal((html.match(/متن سؤال را وارد کنید\./g) ?? []).length, 1);
+  assert.equal((html.match(/متن این گزینه را وارد کنید\./g) ?? []).length, 1);
 });
