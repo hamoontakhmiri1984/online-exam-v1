@@ -163,7 +163,7 @@ export default function BankQuestionPicker({
           {error}
         </p>
       )}
-      <div className="flex gap-3">
+      <div className="ui-equal-actions">
         <PanelBack onClick={onClose} disabled={busy} label="بازگشت" />
         <button
           disabled={busy || !selected.length}

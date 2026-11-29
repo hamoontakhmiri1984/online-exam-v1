@@ -156,7 +156,7 @@ function IntroScreen({
           از همین لحظه تایمر {exam.durationMinutes.toLocaleString('fa-IR')}{' '}
           دقیقه‌ای فعال می‌شه و امکان توقف اون وجود نداره.
         </p>
-        <div className="flex gap-3">
+        <div className="ui-equal-actions">
           <button
             onClick={() => setShowStartConfirm(false)}
             className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"

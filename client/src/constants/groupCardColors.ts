@@ -5,13 +5,18 @@ export const GROUP_CARD_COLOR_OPTIONS = [
   { value: 'BlueGray', label: 'آبی خاکستری', swatch: '#dce6ec' },
   { value: 'Sage', label: 'سبز مریم‌گلی', swatch: '#e1e9df' },
   { value: 'Sand', label: 'بژ گرم', swatch: '#eee6d8' },
-  { value: 'Lavender', label: 'یاسی ملایم', swatch: '#e9e3ed' },
   { value: 'Teal', label: 'سبزآبی خنثی', swatch: '#dce8e5' },
 ] as const;
 
+// Keep Lavender in the type and theme map for groups that already use it.
 export type GroupCardColor =
   | typeof GROUP_CARD_DEFAULT_COLOR
-  | (typeof GROUP_CARD_COLOR_OPTIONS)[number]['value'];
+  | 'Stone'
+  | 'BlueGray'
+  | 'Sage'
+  | 'Sand'
+  | 'Lavender'
+  | 'Teal';
 
 export type GroupCardTheme = {
   border: string;

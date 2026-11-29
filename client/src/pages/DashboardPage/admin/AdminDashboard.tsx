@@ -23,12 +23,12 @@ import {
   type AdminExamState,
 } from '../../../api/adminDashboardApi';
 import { formatDateOnly, formatExamDateTime } from '../../../utils/formatDate';
-import { DashboardWelcome, DashboardStatCard } from '../components/DashboardVisuals';
+import { DashboardStatCard, DashboardWelcome } from '../components/DashboardVisuals';
 import { toPersianDigits } from '../../../utils/persianDigits';
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
 const panel =
-  'glass-admin-panel overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900';
+  'app-panel-card glass-admin-panel overflow-hidden bg-white dark:bg-gray-900';
 const linkBtn =
   'inline-flex items-center rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-gray-700 dark:text-gray-200 dark:hover:border-brand-500/50 dark:hover:bg-brand-500/10 dark:hover:text-brand-ink';
 
@@ -319,6 +319,7 @@ export default function AdminDashboard() {
   return (
     <AppLayout title="میزکار">
       <div className="glass-dashboard">
+      <div className="mx-auto max-w-6xl space-y-5" dir="rtl">
       {error && (
         <Toast
           message={error}
@@ -328,15 +329,26 @@ export default function AdminDashboard() {
         />
       )}
 
-      <DashboardWelcome name={displayName || 'مدیر سامانه'} description={data && pending > 0 ? `${fa(pending)} درخواست در انتظار بررسی است` : 'نمای کلی فعالیت‌ها و عملکرد سامانه'} />
+      <DashboardWelcome
+        name={displayName || 'مدیر سامانه'}
+        description={data && pending > 0 ? `${fa(pending)} درخواست در انتظار بررسی است` : 'نمای کلی فعالیت‌ها و عملکرد سامانه را از اینجا دنبال کنید.'}
+        actions={
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={loading}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-50"
+          >
+            <RotateCw size={14} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
+            بارگذاری مجدد
+          </button>
+        }
+      />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400" role="status">
+      <div className="mb-1">
+        <p className="text-xs text-slate-500 dark:text-slate-400" role="status">
           {loading ? 'در حال به‌روزرسانی اطلاعات…' : updatedAt ? `آخرین به‌روزرسانی: ${updatedAt.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}` : 'نمای کلی سامانه'}
         </p>
-        <button type="button" onClick={() => refetch()} disabled={loading} className={`${linkBtn} gap-2 disabled:cursor-wait disabled:opacity-50`}>
-          <RotateCw size={14} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />بارگذاری مجدد
-        </button>
       </div>
       {error && data && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">به‌روزرسانی انجام نشد؛ اطلاعات قبلی نمایش داده می‌شود.</p>}
       {loading && !data ? (
@@ -364,6 +376,7 @@ export default function AdminDashboard() {
           </button>
         </div>
       )}
+      </div>
       </div>
     </AppLayout>
   );

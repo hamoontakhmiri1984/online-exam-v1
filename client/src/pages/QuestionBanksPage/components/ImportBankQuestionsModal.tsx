@@ -98,7 +98,7 @@ function ImportBankQuestionsModal({
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="ui-equal-actions">
         <button
           type="button"
           onClick={onClose}

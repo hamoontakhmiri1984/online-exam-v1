@@ -1,21 +1,20 @@
 import { useState } from 'react';
 import type { Group } from '../api/groupApi';
-import {
-  GROUP_CARD_DEFAULT_COLOR,
-  type GroupCardColor,
-} from '../constants/groupCardColors';
+import { GROUP_CARD_DEFAULT_COLOR, type GroupCardColor } from '../constants/groupCardColors';
 import type { Category } from '../constants/categories';
 
 type GroupInput = Omit<Group, 'id' | 'joinCode'>;
 
 type UseGroupFormModalParams = {
   instructorId: string;
+  isAdmin?: boolean;
   addItem: (input: GroupInput) => Promise<unknown>;
   updateItem: (id: string, input: GroupInput) => Promise<unknown>;
 };
 
 function useGroupFormModal({
   instructorId,
+  isAdmin = false,
   addItem,
   updateItem,
 }: UseGroupFormModalParams) {
@@ -25,6 +24,7 @@ function useGroupFormModal({
   const [category, setCategory] = useState<Category | ''>('');
   const [studentIds, setStudentIds] = useState<string[]>([]);
   const [cardColor, setCardColor] = useState<GroupCardColor>(GROUP_CARD_DEFAULT_COLOR);
+  const [selectedInstructorId, setSelectedInstructorId] = useState(isAdmin ? '' : instructorId);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   function openAdd() {
@@ -33,6 +33,8 @@ function useGroupFormModal({
     setCategory('');
     setStudentIds([]);
     setCardColor(GROUP_CARD_DEFAULT_COLOR);
+    setSelectedInstructorId(isAdmin ? '' : instructorId);
+    setValidationError(null);
     setIsOpen(true);
   }
 
@@ -42,6 +44,8 @@ function useGroupFormModal({
     setCategory(group.category);
     setStudentIds(group.studentIds);
     setCardColor(group.cardColor ?? GROUP_CARD_DEFAULT_COLOR);
+    setSelectedInstructorId(group.instructorId);
+    setValidationError(null);
     setIsOpen(true);
   }
 
@@ -64,11 +68,15 @@ function useGroupFormModal({
       setValidationError('نام گروه باید حداقل دو حرف باشد و دسته‌بندی انتخاب شود.');
       return;
     }
+    if (isAdmin && !selectedInstructorId) {
+      setValidationError('مدرس مسئول گروه را انتخاب کنید.');
+      return;
+    }
 
     const groupData: GroupInput = {
       name: name.trim(),
       category,
-      instructorId,
+      instructorId: isAdmin ? selectedInstructorId : instructorId,
       studentIds,
       cardColor,
     };
@@ -94,6 +102,8 @@ function useGroupFormModal({
     toggleStudent,
     cardColor,
     setCardColor,
+    selectedInstructorId,
+    setSelectedInstructorId,
     validationError,
     dismissValidationError: () => setValidationError(null),
     openAdd,

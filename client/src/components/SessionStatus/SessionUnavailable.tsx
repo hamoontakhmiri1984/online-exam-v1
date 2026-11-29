@@ -16,7 +16,7 @@ function SessionUnavailable({ onRetry }: SessionUnavailableProps) {
         <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">
           ارتباط با سرور لحظه‌ای قطع شده است. برنامه خودکار برای بازیابی نشست تلاش می‌کند و نیازی به ورود دوباره نیست.
         </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="ui-equal-actions mt-6">
           <button type="button" onClick={onRetry} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-violet-200 px-4 text-sm font-semibold text-brand-ink transition hover:bg-violet-50 dark:border-violet-400/25 dark:hover:bg-violet-500/10">
             <RefreshCw size={16} /> تلاش مجدد
           </button>

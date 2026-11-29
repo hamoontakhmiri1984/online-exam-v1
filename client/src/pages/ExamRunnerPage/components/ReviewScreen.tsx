@@ -97,7 +97,7 @@ function ReviewScreen({
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="ui-equal-actions">
           <PanelBack onClick={onBackToCurrent} label="بازگشت به آزمون" />
           <button
             onClick={onFinish}

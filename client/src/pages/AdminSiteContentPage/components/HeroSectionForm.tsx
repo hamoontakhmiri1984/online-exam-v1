@@ -95,7 +95,7 @@ function HeroSectionForm({ initialData, saving, onSave }: HeroSectionFormProps) 
           <p className="rounded-xl border border-violet-200/60 bg-violet-50/40 p-4 text-sm leading-7 text-gray-700 dark:border-violet-400/20 dark:bg-violet-400/5 dark:text-gray-200">
             عنوان، زیرعنوان، متن دکمه و نکات بخش اول به متن استاندارد بازگردند؟ این تغییر به‌صورت پیش‌نویس ذخیره می‌شود و تا زمان انتشار در صفحه اصلی نمایش داده نخواهد شد.
           </p>
-          <div className="flex gap-3">
+          <div className="ui-equal-actions">
             <button type="button" disabled={saving} onClick={() => setShowRestoreConfirm(false)} className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">انصراف</button>
             <button type="button" disabled={saving} onClick={() => void restoreDefaultHero()} className="flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50">
               {saving ? 'در حال بازگردانی…' : 'تأیید بازگردانی'}

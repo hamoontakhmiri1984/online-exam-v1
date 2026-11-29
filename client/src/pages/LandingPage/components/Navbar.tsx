@@ -154,7 +154,7 @@ function Navbar() {
               {isDark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
             {account.status === 'guest' && (
-              <>
+              <div className="ui-equal-actions min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => { setIsMenuOpen(false); navigate('/login'); }}
@@ -170,7 +170,7 @@ function Navbar() {
                 >
                   ثبت‌نام رایگان
                 </button>
-              </>
+              </div>
             )}
           </div>
           </motion.div>
