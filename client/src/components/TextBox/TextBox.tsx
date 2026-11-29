@@ -135,7 +135,7 @@ function TextBox({
         )}
       </div>
       {reserveErrorSpace && !error ? (
-        <span aria-hidden="true" className="min-h-4" />
+        <span aria-hidden="true" className="min-h-5" />
       ) : null}
       <FieldError id={errorId} message={error} />
     </div>
