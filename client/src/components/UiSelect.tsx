@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react';
 type Props = Omit<ComponentPropsWithoutRef<'select'>, 'multiple' | 'size' | 'children'> & { children: ReactNode };
 type Choice = { value: string; label: ReactNode; disabled: boolean };
 
-export default function UiSelect({ className = '', children, value, defaultValue, onChange, disabled, name, id, 'aria-label': ariaLabel }: Props) {
+export default function UiSelect({ className = '', children, value, defaultValue, onChange, disabled, name, id, 'aria-label': ariaLabel, 'aria-invalid': ariaInvalid, 'aria-describedby': ariaDescribedBy }: Props) {
   const [open, setOpen] = useState(false);
   const [internal, setInternal] = useState(String(defaultValue ?? ''));
   const [active, setActive] = useState(0);
@@ -54,7 +54,7 @@ export default function UiSelect({ className = '', children, value, defaultValue
   return (
     <div ref={ref} className={`ui-select-custom relative min-w-0 ${className}`} dir="rtl">
       {name && <input type="hidden" name={name} value={selected} />}
-      <button type="button" id={id} role="combobox" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} aria-controls={menuId} disabled={disabled}
+      <button type="button" id={id} role="combobox" aria-label={ariaLabel} aria-invalid={ariaInvalid} aria-describedby={ariaDescribedBy} aria-haspopup="listbox" aria-expanded={open} aria-controls={menuId} disabled={disabled}
         onClick={() => { setActive(-1); setOpen(x => !x); }}
         onKeyDown={keyboard} className="ui-select-trigger flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-violet-200/70 bg-white/90 px-4 py-2.5 text-right text-sm text-slate-800 transition-colors hover:border-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-violet-400/25 dark:bg-slate-800/85 dark:text-white">
         <span className="min-w-0 truncate">{current?.label ?? 'انتخاب کنید'}</span>
