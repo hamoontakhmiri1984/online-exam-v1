@@ -67,7 +67,7 @@ test('read-only exam questions expose answers but no mutation controls', () => {
 test('failed save remains visible inside the manual question form with entered content', () => {
   const noop = () => {};
   const html = renderToString(createElement(QuestionFormModal, {
-    isOpen: true, isEditing: false, isSubmitting: false,
+    isOpen: true, isEditing: false, isSubmitting: false, fieldErrors: null,
     text: question.text, options: question.options, correctOptionIndex: 1,
     error: 'ذخیره انجام نشد', onTextChange: noop, onCorrectOptionChange: noop,
     onOptionTextChange: noop, onAddOption: noop, onRemoveOption: noop, onSubmit: noop, onClose: noop,
