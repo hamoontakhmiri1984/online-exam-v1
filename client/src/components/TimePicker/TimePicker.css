@@ -3,11 +3,11 @@
  * TimePicker already draws its own outer frame, so the inner text input must stay
  * visually neutral in every interaction state.
  */
-.glass-app-shell .time-picker-control input[type="text"],
-.glass-app-shell .time-picker-control input[type="text"]:hover,
-.glass-app-shell .time-picker-control input[type="text"]:focus,
-.glass-app-shell .time-picker-control input[type="text"]:focus-visible,
-.glass-app-shell .time-picker-control input[type="text"]:active {
+.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]),
+.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):hover,
+.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):focus,
+.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):focus-visible,
+.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):active {
   min-height: 0 !important;
   height: auto !important;
   border: 0 !important;
