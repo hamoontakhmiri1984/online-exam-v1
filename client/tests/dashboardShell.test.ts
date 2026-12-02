@@ -92,7 +92,7 @@ test('time picker keeps hover feedback on one outer frame only', () => {
   assert.match(timePicker, /has-\[input:focus-visible\]:ring-2/);
   assert.match(timePicker, /border-0 bg-transparent[^"]*ring-0 focus:border-0/);
   assert.match(timePicker, /time-picker-control/);
-  assert.ok(timePickerStyles.includes('.glass-app-shell .time-picker-control input[type="text"]:focus-visible'));
+  assert.ok(timePickerStyles.includes('.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):focus-visible'));
   assert.match(timePickerStyles, /min-height: 0 !important/);
   assert.match(timePickerStyles, /border-radius: 0 !important/);
   assert.match(timePickerStyles, /box-shadow: none !important/);
