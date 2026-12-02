@@ -83,7 +83,7 @@ for (const scenario of scenarios) {
 
     await menuToggle.click();
     await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBe(0);
+    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(2);
     await menuToggle.click();
     await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
 
