@@ -115,74 +115,66 @@ function GroupLessonsPage() {
         <PanelBack
           onClick={() => navigate('/lessons')}
           label="بازگشت به درس‌ها"
-          className="mb-0"
         />
 
         {groupLoading ? (
-        <Spinner />
-      ) : !hasGroupAccess || !group ? (
-        <div className="rounded-2xl border border-rose-100 bg-white p-8 text-center text-sm text-gray-500 shadow-sm dark:border-rose-400/15 dark:bg-gray-900 dark:text-gray-400">
-          دسترسی به این گروه برای شما مجاز نیست.
-        </div>
-      ) : loading ? (
-        <Spinner />
-      ) : (
-        <LearningPageLayout
-          eyebrow="مدیریت محتوای آموزشی"
-          title={group.name}
-          description="ویدیوها، جزوه‌ها و فایل‌های هر جلسه را یکجا مشاهده و مدیریت کنید."
-          icon={Video}
-          actions={
-            canManage ? (
-              <button
-                type="button"
-                onClick={form.openAdd}
-                className="ui-primary-gradient inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
-              >
-                <Plus size={18} aria-hidden="true" />
-                جلسه جدید
-              </button>
-            ) : undefined
-          }
-        >
-          {sessions.length === 0 ? (
-            <EmptyState
-              icon={Video}
-              title="هنوز جلسه‌ای برای این درس ثبت نشده"
-              description={
-                canManage
-                  ? 'برای شروع، از دکمه «جلسه جدید» استفاده کنید و اولین محتوای آموزشی را اضافه کنید.'
-                  : 'پس از افزودن جلسه توسط مدرس، ویدیوها و فایل‌های آموزشی اینجا نمایش داده می‌شوند.'
-              }
-            />
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100/80 bg-gradient-to-l from-violet-50/80 via-white to-white px-4 py-3 dark:border-violet-400/15 dark:from-violet-500/10 dark:via-slate-900 dark:to-slate-900">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-800 dark:text-white">
-                    محتوای این درس
-                  </h2>
-                  <p className="mt-1 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                    برای مشاهده و پخش، یک جلسه را از فهرست انتخاب کنید.
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-violet-200/80 bg-white px-3 py-1.5 text-xs font-bold text-brand-ink dark:border-violet-400/20 dark:bg-slate-800">
-                  <Video size={14} aria-hidden="true" />
-                  {sessions.length.toLocaleString('fa-IR')} جلسه
-                </span>
-              </div>
+          <Spinner />
+        ) : !hasGroupAccess || !group ? (
+          <div className="rounded-2xl border border-rose-100 bg-white p-8 text-center text-sm text-gray-500 shadow-sm dark:border-rose-400/15 dark:bg-gray-900 dark:text-gray-400">
+            دسترسی به این گروه برای شما مجاز نیست.
+          </div>
+        ) : loading ? (
+          <Spinner />
+        ) : (
+          <LearningPageLayout
+            eyebrow="مدیریت محتوای آموزشی"
+            title={group.name}
+            description="ویدیوها، جزوه‌ها و فایل‌های هر جلسه را یکجا مشاهده و مدیریت کنید."
+            icon={Video}
+            actions={
+              canManage ? (
+                <button
+                  type="button"
+                  onClick={form.openAdd}
+                  className="ui-primary-gradient inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  جلسه جدید
+                </button>
+              ) : undefined
+            }
+          >
+            {sessions.length === 0 ? (
+              <EmptyState
+                icon={Video}
+                title="هنوز جلسه‌ای برای این درس ثبت نشده"
+                description={
+                  canManage
+                    ? 'برای شروع، از دکمه «جلسه جدید» استفاده کنید و اولین محتوای آموزشی را اضافه کنید.'
+                    : 'پس از افزودن جلسه توسط مدرس، ویدیوها و فایل‌های آموزشی اینجا نمایش داده می‌شوند.'
+                }
+              />
+            ) : (
+              <div className="space-y-6">
+                <SessionPlayer session={activeSession ?? sessions[0]} />
 
-              <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(17rem,0.82fr)_minmax(0,1.18fr)]">
-                <aside className="min-w-0 space-y-3" aria-label="فهرست جلسات">
-                  <div className="flex items-center justify-between px-1">
-                    <h2 className="text-sm font-bold text-slate-800 dark:text-white">
-                      فهرست جلسات
-                    </h2>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      {sessions.length.toLocaleString('fa-IR')} مورد
+                <section className="space-y-3" aria-label="فهرست جلسات درس">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+                    <div>
+                      <h2 className="text-base font-extrabold text-slate-800 dark:text-white">
+                        جلسات این درس
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        برای پخش هر جلسه، آن را از فهرست انتخاب کنید.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-200">
+                      <Video size={14} aria-hidden="true" />
+                      {sessions.length.toLocaleString('fa-IR')} جلسه
                     </span>
                   </div>
-                  <div className="space-y-3">
+
+                  <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
                     {sessions.map((session, index) => (
                       <SessionListItem
                         key={session.id}
@@ -196,15 +188,10 @@ function GroupLessonsPage() {
                       />
                     ))}
                   </div>
-                </aside>
-
-                <section className="min-w-0" aria-label="پخش جلسه انتخاب‌شده">
-                  <SessionPlayer session={activeSession ?? sessions[0]} />
                 </section>
               </div>
-            </div>
-          )}
-        </LearningPageLayout>
+            )}
+          </LearningPageLayout>
         )}
       </div>
 
