@@ -73,8 +73,8 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     setTabState(previous => {
       const existing = previous.accountKey === accountKey ? previous.tabs : readTabs(accountKey);
       const next = existing.some(tab => tab.path === currentPath)
-        ? existing.map(tab => tab.path === currentPath ? { ...tab, title } : tab)
-        : [...existing, { path: currentPath, title }];
+        ? existing.map(tab => tab.path === currentPath ? { ...tab, title: activeTitle } : tab)
+        : [...existing, { path: currentPath, title: activeTitle }];
       const updated = next.slice(-20);
       try {
         sessionStorage.setItem(accountKey, JSON.stringify(updated));
@@ -83,7 +83,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
       }
       return { accountKey, tabs: updated };
     });
-  }, [accountKey, currentPath, title]);
+  }, [accountKey, currentPath, activeTitle]);
 
   function selectPlainTableRow(event: React.MouseEvent<HTMLElement>) {
     const target = event.target;
