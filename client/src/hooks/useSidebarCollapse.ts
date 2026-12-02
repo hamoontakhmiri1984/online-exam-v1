@@ -34,6 +34,7 @@ function useSidebarCollapse() {
 
   return {
     isCollapsed: isCollapsed && isDesktop,
+    isDesktop,
     toggleCollapse: () => setIsCollapsed((prev) => !prev),
   };
 }
