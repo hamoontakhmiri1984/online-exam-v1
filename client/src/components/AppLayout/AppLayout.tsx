@@ -55,7 +55,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     setActiveTitle(current => current === nextTitle ? current : nextTitle);
   }, []);
   const { isDark, toggleTheme } = useTheme();
-  const { isCollapsed, toggleCollapse } = useSidebarCollapse();
+  const { isCollapsed, isDesktop, toggleCollapse } = useSidebarCollapse();
   const { user } = useAuth();
   const { selected: workspaceBackground } = useWorkspaceBackground(user?.id);
   const { guardNavigation } = useExamGuard();
@@ -126,23 +126,30 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
   return (
     <AppLayoutTitleContext.Provider value={onTitleChange}>
     <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
-      <div className="flex h-full min-h-0 flex-col md:flex-row">
+      <div dir="ltr" className="flex h-full min-h-0 flex-col md:flex-row">
         <Sidebar
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           isCollapsed={isCollapsed}
-          onToggleCollapse={toggleCollapse}
         />
-        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-[calc(100%-5rem)]' : 'md:w-[calc(100%-16rem)]'}`}>
+        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-full' : 'md:w-[calc(100%-16rem)]'}`}>
           <Header
             title={activeTitle}
             isDark={isDark}
+            isSidebarCollapsed={isCollapsed}
+            isMobileSidebarOpen={isSidebarOpen}
             onToggleTheme={toggleTheme}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onToggleSidebar={() => {
+              if (isDesktop) {
+                toggleCollapse();
+              } else {
+                setIsSidebarOpen(open => !open);
+              }
+            }}
             onGoHome={() => guardNavigation(() => navigate('/'))}
           />
           {showTabs && tabs.length > 0 && (
-            <nav aria-label="تب‌های باز پنل" className="panel-internal-tabs">
+            <nav dir="rtl" aria-label="تب‌های باز پنل" className="panel-internal-tabs">
               {tabs.map(tab => (
                 <div key={tab.path} onMouseDown={(event) => { if (event.button === 1) { event.preventDefault(); closeTab(tab.path); } }} className={`panel-internal-tab ${tab.path === currentPath ? 'is-active' : ''}`}>
                   <button type="button" className="panel-internal-tab-label" onClick={() => guardNavigation(() => navigate(tab.path))} aria-current={tab.path === currentPath ? 'page' : undefined} title={tab.title}>
