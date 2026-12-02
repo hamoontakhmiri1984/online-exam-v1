@@ -32,10 +32,12 @@ for (const scenario of scenarios) {
       approvalStatus: 'Approved',
     };
     let notificationRequests = 0;
-    let documentNavigations = 0;
+    let documentRequests = 0;
 
-    page.on('framenavigated', frame => {
-      if (frame === page.mainFrame()) documentNavigations += 1;
+    page.on('request', request => {
+      if (request.isNavigationRequest() && request.resourceType() === 'document') {
+        documentRequests += 1;
+      }
     });
 
     await page.route('http://127.0.0.1:4109/**', async route => {
@@ -62,9 +64,16 @@ for (const scenario of scenarios) {
     await expect(page.getByRole('navigation', { name: 'منوی اصلی' })).toBeVisible();
     await expect.poll(() => notificationRequests).toBe(1);
 
+    const notificationsToggle = page.getByRole('button', { name: 'نمایش اعلان‌ها' });
+    await notificationsToggle.click();
+    await expect(page.getByRole('dialog', { name: 'اعلان‌ها' })).toBeVisible();
+    expect(notificationRequests).toBe(1);
+    await notificationsToggle.click();
+    await expect(page.getByRole('dialog', { name: 'اعلان‌ها' })).toBeHidden();
+
     const marker = `persistent-${scenario.role}`;
     await shell.evaluate((element, value) => element.setAttribute('data-persistence-probe', value), marker);
-    const navigationCountAfterInitialLoad = documentNavigations;
+    const documentRequestCountAfterInitialLoad = documentRequests;
     const navigation = page.getByRole('navigation', { name: 'منوی اصلی' });
     const sidebarFrame = navigation.locator('xpath=ancestor::aside');
     const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
@@ -94,10 +103,9 @@ for (const scenario of scenarios) {
 
     await expect(page).toHaveURL(scenario.destinationPath);
     await expect(shell).toHaveAttribute('data-persistence-probe', marker);
-    await page.getByRole('button', { name: 'نمایش اعلان‌ها' }).click();
-    await expect(page.getByRole('dialog', { name: 'اعلان‌ها' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'نمایش اعلان‌ها' })).toBeVisible();
     expect(notificationRequests).toBe(1);
-    expect(documentNavigations).toBe(navigationCountAfterInitialLoad);
+    expect(documentRequests).toBe(documentRequestCountAfterInitialLoad);
   });
 }
 
