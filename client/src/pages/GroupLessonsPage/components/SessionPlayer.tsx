@@ -108,7 +108,7 @@ function SessionPlayer({ session }: SessionPlayerProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-200">
@@ -198,7 +198,7 @@ function SessionPlayer({ session }: SessionPlayerProps) {
                     type="button"
                     onClick={() => handleDownload(file.id, file.fileName)}
                     disabled={!!downloadingId}
-                    className="flex min-w-0 w-full items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 text-sm text-slate-700 transition-colors hover:border-violet-200 hover:bg-violet-50/60 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:border-violet-400/30 dark:hover:bg-violet-500/5"
+                    className="flex min-w-0 w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700 transition-colors hover:border-violet-200 hover:bg-violet-50/60 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-400/30 dark:hover:bg-violet-500/5"
                   >
                     <FileText size={17} className="shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-right font-medium">
