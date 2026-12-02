@@ -53,18 +53,18 @@ function SessionListItem({
           }`}
         >
           <Video size={23} strokeWidth={1.8} aria-hidden="true" />
-          <span className="absolute bottom-1 left-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600 shadow-sm dark:bg-slate-950/80 dark:text-slate-200">
+          <span className="absolute bottom-1 left-1 rounded-md bg-white/90 px-1.5 py-0.5 text-xs font-bold tabular-nums text-slate-600 shadow-sm dark:bg-slate-950/80 dark:text-slate-200">
             {(index + 1).toLocaleString('fa-IR')}
           </span>
         </span>
 
         <span className="min-w-0 flex-1">
           <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
               جلسه {(index + 1).toLocaleString('fa-IR')}
             </span>
             {isActive && (
-              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:bg-violet-400/15 dark:text-violet-200">
+              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-400/15 dark:text-violet-200">
                 در حال پخش
               </span>
             )}
@@ -75,7 +75,7 @@ function SessionListItem({
           <span className="mt-1 block truncate text-xs leading-5 text-slate-500 dark:text-slate-400">
             {session.description || 'بدون توضیحات'}
           </span>
-          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 dark:text-slate-500">
+          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 dark:text-slate-500">
             <span className="inline-flex items-center gap-1">
               {session.video.type === 'link' ? (
                 <Link2 size={12} aria-hidden="true" />
