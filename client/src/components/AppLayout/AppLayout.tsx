@@ -1,4 +1,3 @@
-import '../../glass-theme.css';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -11,6 +10,7 @@ import { EMPTY_WORKSPACE_PATH } from '../../constants/workspace';
 import Header from './Header';
 
 const Sidebar = lazy(() => import('./SideBar'));
+const AppLayoutStyles = lazy(() => import('./AppLayoutStyles'));
 
 type AppLayoutProps = {
   children: ReactNode;
@@ -126,6 +126,8 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
 
   return (
     <AppLayoutTitleContext.Provider value={onTitleChange}>
+    <Suspense fallback={<div className="min-h-dvh bg-surface-light dark:bg-surface-dark" />}>
+    {typeof document !== 'undefined' && <AppLayoutStyles />}
     <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
       <div dir="ltr" className="flex h-full min-h-0 flex-col md:flex-row">
         <Suspense
@@ -181,6 +183,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
         </main>
       </div>
     </div>
+    </Suspense>
     </AppLayoutTitleContext.Provider>
   );
 }
