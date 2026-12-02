@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Clock3, ChevronDown } from 'lucide-react';
 import UiSelect from '../UiSelect';
+import './TimePicker.css';
 
 type Props = { value: string; onChange: (value: string) => void; invalid?: boolean };
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -49,7 +50,7 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
   }
 
   return (
-    <div className="relative min-w-0" ref={triggerRef}>
+    <div className="time-picker-control relative min-w-0" ref={triggerRef}>
       <div
         className={`flex min-h-11 items-center gap-2 rounded-xl border bg-slate-50 px-3 transition-colors duration-150 dark:bg-slate-800 ${
           invalid
