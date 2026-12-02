@@ -66,6 +66,24 @@ for (const scenario of scenarios) {
     await shell.evaluate((element, value) => element.setAttribute('data-persistence-probe', value), marker);
     const navigationCountAfterInitialLoad = documentNavigations;
     const navigation = page.getByRole('navigation', { name: 'منوی اصلی' });
+    const sidebarFrame = navigation.locator('xpath=ancestor::aside');
+    const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
+
+    await expect(menuToggle).toBeVisible();
+    await expect.poll(async () => {
+      const [sidebarBox, mainBox] = await Promise.all([
+        sidebarFrame.boundingBox(),
+        page.locator('main').boundingBox(),
+      ]);
+      if (!sidebarBox || !mainBox) return false;
+      return Math.abs(sidebarBox.x) < 1 &&
+        Math.abs(mainBox.x - (sidebarBox.x + sidebarBox.width)) < 1;
+    }).toBe(true);
+
+    await menuToggle.click();
+    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBe(0);
+    await menuToggle.click();
+    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
 
     if (scenario.role === 'SuperAdmin') {
       await navigation.getByRole('button', { name: 'مدیریت آموزشی', exact: true }).click();
