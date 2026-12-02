@@ -10,6 +10,7 @@ type ModalProps = {
   medium?: boolean;
   tall?: boolean;
   scrollBody?: boolean;
+  drawer?: boolean;
 };
 
 // Backdrop clicks must not discard an unfinished form.
@@ -22,6 +23,7 @@ function Modal({
   medium = false,
   tall = false,
   scrollBody = false,
+  drawer = false,
 }: ModalProps) {
   const container = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -79,6 +81,25 @@ function Modal({
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  if (drawer) {
+    return (
+      <div
+        ref={container}
+        tabIndex={-1}
+        aria-label={label}
+        role="dialog"
+        aria-modal="true"
+        dir="rtl"
+        className="fixed inset-0 z-50 overflow-hidden overscroll-contain"
+      >
+        <div aria-hidden="true" className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden rounded-l-3xl border-l border-violet-100 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-slate-900">
+          {children}
+        </div>
+      </div>
+    );
+  }
 
   const widthClass = wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
   const heightClass = tall
