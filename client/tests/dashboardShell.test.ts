@@ -133,14 +133,31 @@ test('lesson modal locks page scrolling and keeps only its content area scrollab
   assert.match(modal, /document\.documentElement\.style\.overflow = 'hidden'/);
   assert.match(modal, /previousBodyOverflow/);
   assert.match(modal, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);
-  assert.match(sessionForm, /scrollBody/);
-  assert.match(sessionForm, /sticky top-0/);
-  assert.match(sessionForm, /sticky bottom-0/);
+  assert.match(sessionForm, /drawer/);
+  assert.match(sessionForm, /<header className="flex shrink-0/);
+  assert.match(sessionForm, /<footer className="flex shrink-0/);
 });
 
 test('lesson form uses a compact responsive layout to avoid unnecessary scrolling', () => {
-  assert.match(sessionForm, /grid gap-3 sm:grid-cols-2/);
-  assert.ok(sessionForm.includes('rows={2}'));
-  assert.match(sessionForm, /min-h-10 w-full/);
+  assert.match(sessionForm, /flex h-full min-h-0 flex-col/);
+  assert.ok(sessionForm.includes('rows={3}'));
+  assert.match(sessionForm, /min-h-11 w-full/);
   assert.match(sessionForm, /افزودن PDF/);
+});
+
+
+test('lesson page prioritizes the selected player before a compact session list', () => {
+  const player = groupLessons.indexOf('<SessionPlayer session={activeSession ?? sessions[0]} />');
+  const list = groupLessons.indexOf('aria-label="فهرست جلسات درس"');
+  assert.ok(player >= 0 && list > player);
+  assert.match(groupLessons, /grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2/);
+});
+
+test('lesson form is presented in a right-side drawer with an independently scrollable body', () => {
+  assert.match(modal, /drawer\?: boolean/);
+  assert.match(modal, /absolute inset-y-0 right-0/);
+  assert.match(modal, /h-dvh w-full max-w-xl/);
+  assert.match(sessionForm, /drawer/);
+  assert.match(sessionForm, /overflow-y-auto overscroll-contain/);
+  assert.match(sessionForm, /<footer className="flex shrink-0/);
 });
