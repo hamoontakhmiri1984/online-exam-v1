@@ -5,6 +5,7 @@ import SiteHomeButton from './SiteHomeButton';
 type HeaderProps = {
   title: string;
   isDark: boolean;
+  isDesktop: boolean;
   isSidebarCollapsed: boolean;
   isMobileSidebarOpen: boolean;
   onToggleTheme: () => void;
@@ -15,13 +16,14 @@ type HeaderProps = {
 function Header({
   title,
   isDark,
+  isDesktop,
   isSidebarCollapsed,
   isMobileSidebarOpen,
   onToggleTheme,
   onToggleSidebar,
   onGoHome,
 }: HeaderProps) {
-  const sidebarExpanded = isSidebarCollapsed ? isMobileSidebarOpen : true;
+  const sidebarExpanded = isDesktop ? !isSidebarCollapsed : isMobileSidebarOpen;
 
   return (
     <header
