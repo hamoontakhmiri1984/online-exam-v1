@@ -132,7 +132,8 @@ test('lesson modal locks page scrolling and keeps only its content area scrollab
   assert.match(modal, /document\.body\.style\.overflow = 'hidden'/);
   assert.match(modal, /document\.documentElement\.style\.overflow = 'hidden'/);
   assert.match(modal, /previousBodyOverflow/);
-  assert.match(modal, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);
+  assert.match(modal, /min-h-0 flex-1 overflow-hidden/);
+  assert.match(sessionForm, /overflow-y-auto overscroll-contain/);
   assert.match(sessionForm, /scrollBody/);
   assert.match(sessionForm, /<header className="flex shrink-0/);
   assert.match(sessionForm, /<footer className="flex shrink-0/);
