@@ -123,7 +123,8 @@ test('lesson form keeps link and upload flows, optional PDF attachments, and saf
   assert.match(sessionForm, /accept="video\/\*"/);
   assert.match(sessionForm, /accept="application\/pdf"/);
   assert.match(sessionForm, /onRemoveAttachment\(index\)/);
-  assert.match(sessionForm, /disabled={isUploading \|\| isUploadingAttachment \|\| isSubmitting}/);
+  assert.match(sessionForm, /const uploadBusy = isUploading \\|\\| isUploadingAttachment \\|\\| isSubmitting/);
+  assert.match(sessionForm, /disabled={uploadBusy}/);
 });
 
 
