@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { ExamGuardProvider } from '../src/context/ExamGuardContext';
 
 import { AuthContext, type AuthContextValue } from '../src/context/AuthContext';
 import RouteTable from '../src/routes/RouteTable';
@@ -27,7 +28,15 @@ function auth(over: Partial<AuthContextValue>): AuthContextValue {
 }
 function render(path: string, value: AuthContextValue): string {
   return renderToString(
-    createElement(AuthContext.Provider, { value }, createElement(MemoryRouter, { initialEntries: [path] }, createElement(RouteTable, { routeTable: table }))),
+    createElement(
+      AuthContext.Provider,
+      { value },
+      createElement(
+        MemoryRouter,
+        { initialEntries: [path] },
+        createElement(ExamGuardProvider, null, createElement(RouteTable, { routeTable: table })),
+      ),
+    ),
   );
 }
 
