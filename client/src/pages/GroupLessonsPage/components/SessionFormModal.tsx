@@ -87,7 +87,9 @@ function SessionFormModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      drawer
+      wide
+      scrollBody
+      hideCloseButton
       label={isEditing ? 'ویرایش جلسه آموزشی' : 'افزودن جلسه آموزشی'}
     >
       <div className="flex h-full min-h-0 flex-col" dir="rtl">
