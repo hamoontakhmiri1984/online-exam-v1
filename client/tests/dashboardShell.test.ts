@@ -60,11 +60,11 @@ test('notifications are shared across routes and refreshed only when stale or re
 });
 
 
-test('workspace menu toggle is placed in the header and the sidebar is left anchored', () => {
+test('workspace menu toggle and sidebar are right aligned for RTL', () => {
   const header = readFileSync('src/components/AppLayout/Header.tsx', 'utf8');
-  assert.match(header, /dir="ltr"/);
+  assert.match(header, /dir="rtl"/);
   assert.match(header, /باز یا بسته کردن منو/);
-  assert.match(layout, /dir="ltr" className="flex h-full/);
-  assert.match(sidebar, /fixed inset-y-0 left-0/);
+  assert.match(layout, /dir="rtl" className="flex h-full/);
+  assert.match(sidebar, /fixed inset-y-0 right-0/);
   assert.doesNotMatch(sidebar, /onToggleCollapse/);
 });

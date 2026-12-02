@@ -8,7 +8,7 @@
     radial-gradient(ellipse 105% 35% at 100% 0%, rgba(153, 129, 236, 0.12), transparent 72%),
     linear-gradient(180deg, #fbfaff 0%, #f8f7fd 54%, #f5f6fc 100%) !important;
   border-color: rgba(117, 99, 177, 0.12) !important;
-  box-shadow: 10px 0 35px rgba(74, 57, 137, 0.045);
+  box-shadow: -10px 0 35px rgba(74, 57, 137, 0.045);
 }
 
 .dark .glass-app-shell .admin-sidebar--executive {
@@ -20,7 +20,7 @@
     radial-gradient(ellipse 105% 35% at 100% 0%, rgba(106, 78, 190, 0.18), transparent 72%),
     linear-gradient(180deg, #17172b 0%, #191b31 55%, #171d30 100%) !important;
   border-color: rgba(183, 161, 255, 0.12) !important;
-  box-shadow: 10px 0 35px rgba(0, 0, 0, 0.18);
+  box-shadow: -10px 0 35px rgba(0, 0, 0, 0.18);
 }
 
 .admin-sidebar--executive .admin-sidebar-brand-row {
@@ -504,13 +504,13 @@
 .glass-app-shell .admin-sidebar--executive {
   background: #f8f8fc !important;
   border-color: #e7e5ef !important;
-  box-shadow: 8px 0 26px rgba(46, 38, 91, 0.035);
+  box-shadow: -8px 0 26px rgba(46, 38, 91, 0.035);
 }
 
 .dark .glass-app-shell .admin-sidebar--executive {
   background: #171827 !important;
   border-color: #2c2b40 !important;
-  box-shadow: 8px 0 28px rgba(0, 0, 0, 0.2);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.2);
 }
 
 /* Compact identity panel: clear hierarchy without taking over the sidebar. */
@@ -992,13 +992,13 @@
 .glass-app-shell .role-sidebar--executive {
   background: #f8f8fc !important;
   border-color: #e7e5ef !important;
-  box-shadow: 8px 0 26px rgba(46, 38, 91, 0.035);
+  box-shadow: -8px 0 26px rgba(46, 38, 91, 0.035);
 }
 
 .dark .glass-app-shell .role-sidebar--executive {
   background: #171827 !important;
   border-color: #2c2b40 !important;
-  box-shadow: 8px 0 28px rgba(0, 0, 0, 0.2);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.2);
 }
 
 .role-sidebar--executive .admin-sidebar-brand-row {

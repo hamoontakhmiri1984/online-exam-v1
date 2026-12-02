@@ -129,7 +129,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     <Suspense fallback={<div className="min-h-dvh bg-surface-light dark:bg-surface-dark" />}>
     {typeof document !== 'undefined' && <AppLayoutStyles />}
     <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
-      <div dir="ltr" className="flex h-full min-h-0 flex-col md:flex-row">
+      <div dir="rtl" className="flex h-full min-h-0 flex-col md:flex-row">
         <Suspense
           fallback={
             <div
