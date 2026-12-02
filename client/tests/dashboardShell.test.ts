@@ -10,6 +10,7 @@ const statsCards = readFileSync('src/pages/DashboardPage/components/StatsCards.t
 const groupLessons = readFileSync('src/pages/GroupLessonsPage/GroupLessonsPage.tsx', 'utf8');
 const sessionListItem = readFileSync('src/pages/GroupLessonsPage/components/SessionListItem.tsx', 'utf8');
 const sessionForm = readFileSync('src/pages/GroupLessonsPage/components/SessionFormModal.tsx', 'utf8');
+const modal = readFileSync('src/components/Modal/Modal.tsx', 'utf8');
 
 test('dashboard shell is viewport-bound and cannot scroll as a whole', () => {
   assert.match(layout, /glass-app-shell[^\x60]*h-dvh overflow-hidden/);
@@ -123,4 +124,22 @@ test('lesson form keeps link and upload flows, optional PDF attachments, and saf
   assert.match(sessionForm, /accept="application\/pdf"/);
   assert.match(sessionForm, /onRemoveAttachment\(index\)/);
   assert.match(sessionForm, /disabled={isUploading \|\| isUploadingAttachment \|\| isSubmitting}/);
+});
+
+
+test('lesson modal locks page scrolling and keeps only its content area scrollable', () => {
+  assert.match(modal, /document\.body\.style\.overflow = 'hidden'/);
+  assert.match(modal, /document\.documentElement\.style\.overflow = 'hidden'/);
+  assert.match(modal, /previousBodyOverflow/);
+  assert.match(modal, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);
+  assert.match(sessionForm, /scrollBody/);
+  assert.match(sessionForm, /sticky top-0/);
+  assert.match(sessionForm, /sticky bottom-0/);
+});
+
+test('lesson form uses a compact responsive layout to avoid unnecessary scrolling', () => {
+  assert.match(sessionForm, /grid gap-3 sm:grid-cols-2/);
+  assert.match(sessionForm, /rows={2}/);
+  assert.match(sessionForm, /min-h-10 w-full/);
+  assert.match(sessionForm, /افزودن PDF/);
 });
