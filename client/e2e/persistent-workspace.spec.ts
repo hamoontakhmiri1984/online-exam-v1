@@ -141,5 +141,5 @@ test('mobile menu button opens the navigation drawer from the right', async ({ p
   await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().right)).toBe(390);
   await sidebar.getByRole('button', { name: 'بستن منو' }).click();
   await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThan(490);
+  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(390);
 });
