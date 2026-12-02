@@ -58,3 +58,13 @@ test('notifications are shared across routes and refreshed only when stale or re
   assert.match(notifications, /activeRequestRef/);
   assert.match(panel, /refreshIfStale\(\)/);
 });
+
+
+test('workspace menu toggle is placed in the header and the sidebar is left anchored', () => {
+  const header = readFileSync('src/components/AppLayout/Header.tsx', 'utf8');
+  assert.match(header, /dir="ltr"/);
+  assert.match(header, /باز یا بسته کردن منو/);
+  assert.match(layout, /dir="ltr" className="flex h-full/);
+  assert.match(sidebar, /fixed inset-y-0 left-0/);
+  assert.doesNotMatch(sidebar, /onToggleCollapse/);
+});
