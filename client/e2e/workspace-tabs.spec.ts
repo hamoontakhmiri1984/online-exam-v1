@@ -52,14 +52,14 @@ for (const role of ['Instructor', 'SuperAdmin'] as const) {
       await expect(scrollRegion).toHaveCSS('direction', 'ltr');
       await expect(dashboard).toHaveCSS('direction', 'rtl');
       const sidebarFrame = sidebar.locator('xpath=ancestor::aside');
-      await expect(sidebar).toHaveCSS('direction', 'ltr');
+      await expect(sidebar).toHaveCSS('direction', 'rtl');
       await expect(deskLink).toHaveCSS('direction', 'rtl');
       await expect.poll(async () => {
         const [panel, menu, sidebarScroll] = await Promise.all([
           scrollRegion.boundingBox(), sidebarFrame.boundingBox(), sidebar.boundingBox(),
         ]);
         if (!panel || !menu || !sidebarScroll) return false;
-        return Math.abs(panel.x - (menu.x + menu.width)) < 1 &&
+        return Math.abs(panel.x + panel.width - menu.x) < 1 &&
           Math.abs(sidebarScroll.x - menu.x) < 1;
       }).toBe(true);
       await expect(sidebar).not.toHaveCSS('scrollbar-width', 'none');
