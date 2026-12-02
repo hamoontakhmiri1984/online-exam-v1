@@ -10,7 +10,7 @@ type ModalProps = {
   medium?: boolean;
   tall?: boolean;
   scrollBody?: boolean;
-  drawer?: boolean;
+  hideCloseButton?: boolean;
 };
 
 // Backdrop clicks must not discard an unfinished form.
@@ -23,7 +23,7 @@ function Modal({
   medium = false,
   tall = false,
   scrollBody = false,
-  drawer = false,
+  hideCloseButton = false,
 }: ModalProps) {
   const container = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -82,25 +82,6 @@ function Modal({
 
   if (!isOpen) return null;
 
-  if (drawer) {
-    return (
-      <div
-        ref={container}
-        tabIndex={-1}
-        aria-label={label}
-        role="dialog"
-        aria-modal="true"
-        dir="rtl"
-        className="fixed inset-0 z-50 overflow-hidden overscroll-contain"
-      >
-        <div aria-hidden="true" className="absolute inset-0 bg-black/40" />
-        <div className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden rounded-l-3xl border-l border-violet-100 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-slate-900">
-          {children}
-        </div>
-      </div>
-    );
-  }
-
   const widthClass = wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
   const heightClass = tall
     ? 'min-h-[min(38rem,calc(100dvh-2rem))]'
@@ -117,19 +98,21 @@ function Modal({
     >
       {scrollBody ? (
         <div
-          className={`flex max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
+          className={`flex h-[min(44rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
         >
-          <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-5">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="بستن"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-violet-200/60 text-slate-400 outline-none transition hover:bg-violet-50 hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-violet-400 dark:border-violet-400/20 dark:hover:bg-violet-500/10"
-            >
-              <X size={18} />
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5 sm:pb-5">
+          {!hideCloseButton && (
+            <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-5">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="بستن"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-violet-200/60 text-slate-400 outline-none transition hover:bg-violet-50 hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-violet-400 dark:border-violet-400/20 dark:hover:bg-violet-500/10"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4 sm:px-5 sm:pb-5">
             {children}
           </div>
         </div>
