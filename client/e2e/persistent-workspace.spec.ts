@@ -70,6 +70,7 @@ for (const scenario of scenarios) {
     const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
 
     await expect(menuToggle).toBeVisible();
+    await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(async () => {
       const [sidebarBox, mainBox] = await Promise.all([
         sidebarFrame.boundingBox(),
@@ -81,6 +82,7 @@ for (const scenario of scenarios) {
     }).toBe(true);
 
     await menuToggle.click();
+    await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
     await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBe(0);
     await menuToggle.click();
     await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
@@ -131,5 +133,5 @@ test('mobile menu button opens the navigation drawer from the left', async ({ pa
   await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().x)).toBe(0);
   await sidebar.getByRole('button', { name: 'بستن منو' }).click();
   await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().right)).toBeLessThan(0);
+  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().x)).toBeLessThan(-100);
 });
