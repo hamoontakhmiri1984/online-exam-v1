@@ -5,6 +5,8 @@ import { test } from 'node:test';
 const layout = readFileSync('src/components/AppLayout/AppLayout.tsx', 'utf8');
 const sidebar = readFileSync('src/components/AppLayout/SideBar.tsx', 'utf8');
 const admin = readFileSync('src/pages/DashboardPage/admin/AdminDashboard.tsx', 'utf8');
+const dashboard = readFileSync('src/pages/DashboardPage/DashboardPage.tsx', 'utf8');
+const statsCards = readFileSync('src/pages/DashboardPage/components/StatsCards.tsx', 'utf8');
 
 test('dashboard shell is viewport-bound and cannot scroll as a whole', () => {
   assert.match(layout, /glass-app-shell[^\x60]*h-dvh overflow-hidden/);
@@ -71,4 +73,12 @@ test('workspace sidebar controls stay inside the RTL drawer and preserve a logo 
   assert.match(sidebar, /aria-label="جمع کردن منو"/);
   assert.match(sidebar, /باز کردن منو/);
   assert.match(sidebar, /md:w-\[4\.5rem\]/);
+});
+
+
+test('student dashboard fills the third stats slot with completed exams', () => {
+  assert.match(dashboard, /completedExamCount=\{attempts\.filter\(\(attempt\) => attempt\.finishedAt !== null\)\.length\}/);
+  assert.match(statsCards, /label="آزمون‌های تکمیل‌شده"/);
+  assert.match(statsCards, /CheckCircle2/);
+  assert.match(statsCards, /showStudentCount \?/);
 });
