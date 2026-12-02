@@ -136,6 +136,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
           <Header
             title={activeTitle}
             isDark={isDark}
+            isDesktop={isDesktop}
             isSidebarCollapsed={isCollapsed}
             isMobileSidebarOpen={isSidebarOpen}
             onToggleTheme={toggleTheme}
