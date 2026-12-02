@@ -90,7 +90,7 @@ function SessionFormModal({
       scrollBody
       label={isEditing ? 'ویرایش جلسه آموزشی' : 'افزودن جلسه آموزشی'}
     >
-      <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900 sm:-mx-5 sm:px-5">
+      <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:-mx-5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-200">
             <Video size={19} aria-hidden="true" />
@@ -355,7 +355,7 @@ function SessionFormModal({
           )}
         </section>
 
-        <div className="sticky bottom-0 z-20 -mx-4 -mb-4 mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900 sm:-mx-5 sm:flex-row sm:justify-end sm:px-5">
+        <div className="sticky bottom-0 z-20 -mx-4 -mb-4 mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:-mx-5 sm:flex-row sm:justify-end sm:px-5">
           <button
             type="button"
             onClick={onClose}
