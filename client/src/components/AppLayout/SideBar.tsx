@@ -27,7 +27,6 @@ import {
   type NavigationGroupId,
 } from './navigationItems';
 import {
-  ensureNavigationGroupExpanded,
   getNavigationGroupForPath,
   toggleNavigationGroup,
 } from './navigationState';
