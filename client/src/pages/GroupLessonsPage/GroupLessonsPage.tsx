@@ -1,21 +1,22 @@
-import PanelBack from '../../components/PanelBack/PanelBack';
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, XCircle, AlertTriangle, Video } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AlertTriangle, Plus, Video, XCircle } from 'lucide-react';
 import AppLayout from '../../components/AppLayout/AppLayout';
+import EmptyState from '../../components/EmptyState/EmptyState';
+import LearningPageLayout from '../../components/LearningPageLayout/LearningPageLayout';
+import PanelBack from '../../components/PanelBack/PanelBack';
 import Spinner from '../../components/Spinner/Spinner';
 import Toast from '../../components/Toast/Toast';
-import EmptyState from '../../components/EmptyState/EmptyState';
-import SessionPlayer from './components/SessionPlayer';
-import SessionListItem from './components/SessionListItem';
-import SessionFormModal from './components/SessionFormModal';
-import DeleteSessionModal from './components/DeleteSessionModal';
+import { getCurrentUser } from '../../api/authApi';
+import { getGroupById, type Group } from '../../api/groupApi';
+import type { LessonSession } from '../../api/lessonApi';
+import { MANAGEMENT_ROLES } from '../../constants/roles';
 import useLessonSessions from '../../hooks/useLessonSessions';
 import useSessionFormModal from '../../hooks/useSessionFormModal';
-import { getGroupById, type Group } from '../../api/groupApi';
-import { getCurrentUser } from '../../api/authApi';
-import { MANAGEMENT_ROLES } from '../../constants/roles';
-import type { LessonSession } from '../../api/lessonApi';
+import DeleteSessionModal from './components/DeleteSessionModal';
+import SessionFormModal from './components/SessionFormModal';
+import SessionListItem from './components/SessionListItem';
+import SessionPlayer from './components/SessionPlayer';
 
 function GroupLessonsPage() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -25,7 +26,7 @@ function GroupLessonsPage() {
     !!currentUser && MANAGEMENT_ROLES.includes(currentUser.role);
 
   const [group, setGroup] = useState<Group | null>(null);
-  const [groupLoading, setGroupLoading] = useState<boolean>(true);
+  const [groupLoading, setGroupLoading] = useState(true);
 
   useEffect(() => {
     if (!groupId) {
@@ -110,69 +111,89 @@ function GroupLessonsPage() {
         />
       )}
 
-      <PanelBack onClick={() => navigate('/lessons')} label="بازگشت به درس‌ها" className="mb-4" />
+      <div className="mx-auto max-w-6xl space-y-5" dir="rtl">
+        <PanelBack
+          onClick={() => navigate('/lessons')}
+          label="بازگشت به درس‌ها"
+        />
 
-      {groupLoading ? (
-        <Spinner />
-      ) : !hasGroupAccess ? (
-        <div className="rounded-2xl bg-white p-10 text-center text-gray-500 shadow-sm dark:bg-gray-900 dark:text-gray-400">
-          دسترسی به این گروه برای شما مجاز نیست.
-        </div>
-      ) : loading ? (
-        <Spinner />
-      ) : (
-        <>
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold dark:text-white">
-              {group?.name}
-            </h1>
-            {canManage && sessions.length > 0 && (
-              <button
-                type="button"
-                onClick={form.openAdd}
-                className="flex items-center gap-1.5 bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700 transition text-sm"
-              >
-                <Plus size={16} />
-                جلسه جدید
-              </button>
-            )}
+        {groupLoading ? (
+          <Spinner />
+        ) : !hasGroupAccess || !group ? (
+          <div className="rounded-2xl border border-rose-100 bg-white p-8 text-center text-sm text-gray-500 shadow-sm dark:border-rose-400/15 dark:bg-gray-900 dark:text-gray-400">
+            دسترسی به این گروه برای شما مجاز نیست.
           </div>
+        ) : loading ? (
+          <Spinner />
+        ) : (
+          <LearningPageLayout
+            eyebrow="مدیریت محتوای آموزشی"
+            title={group.name}
+            description="ویدیوها، جزوه‌ها و فایل‌های هر جلسه را یکجا مشاهده و مدیریت کنید."
+            icon={Video}
+            actions={
+              canManage ? (
+                <button
+                  type="button"
+                  onClick={form.openAdd}
+                  className="ui-primary-gradient inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  جلسه جدید
+                </button>
+              ) : undefined
+            }
+          >
+            {sessions.length === 0 ? (
+              <EmptyState
+                icon={Video}
+                title="هنوز جلسه‌ای برای این درس ثبت نشده"
+                description={
+                  canManage
+                    ? 'برای شروع، از دکمه «جلسه جدید» استفاده کنید و اولین محتوای آموزشی را اضافه کنید.'
+                    : 'پس از افزودن جلسه توسط مدرس، ویدیوها و فایل‌های آموزشی اینجا نمایش داده می‌شوند.'
+                }
+              />
+            ) : (
+              <div className="space-y-6">
+                <SessionPlayer session={activeSession ?? sessions[0]} />
 
-          {sessions.length === 0 ? (
-            <EmptyState
-              icon={Video}
-              title="هنوز جلسه‌ای برای این درس ثبت نشده"
-              description={
-                canManage
-                  ? 'با دکمه‌ی «جلسه جدید» اولین ویدیوی این گروه رو اضافه کن.'
-                  : 'وقتی مدرس ویدیویی برای این گروه اضافه کنه، اینجا نشون داده می‌شه.'
-              }
-              action={canManage ? { label: '+ جلسه جدید', onClick: form.openAdd } : undefined}
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                <SessionPlayer session={activeSession} />
-              </div>
+                <section className="space-y-3" aria-label="فهرست جلسات درس">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+                    <div>
+                      <h2 className="text-base font-extrabold text-slate-800 dark:text-white">
+                        جلسات این درس
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        برای پخش هر جلسه، آن را از فهرست انتخاب کنید.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-200">
+                      <Video size={14} aria-hidden="true" />
+                      {sessions.length.toLocaleString('fa-IR')} جلسه
+                    </span>
+                  </div>
 
-              <div className="flex flex-col gap-2">
-                {sessions.map((session, index) => (
-                  <SessionListItem
-                    key={session.id}
-                    session={session}
-                    index={index}
-                    isActive={activeSession?.id === session.id}
-                    canManage={canManage}
-                    onSelect={setActiveSession}
-                    onEdit={form.openEdit}
-                    onDelete={setDeleteTarget}
-                  />
-                ))}
+                  <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
+                    {sessions.map((session, index) => (
+                      <SessionListItem
+                        key={session.id}
+                        session={session}
+                        index={index}
+                        isActive={activeSession?.id === session.id}
+                        canManage={canManage}
+                        onSelect={setActiveSession}
+                        onEdit={form.openEdit}
+                        onDelete={setDeleteTarget}
+                      />
+                    ))}
+                  </div>
+                </section>
               </div>
-            </div>
-          )}
-        </>
-      )}
+            )}
+          </LearningPageLayout>
+        )}
+      </div>
 
       <SessionFormModal
         isOpen={form.isOpen}
