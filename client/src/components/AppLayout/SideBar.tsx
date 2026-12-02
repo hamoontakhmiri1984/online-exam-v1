@@ -4,7 +4,6 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
-  ChevronLeft,
   GraduationCap,
   LogOut,
   Newspaper,
@@ -38,7 +37,6 @@ type SidebarProps = {
   isOpen: boolean;
   onClose: () => void;
   isCollapsed: boolean;
-  onToggleCollapse: () => void;
 };
 
 const navigationGroupIcons: Record<NavigationGroupId, LucideIcon> = {
@@ -53,7 +51,6 @@ function Sidebar({
   isOpen,
   onClose,
   isCollapsed,
-  onToggleCollapse,
 }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -129,20 +126,6 @@ function Sidebar({
   }
 
   function handleGroupButtonClick(group: NavigationGroupId) {
-    if (isCollapsed) {
-      onToggleCollapse();
-      setExpandedGroupState((current) => {
-        const currentGroups = current.accountKey === expandedGroupsAccountKey
-          ? current.groups
-          : [];
-        return {
-          accountKey: expandedGroupsAccountKey,
-          groups: ensureNavigationGroupExpanded(currentGroups, group),
-        };
-      });
-      return;
-    }
-
     handleGroupToggle(group);
   }
 
@@ -205,25 +188,12 @@ function Sidebar({
 
       <aside
         className={[
-          'admin-sidebar fixed inset-y-0 right-0 z-50 flex h-dvh w-72 min-h-0 flex-col border-s border-gray-100 bg-white shadow-2xl transition-all duration-300 dark:border-white/5 dark:bg-gray-900 md:relative md:z-auto md:translate-x-0 md:border-e md:border-s-0 md:shadow-none',
-          isCollapsed ? 'md:w-20' : 'md:w-64',
-          isOpen ? 'translate-x-0' : 'translate-x-full',
+          'admin-sidebar fixed inset-y-0 left-0 z-50 flex h-dvh w-72 min-h-0 flex-col overflow-hidden border-e border-gray-100 bg-white shadow-2xl transition-all duration-300 dark:border-white/5 dark:bg-gray-900 md:relative md:z-auto md:translate-x-0 md:border-e md:border-s-0 md:shadow-none',
+          isCollapsed ? 'md:invisible md:w-0 md:min-w-0 md:border-0 md:shadow-none' : 'md:visible md:w-64',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
           isAdmin ? 'admin-sidebar--executive' : 'role-sidebar--executive',
         ].filter(Boolean).join(' ')}
       >
-        <button
-          onClick={onToggleCollapse}
-          title={isCollapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-          aria-label={isCollapsed ? 'باز کردن منو' : 'جمع کردن منو'}
-          className="admin-sidebar-collapse absolute -left-5.5 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-400 shadow-md transition-all duration-200 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-500 dark:hover:border-brand-900 dark:hover:bg-brand-950/40 dark:hover:text-brand-ink md:flex"
-        >
-          {isCollapsed ? (
-            <ChevronLeft size={14} aria-hidden="true" />
-          ) : (
-            <ChevronDown size={14} className="-rotate-90" aria-hidden="true" />
-          )}
-        </button>
-
         <div className="flex h-full min-h-0 flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="admin-sidebar-brand-row flex shrink-0 items-center justify-between px-5 pb-3 pt-6">
