@@ -53,8 +53,8 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
       <div
         className={`flex min-h-11 items-center gap-2 rounded-xl border bg-slate-50 px-3 transition-colors duration-150 dark:bg-slate-800 ${
           invalid
-            ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-100 dark:focus-within:ring-rose-500/10'
-            : 'border-slate-200 hover:border-violet-200 focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-100 dark:border-slate-700 dark:hover:border-violet-400 dark:focus-within:border-violet-400 dark:focus-within:ring-violet-500/10'
+            ? 'border-rose-500 focus-within:border-rose-500 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-rose-100 dark:has-[input:focus-visible]:ring-rose-500/10'
+            : 'border-slate-200 hover:border-violet-200 focus-within:border-violet-400 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-violet-100 dark:border-slate-700 dark:hover:border-violet-400 dark:focus-within:border-violet-400 dark:has-[input:focus-visible]:ring-violet-500/10'
         }`}
       >
         <button type="button" aria-label="انتخاب ساعت و دقیقه" aria-expanded={open} onClick={() => setOpen(v => !v)} className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:text-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:text-slate-400 dark:hover:text-violet-300">
@@ -70,7 +70,7 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
           value={value}
           maxLength={5}
           onChange={e => onChange(e.target.value.replace(/[^0-9:]/g, '').slice(0,5))}
-          className="min-w-0 w-full bg-transparent py-2 text-center text-sm tabular-nums text-gray-800 outline-none dark:text-white"
+          className="min-w-0 w-full border-0 bg-transparent py-2 text-center text-sm tabular-nums text-gray-800 shadow-none outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 dark:text-white"
         />
       </div>
       {open && (
