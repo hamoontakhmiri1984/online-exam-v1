@@ -12,7 +12,8 @@
     "dev:codespace": "bash scripts/start-codespace-all.sh"
   },
   "overrides": {
-    "typescript": "5.6.2"
+    "typescript": "5.6.2",
+    "ws": "8.23.0"
   },
   "allowScripts": {
     "@prisma/client@5.22.0": true,

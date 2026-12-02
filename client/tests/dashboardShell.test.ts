@@ -17,7 +17,7 @@ test('active tab content owns the vertical scroll; header and tabs remain outsid
   const scrollRegion = layout.indexOf('data-testid="panel-scroll-region"');
   assert.ok(layout.indexOf('<Header') < scrollRegion);
   assert.ok(layout.indexOf('panel-internal-tabs') < scrollRegion);
-  assert.ok(layout.indexOf('{children}') > scrollRegion);
+  assert.ok(layout.indexOf('{children}', scrollRegion) > scrollRegion);
 });
 
 test('sidebar is height constrained and navigation remains accessible on short screens', () => {
@@ -37,4 +37,34 @@ test('unavailable session screen allows direct login instead of trapping users',
   assert.match(screen, /to="\/login"/);
   assert.match(screen, /> تلاش مجدد\s*<\/button>/);
   assert.match(screen, /> ورود\s*<\/Link>/);
+});
+
+
+test('protected route changes keep the shared app shell mounted', () => {
+  const routes = readFileSync('src/routes/RouteTable.tsx', 'utf8');
+  assert.match(routes, /<Outlet \/>/);
+  assert.match(routes, /<AppLayout title="پنل">/);
+  assert.match(routes, /<Suspense fallback={<RouteFallback compact \/>}>/);
+  assert.match(layout, /AppLayoutTitleContext/);
+  assert.match(layout, /data-testid="app-layout-shell"/);
+});
+
+test('notifications are shared across routes and refreshed only when stale or requested', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const notifications = readFileSync('src/hooks/useNotifications.tsx', 'utf8');
+  const panel = readFileSync('src/components/AppLayout/NotificationsPanel.tsx', 'utf8');
+  assert.match(app, /<NotificationsProvider>/);
+  assert.match(notifications, /NOTIFICATION_STALE_MS = 30_000/);
+  assert.match(notifications, /activeRequestRef/);
+  assert.match(panel, /refreshIfStale\(\)/);
+});
+
+
+test('workspace menu toggle is placed in the header and the sidebar is left anchored', () => {
+  const header = readFileSync('src/components/AppLayout/Header.tsx', 'utf8');
+  assert.match(header, /dir="ltr"/);
+  assert.match(header, /باز یا بسته کردن منو/);
+  assert.match(layout, /dir="ltr" className="flex h-full/);
+  assert.match(sidebar, /fixed inset-y-0 left-0/);
+  assert.doesNotMatch(sidebar, /onToggleCollapse/);
 });

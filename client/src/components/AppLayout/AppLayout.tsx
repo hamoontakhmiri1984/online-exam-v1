@@ -1,5 +1,4 @@
-import '../../glass-theme.css';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import useTheme from '../../hooks/useTheme';
@@ -8,8 +7,10 @@ import useWorkspaceBackground from '../../hooks/useWorkspaceBackground';
 import { useAuth } from '../../context/AuthContext';
 import { useExamGuard } from '../../context/ExamGuardContext';
 import { EMPTY_WORKSPACE_PATH } from '../../constants/workspace';
-import Sidebar from './SideBar';
 import Header from './Header';
+
+const Sidebar = lazy(() => import('./SideBar'));
+const AppLayoutStyles = lazy(() => import('./AppLayoutStyles'));
 
 type AppLayoutProps = {
   children: ReactNode;
@@ -35,9 +36,27 @@ function readTabs(key: string): PanelTab[] {
   }
 }
 
-function AppLayout({ children, title }: AppLayoutProps) {
+const AppLayoutTitleContext = createContext<((title: string) => void) | null>(null);
+
+type NestedAppLayoutProps = AppLayoutProps & {
+  onTitleChange: (title: string) => void;
+};
+
+function NestedAppLayout({ children, title, onTitleChange }: NestedAppLayoutProps) {
+  useEffect(() => {
+    onTitleChange(title);
+  }, [onTitleChange, title]);
+
+  return <>{children}</>;
+}
+
+function RootAppLayout({ children, title }: AppLayoutProps) {
+  const [activeTitle, setActiveTitle] = useState(title);
+  const onTitleChange = useCallback((nextTitle: string) => {
+    setActiveTitle(current => current === nextTitle ? current : nextTitle);
+  }, []);
   const { isDark, toggleTheme } = useTheme();
-  const { isCollapsed, toggleCollapse } = useSidebarCollapse();
+  const { isCollapsed, isDesktop, toggleCollapse } = useSidebarCollapse();
   const { user } = useAuth();
   const { selected: workspaceBackground } = useWorkspaceBackground(user?.id);
   const { guardNavigation } = useExamGuard();
@@ -55,8 +74,8 @@ function AppLayout({ children, title }: AppLayoutProps) {
     setTabState(previous => {
       const existing = previous.accountKey === accountKey ? previous.tabs : readTabs(accountKey);
       const next = existing.some(tab => tab.path === currentPath)
-        ? existing.map(tab => tab.path === currentPath ? { ...tab, title } : tab)
-        : [...existing, { path: currentPath, title }];
+        ? existing.map(tab => tab.path === currentPath ? { ...tab, title: activeTitle } : tab)
+        : [...existing, { path: currentPath, title: activeTitle }];
       const updated = next.slice(-20);
       try {
         sessionStorage.setItem(accountKey, JSON.stringify(updated));
@@ -65,7 +84,7 @@ function AppLayout({ children, title }: AppLayoutProps) {
       }
       return { accountKey, tabs: updated };
     });
-  }, [accountKey, currentPath, title]);
+  }, [accountKey, currentPath, activeTitle]);
 
   function selectPlainTableRow(event: React.MouseEvent<HTMLElement>) {
     const target = event.target;
@@ -106,24 +125,44 @@ function AppLayout({ children, title }: AppLayoutProps) {
   }
 
   return (
-    <div className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
-      <div className="flex h-full min-h-0 flex-col md:flex-row">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          isCollapsed={isCollapsed}
-          onToggleCollapse={toggleCollapse}
-        />
-        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-[calc(100%-5rem)]' : 'md:w-[calc(100%-16rem)]'}`}>
+    <AppLayoutTitleContext.Provider value={onTitleChange}>
+    <Suspense fallback={<div className="min-h-dvh bg-surface-light dark:bg-surface-dark" />}>
+    {typeof document !== 'undefined' && <AppLayoutStyles />}
+    <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
+      <div dir="ltr" className="flex h-full min-h-0 flex-col md:flex-row">
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className={isCollapsed ? 'hidden' : 'hidden md:block md:w-64 md:shrink-0'}
+            />
+          }
+        >
+          <Sidebar
+            isOpen={isSidebarOpen}
+            onClose={() => setIsSidebarOpen(false)}
+            isCollapsed={isCollapsed}
+          />
+        </Suspense>
+        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-full' : 'md:w-[calc(100%-16rem)]'}`}>
           <Header
-            title={title}
+            title={activeTitle}
             isDark={isDark}
+            isDesktop={isDesktop}
+            isSidebarCollapsed={isCollapsed}
+            isMobileSidebarOpen={isSidebarOpen}
             onToggleTheme={toggleTheme}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onToggleSidebar={() => {
+              if (isDesktop) {
+                toggleCollapse();
+              } else {
+                setIsSidebarOpen(open => !open);
+              }
+            }}
             onGoHome={() => guardNavigation(() => navigate('/'))}
           />
           {showTabs && tabs.length > 0 && (
-            <nav aria-label="تب‌های باز پنل" className="panel-internal-tabs">
+            <nav dir="rtl" aria-label="تب‌های باز پنل" className="panel-internal-tabs">
               {tabs.map(tab => (
                 <div key={tab.path} onMouseDown={(event) => { if (event.button === 1) { event.preventDefault(); closeTab(tab.path); } }} className={`panel-internal-tab ${tab.path === currentPath ? 'is-active' : ''}`}>
                   <button type="button" className="panel-internal-tab-label" onClick={() => guardNavigation(() => navigate(tab.path))} aria-current={tab.path === currentPath ? 'page' : undefined} title={tab.title}>
@@ -144,7 +183,19 @@ function AppLayout({ children, title }: AppLayoutProps) {
         </main>
       </div>
     </div>
+    </Suspense>
+    </AppLayoutTitleContext.Provider>
   );
+}
+
+function AppLayout(props: AppLayoutProps) {
+  const onParentTitleChange = useContext(AppLayoutTitleContext);
+
+  if (onParentTitleChange) {
+    return <NestedAppLayout {...props} onTitleChange={onParentTitleChange} />;
+  }
+
+  return <RootAppLayout {...props} />;
 }
 
 export default AppLayout;

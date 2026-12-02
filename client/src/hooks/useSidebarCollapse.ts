@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
+
 function readCollapsed(): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     return window.localStorage.getItem('sidebarCollapsed') === 'true';
   } catch {
@@ -10,14 +12,15 @@ function readCollapsed(): boolean {
 }
 
 function useSidebarCollapse() {
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(
-    readCollapsed()
-  );
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(readCollapsed);
   const [isDesktop, setIsDesktop] = useState<boolean>(
-    () => window.matchMedia(DESKTOP_QUERY).matches
+    () => typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(DESKTOP_QUERY).matches
   );
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     try {
       window.localStorage.setItem('sidebarCollapsed', String(isCollapsed));
     } catch {
@@ -26,6 +29,7 @@ function useSidebarCollapse() {
   }, [isCollapsed]);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mql = window.matchMedia(DESKTOP_QUERY);
     const handleChange = () => setIsDesktop(mql.matches);
     mql.addEventListener('change', handleChange);
@@ -34,6 +38,7 @@ function useSidebarCollapse() {
 
   return {
     isCollapsed: isCollapsed && isDesktop,
+    isDesktop,
     toggleCollapse: () => setIsCollapsed((prev) => !prev),
   };
 }

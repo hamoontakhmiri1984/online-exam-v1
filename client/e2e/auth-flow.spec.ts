@@ -211,7 +211,7 @@ for (const priorSend of [true, false]) {
 }
 
 for (const method of ['password', 'otp'] as const) {
-  test(`login ${method} stays busy while signing in and allows retry after an error`, async ({ page }) => {
+  test(`login ${method} stays busy while the request is pending and allows retry after an error`, async ({ page }) => {
     const identifier = '09123456789';
     const loginPath = method === 'password' ? '/auth/login/password' : '/auth/otp/verify';
     const errorMessage = 'اطلاعات ورود نادرست است';
@@ -280,7 +280,9 @@ for (const method of ['password', 'otp'] as const) {
       const workspaceRequested = page.waitForRequest(workspaceModule);
       finishAttempt();
       await workspaceRequested;
-      await expect(busy).toBeDisabled();
+      await expect(
+        page.getByRole('status', { name: 'در حال بارگذاری بخش' }),
+      ).toBeVisible();
       releaseWorkspace();
       await expect(page.getByRole('heading', { name: adminUser.name })).toBeVisible();
       expect(attempts).toBe(2);
