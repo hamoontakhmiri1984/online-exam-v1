@@ -82,3 +82,12 @@ test('student dashboard fills the third stats slot with completed exams', () => 
   assert.match(statsCards, /CheckCircle2/);
   assert.match(statsCards, /showStudentCount \?/);
 });
+
+
+test('time picker keeps hover feedback on one outer frame only', () => {
+  const timePicker = readFileSync('src/components/TimePicker/TimePicker.tsx', 'utf8');
+  assert.match(timePicker, /hover:border-violet-200/);
+  assert.doesNotMatch(timePicker, /focus-within:ring-2/);
+  assert.match(timePicker, /has-\[input:focus-visible\]:ring-2/);
+  assert.match(timePicker, /border-0 bg-transparent[^"]*ring-0 focus:border-0/);
+});
