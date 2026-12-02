@@ -55,6 +55,7 @@ function MemberDashboard() {
         showStudentCount={user?.role !== 'Student'}
         averageScorePercent={averageScorePercent}
         hasAttempts={attempts.length > 0}
+        completedExamCount={attempts.filter((attempt) => attempt.finishedAt !== null).length}
       />
 
       <section className="glass-chart-grid mb-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
