@@ -96,7 +96,7 @@ function Modal({
     >
       {scrollBody ? (
         <div
-          className={`flex max-h-[calc(100dvh-1.5rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 sm:max-h-[calc(100dvh-2rem)] ${widthClass} ${heightClass}`}
+          className={`flex max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
         >
           <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-5">
             <button
