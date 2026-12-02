@@ -186,6 +186,7 @@ function Sidebar({
       </AnimatePresence>
 
       <aside
+        style={isCollapsed ? { width: 0, minWidth: 0, flexBasis: 0 } : undefined}
         className={[
           'admin-sidebar fixed inset-y-0 left-0 z-50 flex h-dvh w-72 min-h-0 flex-col overflow-hidden border-e border-gray-100 bg-white shadow-2xl transition-all duration-300 dark:border-white/5 dark:bg-gray-900 md:relative md:z-auto md:translate-x-0 md:border-e md:border-s-0 md:shadow-none',
           isCollapsed ? 'md:invisible md:w-0 md:min-w-0 md:border-0 md:shadow-none' : 'md:visible md:w-64',
