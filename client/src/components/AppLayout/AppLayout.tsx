@@ -56,7 +56,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     setActiveTitle(current => current === nextTitle ? current : nextTitle);
   }, []);
   const { isDark, toggleTheme } = useTheme();
-  const { isCollapsed, isDesktop, toggleCollapse } = useSidebarCollapse();
+  const { isCollapsed, toggleCollapse } = useSidebarCollapse();
   const { user } = useAuth();
   const { selected: workspaceBackground } = useWorkspaceBackground(user?.id);
   const { guardNavigation } = useExamGuard();
