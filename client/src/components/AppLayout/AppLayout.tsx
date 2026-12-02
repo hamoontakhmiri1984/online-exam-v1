@@ -56,7 +56,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     setActiveTitle(current => current === nextTitle ? current : nextTitle);
   }, []);
   const { isDark, toggleTheme } = useTheme();
-  const { isCollapsed, isDesktop, toggleCollapse } = useSidebarCollapse();
+  const { isCollapsed, toggleCollapse } = useSidebarCollapse();
   const { user } = useAuth();
   const { selected: workspaceBackground } = useWorkspaceBackground(user?.id);
   const { guardNavigation } = useExamGuard();
@@ -134,7 +134,7 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
           fallback={
             <div
               aria-hidden="true"
-              className={isCollapsed ? 'hidden' : 'hidden md:block md:w-64 md:shrink-0'}
+              className={isCollapsed ? 'hidden md:block md:w-[4.5rem] md:shrink-0' : 'hidden md:block md:w-64 md:shrink-0'}
             />
           }
         >
@@ -142,23 +142,21 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
             isOpen={isSidebarOpen}
             onClose={() => setIsSidebarOpen(false)}
             isCollapsed={isCollapsed}
+            onCollapse={() => {
+              if (!isCollapsed) toggleCollapse();
+            }}
+            onExpand={() => {
+              if (isCollapsed) toggleCollapse();
+            }}
           />
         </Suspense>
-        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-full' : 'md:w-[calc(100%-16rem)]'}`}>
+        <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-[calc(100%-4.5rem)]' : 'md:w-[calc(100%-16rem)]'}`}>
           <Header
             title={activeTitle}
             isDark={isDark}
-            isDesktop={isDesktop}
-            isSidebarCollapsed={isCollapsed}
             isMobileSidebarOpen={isSidebarOpen}
             onToggleTheme={toggleTheme}
-            onToggleSidebar={() => {
-              if (isDesktop) {
-                toggleCollapse();
-              } else {
-                setIsSidebarOpen(open => !open);
-              }
-            }}
+            onToggleSidebar={() => setIsSidebarOpen(open => !open)}
             onGoHome={() => guardNavigation(() => navigate('/'))}
           />
           {showTabs && tabs.length > 0 && (

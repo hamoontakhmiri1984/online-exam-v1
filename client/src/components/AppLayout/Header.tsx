@@ -5,8 +5,6 @@ import SiteHomeButton from './SiteHomeButton';
 type HeaderProps = {
   title: string;
   isDark: boolean;
-  isDesktop: boolean;
-  isSidebarCollapsed: boolean;
   isMobileSidebarOpen: boolean;
   onToggleTheme: () => void;
   onToggleSidebar: () => void;
@@ -16,15 +14,11 @@ type HeaderProps = {
 function Header({
   title,
   isDark,
-  isDesktop,
-  isSidebarCollapsed,
   isMobileSidebarOpen,
   onToggleTheme,
   onToggleSidebar,
   onGoHome,
 }: HeaderProps) {
-  const sidebarExpanded = isDesktop ? !isSidebarCollapsed : isMobileSidebarOpen;
-
   return (
     <header
       dir="rtl"
@@ -34,9 +28,9 @@ function Header({
         <button
           type="button"
           aria-label="باز یا بسته کردن منو"
-          aria-expanded={sidebarExpanded}
+          aria-expanded={isMobileSidebarOpen}
           onClick={onToggleSidebar}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200/80 bg-white/70 text-gray-600 shadow-sm transition-all duration-200 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:border-violet-400/30 dark:hover:bg-violet-400/10 dark:hover:text-violet-200"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200/80 bg-white/70 text-gray-600 shadow-sm transition-all duration-200 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:border-violet-400/30 dark:hover:bg-violet-400/10 dark:hover:text-violet-200 md:hidden"
           title="باز یا بسته کردن منوی کناری"
         >
           <PanelRight size={19} strokeWidth={1.9} aria-hidden="true" />

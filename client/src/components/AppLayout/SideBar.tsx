@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
   GraduationCap,
+  PanelRightClose,
   LogOut,
   Newspaper,
   Settings,
@@ -36,6 +37,8 @@ type SidebarProps = {
   isOpen: boolean;
   onClose: () => void;
   isCollapsed: boolean;
+  onCollapse: () => void;
+  onExpand: () => void;
 };
 
 const navigationGroupIcons: Record<NavigationGroupId, LucideIcon> = {
@@ -50,6 +53,8 @@ function Sidebar({
   isOpen,
   onClose,
   isCollapsed,
+  onCollapse,
+  onExpand,
 }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,6 +105,10 @@ function Sidebar({
   }
 
   function handleLogoClick() {
+    if (isCollapsed) {
+      onExpand();
+      return;
+    }
     onClose();
     guardNavigation(() => navigate('/dashboard'));
   }
@@ -186,24 +195,39 @@ function Sidebar({
       </AnimatePresence>
 
       <aside
-        style={isCollapsed ? { width: 0, minWidth: 0, flexBasis: 0, borderWidth: 0 } : undefined}
         className={[
           'admin-sidebar fixed inset-y-0 right-0 z-50 flex h-dvh w-72 min-h-0 flex-col overflow-hidden border-e border-gray-100 bg-white shadow-2xl transition-all duration-300 dark:border-white/5 dark:bg-gray-900 md:relative md:z-auto md:translate-x-0 md:border-e md:border-s-0 md:shadow-none',
-          isCollapsed ? 'md:invisible md:w-0 md:min-w-0 md:border-0 md:shadow-none' : 'md:visible md:w-64',
+          isCollapsed ? 'md:visible md:w-[4.5rem] md:min-w-[4.5rem] md:shrink-0 md:shadow-none' : 'md:visible md:w-64 md:min-w-64 md:shrink-0',
           isOpen ? 'translate-x-0' : 'translate-x-full',
           isAdmin ? 'admin-sidebar--executive' : 'role-sidebar--executive',
         ].filter(Boolean).join(' ')}
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="admin-sidebar-brand-row flex shrink-0 items-center justify-between px-5 pb-3 pt-6">
+            <div className={[
+              'admin-sidebar-brand-row flex shrink-0 items-center',
+              isCollapsed ? 'justify-center px-0 py-4' : 'justify-between px-5 pb-3 pt-6',
+            ].join(' ')}>
               <button
                 onClick={handleLogoClick}
-                aria-label="رفتن به میز کار"
-                className="flex cursor-pointer items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
+                aria-label={isCollapsed ? 'باز کردن منو' : 'رفتن به میز کار'}
+                title={isCollapsed ? 'باز کردن منو' : 'رفتن به میز کار'}
+                className="flex cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
               >
                 <Logo size="sm" showText={!isCollapsed} />
               </button>
+              {!isCollapsed && (
+                <button
+                  onClick={onCollapse}
+                  type="button"
+                  aria-label="جمع کردن منو"
+                  aria-expanded="true"
+                  title="جمع کردن منو"
+                  className="hidden h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white md:flex"
+                >
+                  <PanelRightClose size={19} aria-hidden="true" />
+                </button>
+              )}
               <button
                 onClick={onClose}
                 type="button"
@@ -264,7 +288,10 @@ function Sidebar({
               </div>
             )}
 
-            <nav dir="rtl" aria-label="منوی اصلی" className="sidebar-navigation panel-scrollbar admin-sidebar-navigation flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 py-2">
+            <nav dir="rtl" aria-label="منوی اصلی" className={[
+              'sidebar-navigation panel-scrollbar admin-sidebar-navigation flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 py-2',
+              isCollapsed ? 'hidden md:hidden' : '',
+            ].join(' ')}>
               {sections.map((section, sectionIndex) => {
                 if (!section.group) {
                   return (
@@ -368,7 +395,7 @@ function Sidebar({
           </div>
 
           {isAdmin ? (
-            <div className={['admin-sidebar-footer m-3 flex shrink-0 items-center gap-2', isCollapsed ? 'md:flex-col md:justify-center' : ''].join(' ')}>
+            <div className={['admin-sidebar-footer m-3 flex shrink-0 items-center gap-2', isCollapsed ? 'hidden md:hidden' : ''].join(' ')}>
               {isCollapsed && (
                 <Avatar
                   name={user?.name || user?.username}
@@ -391,7 +418,7 @@ function Sidebar({
               </button>
             </div>
           ) : (
-            <div className={['role-sidebar-footer m-3 flex shrink-0 items-center rounded-xl gap-2', isCollapsed ? 'md:flex-col md:justify-center' : ''].join(' ')}>
+            <div className={['role-sidebar-footer m-3 flex shrink-0 items-center rounded-xl gap-2', isCollapsed ? 'hidden md:hidden' : ''].join(' ')}>
               {isCollapsed && (
                 <Avatar
                   name={user?.name || user?.username}

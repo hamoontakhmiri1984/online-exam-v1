@@ -5,6 +5,8 @@ import { test } from 'node:test';
 const layout = readFileSync('src/components/AppLayout/AppLayout.tsx', 'utf8');
 const sidebar = readFileSync('src/components/AppLayout/SideBar.tsx', 'utf8');
 const admin = readFileSync('src/pages/DashboardPage/admin/AdminDashboard.tsx', 'utf8');
+const dashboard = readFileSync('src/pages/DashboardPage/DashboardPage.tsx', 'utf8');
+const statsCards = readFileSync('src/pages/DashboardPage/components/StatsCards.tsx', 'utf8');
 
 test('dashboard shell is viewport-bound and cannot scroll as a whole', () => {
   assert.match(layout, /glass-app-shell[^\x60]*h-dvh overflow-hidden/);
@@ -60,11 +62,32 @@ test('notifications are shared across routes and refreshed only when stale or re
 });
 
 
-test('workspace menu toggle and sidebar are right aligned for RTL', () => {
+test('workspace sidebar controls stay inside the RTL drawer and preserve a logo rail when collapsed', () => {
   const header = readFileSync('src/components/AppLayout/Header.tsx', 'utf8');
   assert.match(header, /dir="rtl"/);
   assert.match(header, /باز یا بسته کردن منو/);
+  assert.match(header, /md:hidden/);
   assert.match(layout, /dir="rtl" className="flex h-full/);
+  assert.match(layout, /md:w-\[calc\(100%-4\.5rem\)\]/);
   assert.match(sidebar, /fixed inset-y-0 right-0/);
-  assert.doesNotMatch(sidebar, /onToggleCollapse/);
+  assert.match(sidebar, /aria-label="جمع کردن منو"/);
+  assert.match(sidebar, /باز کردن منو/);
+  assert.match(sidebar, /md:w-\[4\.5rem\]/);
+});
+
+
+test('student dashboard fills the third stats slot with completed exams', () => {
+  assert.match(dashboard, /completedExamCount=\{attempts\.filter\(\(attempt\) => attempt\.finishedAt !== null\)\.length\}/);
+  assert.match(statsCards, /label="آزمون‌های تکمیل‌شده"/);
+  assert.match(statsCards, /CheckCircle2/);
+  assert.match(statsCards, /showStudentCount \?/);
+});
+
+
+test('time picker keeps hover feedback on one outer frame only', () => {
+  const timePicker = readFileSync('src/components/TimePicker/TimePicker.tsx', 'utf8');
+  assert.match(timePicker, /hover:border-violet-200/);
+  assert.doesNotMatch(timePicker, /focus-within:ring-2/);
+  assert.match(timePicker, /has-\[input:focus-visible\]:ring-2/);
+  assert.match(timePicker, /border-0 bg-transparent[^"]*ring-0 focus:border-0/);
 });

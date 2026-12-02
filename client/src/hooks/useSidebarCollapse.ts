@@ -5,7 +5,7 @@ const DESKTOP_QUERY = '(min-width: 768px)';
 function readCollapsed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem('sidebarCollapsed') === 'true';
+    return window.localStorage.getItem('sidebarCollapsed:v2') === 'true';
   } catch {
     return false;
   }
@@ -22,7 +22,7 @@ function useSidebarCollapse() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem('sidebarCollapsed', String(isCollapsed));
+      window.localStorage.setItem('sidebarCollapsed:v2', String(isCollapsed));
     } catch {
       // Persist when supported; do not crash the dashboard otherwise.
     }

@@ -75,11 +75,11 @@ for (const scenario of scenarios) {
     await shell.evaluate((element, value) => element.setAttribute('data-persistence-probe', value), marker);
     const documentRequestCountAfterInitialLoad = documentRequests;
     const navigation = page.getByRole('navigation', { name: 'منوی اصلی' });
-    const sidebarFrame = navigation.locator('xpath=ancestor::aside');
-    const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
+    const sidebarFrame = page.locator('aside.admin-sidebar');
+    const collapseToggle = sidebarFrame.getByRole('button', { name: 'جمع کردن منو' });
 
-    await expect(menuToggle).toBeVisible();
-    await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(collapseToggle).toBeVisible();
+    await expect(collapseToggle).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(async () => {
       const [sidebarBox, mainBox, shellBox] = await Promise.all([
         sidebarFrame.boundingBox(),
@@ -91,10 +91,12 @@ for (const scenario of scenarios) {
         Math.abs(mainBox.x + mainBox.width - sidebarBox.x) < 1;
     }).toBe(true);
 
-    await menuToggle.click();
-    await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(2);
-    await menuToggle.click();
+    await collapseToggle.click();
+    const reopenToggle = sidebarFrame.getByRole('button', { name: 'باز کردن منو' });
+    await expect(reopenToggle).toBeVisible();
+    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(64);
+    await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(90);
+    await reopenToggle.click();
     await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
 
     if (scenario.role === 'SuperAdmin') {
