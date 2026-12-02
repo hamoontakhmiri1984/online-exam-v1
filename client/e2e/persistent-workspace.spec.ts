@@ -98,3 +98,38 @@ for (const scenario of scenarios) {
     expect(documentNavigations).toBe(navigationCountAfterInitialLoad);
   });
 }
+
+
+test('mobile menu button opens the navigation drawer from the left', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const user = {
+    id: 'persistent-mobile-student',
+    role: 'Student',
+    name: 'دانشجوی نمونه',
+    username: 'student',
+    onboardingCompleted: true,
+  };
+  await page.route('http://127.0.0.1:4109/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/auth/refresh') {
+      return route.fulfill({ json: { accessToken: 'mobile-menu-token' } });
+    }
+    if (path === '/auth/me') {
+      return route.fulfill({ json: user });
+    }
+    return route.fulfill({ json: [] });
+  });
+
+  await page.goto('/dashboard');
+  const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
+  const sidebar = page.locator('.role-sidebar--executive');
+
+  await expect(menuToggle).toBeVisible();
+  await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
+  await menuToggle.click();
+  await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().x)).toBe(0);
+  await sidebar.getByRole('button', { name: 'بستن منو' }).click();
+  await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().right)).toBeLessThan(0);
+});
