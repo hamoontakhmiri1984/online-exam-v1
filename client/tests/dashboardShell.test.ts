@@ -38,3 +38,23 @@ test('unavailable session screen allows direct login instead of trapping users',
   assert.match(screen, /> تلاش مجدد\s*<\/button>/);
   assert.match(screen, /> ورود\s*<\/Link>/);
 });
+
+
+test('protected route changes keep the shared app shell mounted', () => {
+  const routes = readFileSync('src/routes/RouteTable.tsx', 'utf8');
+  assert.match(routes, /<Outlet \/>/);
+  assert.match(routes, /<AppLayout title="پنل">/);
+  assert.match(routes, /<Suspense fallback={<RouteFallback compact \/>}>/);
+  assert.match(layout, /AppLayoutTitleContext/);
+  assert.match(layout, /data-testid="app-layout-shell"/);
+});
+
+test('notifications are shared across routes and refreshed only when stale or requested', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const notifications = readFileSync('src/hooks/useNotifications.ts', 'utf8');
+  const panel = readFileSync('src/components/AppLayout/NotificationsPanel.tsx', 'utf8');
+  assert.match(app, /<NotificationsProvider>/);
+  assert.match(notifications, /NOTIFICATION_STALE_MS = 30_000/);
+  assert.match(notifications, /activeRequestRef/);
+  assert.match(panel, /refreshIfStale\(\)/);
+});

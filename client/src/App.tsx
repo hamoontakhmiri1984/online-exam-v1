@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import AppRoutes from './routes/AppRoutes';
 import Toast from './components/Toast/Toast';
+import { NotificationsProvider } from './hooks/useNotifications';
 
 function GlobalSaveNotifications() {
   const [notification, setNotification] = useState<{ id: number; message: string; tone: 'success' | 'danger' } | null>(null);
@@ -36,8 +37,10 @@ function GlobalSaveNotifications() {
 function App() {
   return (
     <AuthProvider>
+      <NotificationsProvider>
         <AppRoutes />
         <GlobalSaveNotifications />
+      </NotificationsProvider>
     </AuthProvider>
   );
 }

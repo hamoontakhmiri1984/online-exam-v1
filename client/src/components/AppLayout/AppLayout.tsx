@@ -1,5 +1,5 @@
 import '../../glass-theme.css';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import useTheme from '../../hooks/useTheme';
@@ -35,7 +35,25 @@ function readTabs(key: string): PanelTab[] {
   }
 }
 
-function AppLayout({ children, title }: AppLayoutProps) {
+const AppLayoutTitleContext = createContext<((title: string) => void) | null>(null);
+
+type NestedAppLayoutProps = AppLayoutProps & {
+  onTitleChange: (title: string) => void;
+};
+
+function NestedAppLayout({ children, title, onTitleChange }: NestedAppLayoutProps) {
+  useEffect(() => {
+    onTitleChange(title);
+  }, [onTitleChange, title]);
+
+  return <>{children}</>;
+}
+
+function RootAppLayout({ children, title }: AppLayoutProps) {
+  const [activeTitle, setActiveTitle] = useState(title);
+  const onTitleChange = useCallback((nextTitle: string) => {
+    setActiveTitle(current => current === nextTitle ? current : nextTitle);
+  }, []);
   const { isDark, toggleTheme } = useTheme();
   const { isCollapsed, toggleCollapse } = useSidebarCollapse();
   const { user } = useAuth();
@@ -106,7 +124,8 @@ function AppLayout({ children, title }: AppLayoutProps) {
   }
 
   return (
-    <div className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
+    <AppLayoutTitleContext.Provider value={onTitleChange}>
+    <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
       <div className="flex h-full min-h-0 flex-col md:flex-row">
         <Sidebar
           isOpen={isSidebarOpen}
@@ -116,7 +135,7 @@ function AppLayout({ children, title }: AppLayoutProps) {
         />
         <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-[calc(100%-5rem)]' : 'md:w-[calc(100%-16rem)]'}`}>
           <Header
-            title={title}
+            title={activeTitle}
             isDark={isDark}
             onToggleTheme={toggleTheme}
             onOpenSidebar={() => setIsSidebarOpen(true)}
@@ -144,7 +163,18 @@ function AppLayout({ children, title }: AppLayoutProps) {
         </main>
       </div>
     </div>
+    </AppLayoutTitleContext.Provider>
   );
+}
+
+function AppLayout(props: AppLayoutProps) {
+  const onParentTitleChange = useContext(AppLayoutTitleContext);
+
+  if (onParentTitleChange) {
+    return <NestedAppLayout {...props} onTitleChange={onParentTitleChange} />;
+  }
+
+  return <RootAppLayout {...props} />;
 }
 
 export default AppLayout;

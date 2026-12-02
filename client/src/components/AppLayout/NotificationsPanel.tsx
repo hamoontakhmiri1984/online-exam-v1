@@ -64,7 +64,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 function NotificationsPanel() {
-  const { notifications, unreadCount, markOneRead, markAllRead, refresh, removeNotification, removeAllNotifications, deletingAll, deleteError, deletingIds, loading } =
+  const { notifications, unreadCount, markOneRead, markAllRead, refreshIfStale, removeNotification, removeAllNotifications, deletingAll, deleteError, deletingIds, loading } =
     useNotifications();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -76,7 +76,7 @@ function NotificationsPanel() {
   useOnClickOutside(panelRef, () => setIsOpen(false), isOpen);
 
   function togglePanel() {
-    if (!isOpen) refresh();
+    if (!isOpen) refreshIfStale();
     setIsOpen((prev) => !prev);
   }
 
