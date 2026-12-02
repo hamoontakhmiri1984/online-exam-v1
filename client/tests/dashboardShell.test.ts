@@ -60,11 +60,15 @@ test('notifications are shared across routes and refreshed only when stale or re
 });
 
 
-test('workspace menu toggle and sidebar are right aligned for RTL', () => {
+test('workspace sidebar controls stay inside the RTL drawer and preserve a logo rail when collapsed', () => {
   const header = readFileSync('src/components/AppLayout/Header.tsx', 'utf8');
   assert.match(header, /dir="rtl"/);
   assert.match(header, /باز یا بسته کردن منو/);
+  assert.match(header, /md:hidden/);
   assert.match(layout, /dir="rtl" className="flex h-full/);
+  assert.match(layout, /md:w-\[calc\(100%-4\.5rem\)\]/);
   assert.match(sidebar, /fixed inset-y-0 right-0/);
-  assert.doesNotMatch(sidebar, /onToggleCollapse/);
+  assert.match(sidebar, /aria-label="جمع کردن منو"/);
+  assert.match(sidebar, /باز کردن منو/);
+  assert.match(sidebar, /md:w-\[4\.5rem\]/);
 });
