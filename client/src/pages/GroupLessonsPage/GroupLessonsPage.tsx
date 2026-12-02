@@ -111,13 +111,14 @@ function GroupLessonsPage() {
         />
       )}
 
-      <PanelBack
-        onClick={() => navigate('/lessons')}
-        label="بازگشت به درس‌ها"
-        className="mb-5"
-      />
+      <div className="mx-auto max-w-6xl space-y-5" dir="rtl">
+        <PanelBack
+          onClick={() => navigate('/lessons')}
+          label="بازگشت به درس‌ها"
+          className="mb-0"
+        />
 
-      {groupLoading ? (
+        {groupLoading ? (
         <Spinner />
       ) : !hasGroupAccess || !group ? (
         <div className="rounded-2xl border border-rose-100 bg-white p-8 text-center text-sm text-gray-500 shadow-sm dark:border-rose-400/15 dark:bg-gray-900 dark:text-gray-400">
@@ -204,7 +205,8 @@ function GroupLessonsPage() {
             </div>
           )}
         </LearningPageLayout>
-      )}
+        )}
+      </div>
 
       <SessionFormModal
         isOpen={form.isOpen}
