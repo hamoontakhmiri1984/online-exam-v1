@@ -81,12 +81,13 @@ for (const scenario of scenarios) {
     await expect(menuToggle).toBeVisible();
     await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(async () => {
-      const [sidebarBox, mainBox] = await Promise.all([
+      const [sidebarBox, mainBox, shellBox] = await Promise.all([
         sidebarFrame.boundingBox(),
         page.locator('main').boundingBox(),
+        shell.boundingBox(),
       ]);
-      if (!sidebarBox || !mainBox) return false;
-      return Math.abs(sidebarBox.x + sidebarBox.width - (await page.evaluate(() => window.innerWidth))) < 1 &&
+      if (!sidebarBox || !mainBox || !shellBox) return false;
+      return Math.abs(sidebarBox.x + sidebarBox.width - (shellBox.x + shellBox.width)) < 1 &&
         Math.abs(mainBox.x + mainBox.width - sidebarBox.x) < 1;
     }).toBe(true);
 
@@ -133,13 +134,26 @@ test('mobile menu button opens the navigation drawer from the right', async ({ p
   await page.goto('/dashboard');
   const menuToggle = page.getByRole('button', { name: 'باز یا بسته کردن منو' });
   const sidebar = page.locator('.role-sidebar--executive');
+  const shell = page.getByTestId('app-layout-shell');
 
   await expect(menuToggle).toBeVisible();
   await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
   await menuToggle.click();
   await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().right)).toBe(390);
+  await expect.poll(async () => {
+    const [sidebarRight, shellRight] = await Promise.all([
+      sidebar.evaluate(el => el.getBoundingClientRect().right),
+      shell.evaluate(el => el.getBoundingClientRect().right),
+    ]);
+    return Math.abs(sidebarRight - shellRight);
+  }).toBeLessThan(1);
   await sidebar.getByRole('button', { name: 'بستن منو' }).click();
   await expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(390);
+  await expect.poll(async () => {
+    const [sidebarLeft, shellRight] = await Promise.all([
+      sidebar.evaluate(el => el.getBoundingClientRect().left),
+      shell.evaluate(el => el.getBoundingClientRect().right),
+    ]);
+    return sidebarLeft - shellRight;
+  }).toBeGreaterThanOrEqual(0);
 });
