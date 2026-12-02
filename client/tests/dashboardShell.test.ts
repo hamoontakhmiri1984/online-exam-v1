@@ -153,11 +153,12 @@ test('lesson page prioritizes the selected player before a compact session list'
   assert.match(groupLessons, /grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2/);
 });
 
-test('lesson form is presented in a right-side drawer with an independently scrollable body', () => {
+test('lesson form is presented in a centered modal with an independently scrollable body', () => {
   assert.match(modal, /hideCloseButton\?: boolean/);
   assert.match(modal, /h-\[min\(44rem,calc\(100dvh-2rem\)\)\]/);
   assert.match(modal, /overflow-hidden px-4 pb-4 sm:px-5 sm:pb-5/);
-  assert.match(sessionForm, /scrollBody/);
+  assert.ok(sessionForm.includes('wide'));
+  assert.ok(sessionForm.includes('scrollBody'));
   assert.match(sessionForm, /overflow-y-auto overscroll-contain/);
   assert.match(sessionForm, /<footer className="flex shrink-0/);
 });
