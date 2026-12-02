@@ -133,7 +133,7 @@ test('lesson modal locks page scrolling and keeps only its content area scrollab
   assert.match(modal, /document\.documentElement\.style\.overflow = 'hidden'/);
   assert.match(modal, /previousBodyOverflow/);
   assert.match(modal, /min-h-0 flex-1 overflow-y-auto overscroll-contain/);
-  assert.match(sessionForm, /drawer/);
+  assert.match(sessionForm, /scrollBody/);
   assert.match(sessionForm, /<header className="flex shrink-0/);
   assert.match(sessionForm, /<footer className="flex shrink-0/);
 });
@@ -142,7 +142,7 @@ test('lesson form uses a compact responsive layout to avoid unnecessary scrollin
   assert.match(sessionForm, /flex h-full min-h-0 flex-col/);
   assert.ok(sessionForm.includes('rows={3}'));
   assert.match(sessionForm, /min-h-11 w-full/);
-  assert.match(sessionForm, /افزودن PDF/);
+  assert.ok(sessionForm.includes('افزودن فایل PDF'));
 });
 
 
@@ -154,10 +154,10 @@ test('lesson page prioritizes the selected player before a compact session list'
 });
 
 test('lesson form is presented in a right-side drawer with an independently scrollable body', () => {
-  assert.match(modal, /drawer\?: boolean/);
-  assert.match(modal, /absolute inset-y-0 right-0/);
-  assert.match(modal, /h-dvh w-full max-w-xl/);
-  assert.match(sessionForm, /drawer/);
+  assert.match(modal, /hideCloseButton\?: boolean/);
+  assert.match(modal, /h-\[min\(44rem,calc\(100dvh-2rem\)\)\]/);
+  assert.match(modal, /overflow-hidden px-4 pb-4 sm:px-5 sm:pb-5/);
+  assert.match(sessionForm, /scrollBody/);
   assert.match(sessionForm, /overflow-y-auto overscroll-contain/);
   assert.match(sessionForm, /<footer className="flex shrink-0/);
 });
