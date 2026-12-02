@@ -124,7 +124,7 @@ test('lesson form keeps link and upload flows, optional PDF attachments, and saf
   assert.match(sessionForm, /accept="application\/pdf"/);
   assert.match(sessionForm, /onRemoveAttachment\(index\)/);
   assert.ok(sessionForm.includes('const uploadBusy = isUploading || isUploadingAttachment || isSubmitting;'));
-  assert.match(sessionForm, /disabled={uploadBusy}/);
+  assert.ok(sessionForm.includes('disabled={uploadBusy}'));
 });
 
 
@@ -140,7 +140,7 @@ test('lesson modal locks page scrolling and keeps only its content area scrollab
 
 test('lesson form uses a compact responsive layout to avoid unnecessary scrolling', () => {
   assert.match(sessionForm, /grid gap-3 sm:grid-cols-2/);
-  assert.match(sessionForm, /rows={2}/);
+  assert.ok(sessionForm.includes('rows={2}'));
   assert.match(sessionForm, /min-h-10 w-full/);
   assert.match(sessionForm, /افزودن PDF/);
 });
