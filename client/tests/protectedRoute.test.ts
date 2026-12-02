@@ -4,6 +4,7 @@ import { createElement, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ExamGuardProvider } from '../src/context/ExamGuardContext';
+import { NotificationsProvider } from '../src/hooks/useNotifications';
 
 import { AuthContext, type AuthContextValue } from '../src/context/AuthContext';
 import RouteTable from '../src/routes/RouteTable';
@@ -34,7 +35,11 @@ function render(path: string, value: AuthContextValue): string {
       createElement(
         MemoryRouter,
         { initialEntries: [path] },
-        createElement(ExamGuardProvider, null, createElement(RouteTable, { routeTable: table })),
+        createElement(
+          ExamGuardProvider,
+          null,
+          createElement(NotificationsProvider, null, createElement(RouteTable, { routeTable: table })),
+        ),
       ),
     ),
   );
