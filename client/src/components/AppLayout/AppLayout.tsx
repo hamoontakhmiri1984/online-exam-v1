@@ -1,5 +1,5 @@
 import '../../glass-theme.css';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import useTheme from '../../hooks/useTheme';
@@ -8,8 +8,9 @@ import useWorkspaceBackground from '../../hooks/useWorkspaceBackground';
 import { useAuth } from '../../context/AuthContext';
 import { useExamGuard } from '../../context/ExamGuardContext';
 import { EMPTY_WORKSPACE_PATH } from '../../constants/workspace';
-import Sidebar from './SideBar';
 import Header from './Header';
+
+const Sidebar = lazy(() => import('./SideBar'));
 
 type AppLayoutProps = {
   children: ReactNode;
@@ -127,11 +128,20 @@ function RootAppLayout({ children, title }: AppLayoutProps) {
     <AppLayoutTitleContext.Provider value={onTitleChange}>
     <div data-testid="app-layout-shell" className={`glass-app-shell workspace-theme-${workspaceBackground} h-dvh overflow-hidden bg-surface-light text-gray-900 transition-colors dark:bg-surface-dark dark:text-white`}>
       <div dir="ltr" className="flex h-full min-h-0 flex-col md:flex-row">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          isCollapsed={isCollapsed}
-        />
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className={isCollapsed ? 'hidden' : 'hidden md:block md:w-64 md:shrink-0'}
+            />
+          }
+        >
+          <Sidebar
+            isOpen={isSidebarOpen}
+            onClose={() => setIsSidebarOpen(false)}
+            isCollapsed={isCollapsed}
+          />
+        </Suspense>
         <main onClickCapture={selectPlainTableRow} className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none ${isCollapsed ? 'md:w-full' : 'md:w-[calc(100%-16rem)]'}`}>
           <Header
             title={activeTitle}
