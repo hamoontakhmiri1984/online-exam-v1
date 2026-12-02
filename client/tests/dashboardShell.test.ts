@@ -17,7 +17,7 @@ test('active tab content owns the vertical scroll; header and tabs remain outsid
   const scrollRegion = layout.indexOf('data-testid="panel-scroll-region"');
   assert.ok(layout.indexOf('<Header') < scrollRegion);
   assert.ok(layout.indexOf('panel-internal-tabs') < scrollRegion);
-  assert.ok(layout.indexOf('{children}') > scrollRegion);
+  assert.ok(layout.indexOf('{children}', scrollRegion) > scrollRegion);
 });
 
 test('sidebar is height constrained and navigation remains accessible on short screens', () => {
