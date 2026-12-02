@@ -51,7 +51,7 @@ test('protected route changes keep the shared app shell mounted', () => {
 
 test('notifications are shared across routes and refreshed only when stale or requested', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
-  const notifications = readFileSync('src/hooks/useNotifications.ts', 'utf8');
+  const notifications = readFileSync('src/hooks/useNotifications.tsx', 'utf8');
   const panel = readFileSync('src/components/AppLayout/NotificationsPanel.tsx', 'utf8');
   assert.match(app, /<NotificationsProvider>/);
   assert.match(notifications, /NOTIFICATION_STALE_MS = 30_000/);
