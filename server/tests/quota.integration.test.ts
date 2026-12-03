@@ -19,6 +19,7 @@ import {
 } from '../src/lib/quota';
 import { createExamQuestionsBulk } from '../src/routes/questions/examQuestions.service';
 import { unavailable } from './helpers/serviceGuard';
+import { lockInstructorForUpdate } from '../src/lib/instructorLock';
 
 let dbAvailable = false;
 
@@ -182,6 +183,75 @@ test('پلن نامحدود: قفل و سقفی نیست، همه‌ی ساخت�
     );
     assert.equal(count(outcomes, true), 6);
   } finally {
+    await cleanup(user.id);
+  }
+});
+
+test('پلن قبل از قفل stale نمی‌ماند؛ downgrade هم‌زمان جلوی write نامحدود را می‌گیرد', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const user = await createInstructor({
+    planId: 'platinum',
+    endDate: new Date(Date.now() + 86_400_000),
+  });
+  let unlock!: () => void;
+  let locked!: () => void;
+  let downgradeTask: Promise<void> | undefined;
+  const lockReady = new Promise<void>((resolve) => {
+    locked = resolve;
+  });
+  const releaseLock = new Promise<void>((resolve) => {
+    unlock = resolve;
+  });
+
+  try {
+    const current = await prisma.subscription.findFirstOrThrow({
+      where: { instructorId: user.id },
+    });
+
+    // Simulate an admin/payment process changing the plan while another
+    // request is waiting to create a quota-controlled resource.
+    downgradeTask = prisma.$transaction(async (tx) => {
+      await lockInstructorForUpdate(tx, user.id);
+      await tx.subscription.update({
+        where: { id: current.id },
+        data: { planId: 'free', endDate: null },
+      });
+      locked();
+      await releaseLock;
+    });
+
+    await lockReady;
+    const tasks = [createGroup(user.id), createGroup(user.id)];
+    const tasksFinishedBeforeUnlock = Promise.allSettled(tasks).then(
+      () => true,
+    );
+    const completedEarly = await Promise.race([
+      tasksFinishedBeforeUnlock,
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 250)),
+    ]);
+
+    unlock();
+    await downgradeTask;
+    const outcomes = await settle(tasks);
+
+    assert.equal(
+      completedEarly,
+      false,
+      'quota-controlled writes must wait for the instructor plan lock',
+    );
+    assert.equal(count(outcomes, true), 1);
+    assert.equal(
+      count(outcomes, false),
+      1,
+      'the second create must observe the newly committed free-plan limit',
+    );
+    assert.equal(
+      await prisma.group.count({ where: { instructorId: user.id } }),
+      1,
+    );
+  } finally {
+    unlock?.();
+    await downgradeTask?.catch(() => undefined);
     await cleanup(user.id);
   }
 });
