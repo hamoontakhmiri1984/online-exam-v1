@@ -77,7 +77,7 @@ test('workspace sidebar controls stay inside the RTL drawer and preserve a logo 
 
 
 test('student dashboard fills the third stats slot with completed exams', () => {
-  assert.match(dashboard, /completedExamCount=\{attempts\.filter\(\(attempt\) => attempt\.finishedAt !== null\)\.length\}/);
+  assert.match(dashboard, /completedExamCount=\{dashboardSummary\.completedAttemptCount\}/);
   assert.match(statsCards, /label="آزمون‌های تکمیل‌شده"/);
   assert.match(statsCards, /CheckCircle2/);
   assert.match(statsCards, /showStudentCount \?/);
