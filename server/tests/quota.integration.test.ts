@@ -197,6 +197,7 @@ test(
     });
     let unlock!: () => void;
     let locked!: () => void;
+    let downgradeTask: Promise<void> | undefined;
     const lockReady = new Promise<void>((resolve) => {
       locked = resolve;
     });
@@ -211,7 +212,7 @@ test(
 
       // Simulate an admin/payment process changing the plan while another
       // request is waiting to create a quota-controlled resource.
-      const downgrade = prisma.$transaction(async (tx) => {
+      downgradeTask = prisma.$transaction(async (tx) => {
         await lockInstructorForUpdate(tx, user.id);
         await tx.subscription.update({
           where: { id: current.id },
@@ -234,7 +235,7 @@ test(
       ]);
 
       unlock();
-      await downgrade;
+      await downgradeTask;
       const outcomes = await settle(tasks);
 
       assert.equal(
@@ -254,6 +255,7 @@ test(
       );
     } finally {
       unlock?.();
+      await downgradeTask?.catch(() => undefined);
       await cleanup(user.id);
     }
   },
