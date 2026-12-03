@@ -1,4 +1,17 @@
 import { prisma } from '../../lib/prisma';
+import {
+  filterApprovedStudentGroups,
+  studentCanSeeHandout,
+  studentVisibilityWhere,
+  type StudentGroupAccess,
+} from './handouts.access';
+
+export {
+  filterApprovedStudentGroups,
+  studentCanSeeHandout,
+  studentVisibilityWhere,
+} from './handouts.access';
+
 import { notifyUser } from '../../lib/notifications';
 import type { Role } from '../../lib/jwt';
 
@@ -31,84 +44,7 @@ export function serializeHandout(h: DbHandout) {
   };
 }
 
-// Match both category and instructor membership to avoid leaking another instructor's handouts.
-type StudentGroupMembership = {
-  id: string;
-  category: string;
-  instructorId: string;
-  approvalStatus: 'Pending' | 'Approved' | 'Rejected';
-};
-
-type StudentGroupAccess = Pick<
-  StudentGroupMembership,
-  'id' | 'category' | 'instructorId'
->;
-
-// Fail closed: only approved memberships may grant access to private learning content.
-export function filterApprovedStudentGroups(
-  groups: StudentGroupMembership[],
-): StudentGroupAccess[] {
-  return groups
-    .filter((group) => group.approvalStatus === 'Approved')
-    .map(({ id, category, instructorId }) => ({ id, category, instructorId }));
-}
-
-export async function loadStudentGroupContext(
-  studentId: string,
-): Promise<StudentGroupAccess[]> {
-  const user = await prisma.user.findUnique({
-    where: { id: studentId },
-    select: {
-      groupsMember: {
-        where: { approvalStatus: 'Approved' },
-        select: {
-          id: true,
-          category: true,
-          instructorId: true,
-          approvalStatus: true,
-        },
-      },
-    },
-  });
-
-  // Keep the explicit filter as defense in depth if the query is later reused or changed.
-  return filterApprovedStudentGroups(user?.groupsMember ?? []);
-}
-
-export function studentVisibilityWhere(
-  groups: { id: string; category: string; instructorId: string }[],
-) {
-  if (groups.length === 0) {
-    return { id: 'never-matches' };
-  }
-  const groupIds = groups.map((g) => g.id);
-  return {
-    OR: [
-      { groupId: { in: groupIds } },
-      {
-        groupId: null,
-        OR: groups.map((g) => ({
-          category: g.category,
-          instructorId: g.instructorId,
-        })),
-      },
-    ],
-  };
-}
-
-export function studentCanSeeHandout(
-  handout: DbHandout,
-  groups: { id: string; category: string; instructorId: string }[],
-): boolean {
-  if (handout.groupId) {
-    return groups.some((g) => g.id === handout.groupId);
-  }
-  return groups.some(
-    (g) =>
-      g.category === handout.category &&
-      g.instructorId === handout.instructorId,
-  );
-}
+export type { StudentGroupAccess } from './handouts.access';
 
 export async function loadOwnedHandout(id: string, userId: string, role: Role) {
   const handout = await prisma.handout.findUnique({ where: { id } });
