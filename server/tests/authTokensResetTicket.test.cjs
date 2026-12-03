@@ -114,6 +114,8 @@ test('Redis outage propagates and is not classified as an invalid ticket', async
   await assert.rejects(api.verifyResetTicket('valid-jwt'), (error) => error === outage);
 });
 
+class InvalidResetTicketError extends Error {}
+
 function passwordService(verifyResetTicket) {
   class AppError extends Error {
     constructor(statusCode, message) {
@@ -121,8 +123,6 @@ function passwordService(verifyResetTicket) {
       this.statusCode = statusCode;
     }
   }
-  class InvalidResetTicketError extends Error {}
-
   const userUpdates = [];
   const mocks = {
     '../../../lib/logger': { logEvent() {} },
@@ -178,7 +178,7 @@ function passwordService(verifyResetTicket) {
 
 test('password service maps only invalid tickets to HTTP 400', async () => {
   const invalid = passwordService(async () => {
-    throw new passwordService.InvalidResetTicketError();
+    throw new InvalidResetTicketError();
   });
   await assert.rejects(
     invalid.api.resetPassword('expired-token', 'SecurePass123'),
