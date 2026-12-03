@@ -17,7 +17,9 @@ import {
 
 const validPassword = 'SecurePass123';
 
-test('new password policy requires ten Unicode characters and letter plus digit', () => {
+test(
+  'new password policy requires ten Unicode characters and letter plus digit',
+  () => {
   assert.equal(MIN_PASSWORD_LENGTH, 10);
   assert.equal(passwordCharacterLength(validPassword), 13);
   assert.equal(isPasswordValid(validPassword), true);
@@ -25,7 +27,9 @@ test('new password policy requires ten Unicode characters and letter plus digit'
   assert.equal(isPasswordValid('LongPasswordOnly'), false);
 });
 
-test('bcrypt limit is measured in UTF-8 bytes rather than JavaScript characters', () => {
+test(
+  'bcrypt limit is measured in UTF-8 bytes rather than JavaScript characters',
+  () => {
   const exactly72Bytes = `A1${'ا'.repeat(22)}${'b'.repeat(26)}`;
   const over72Bytes = `${exactly72Bytes}c`;
 
@@ -44,16 +48,23 @@ test('bcrypt limit is measured in UTF-8 bytes rather than JavaScript characters'
   assert.equal(isPasswordValid(over72Bytes), false);
 });
 
-test('hashPassword refuses input bcrypt would silently truncate', async () => {
+test(
+  'hashPassword refuses input bcrypt would silently truncate',
+  async () => {
   const over72Bytes = `A1${'ا'.repeat(22)}${'b'.repeat(27)}`;
   await assert.rejects(hashPassword(over72Bytes), RangeError);
 });
 
-test('register, reset and change-password schemas share the same new-password policy', () => {
+test(
+  'register, reset and change-password schemas share the same new-password policy',
+  () => {
   const resetBase = { resetTicket: 'valid-reset-ticket' };
 
   assert.equal(
-    resetPasswordSchema.safeParse({ ...resetBase, newPassword: validPassword }).success,
+    resetPasswordSchema.safeParse({
+      ...resetBase,
+      newPassword: validPassword,
+    }).success,
     true,
   );
   assert.equal(
