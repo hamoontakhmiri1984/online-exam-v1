@@ -19,18 +19,12 @@ class FakeResponse extends EventEmitter {
   }
 }
 
-function call(
-  middleware: ReturnType<typeof createUploadConcurrencyLimiter>,
-) {
+function call(middleware: ReturnType<typeof createUploadConcurrencyLimiter>) {
   const response = new FakeResponse();
   let passed = false;
-  middleware(
-    {} as never,
-    response as never,
-    () => {
-      passed = true;
-    },
-  );
+  middleware({} as never, response as never, () => {
+    passed = true;
+  });
   return { response, passed: () => passed };
 }
 
@@ -47,20 +41,17 @@ test('rejects uploads above the configured in-flight limit', () => {
   assert.deepEqual(third.response.body, { error: 'busy' });
 });
 
-test(
-  'releases the slot after a successful response exactly once',
-  () => {
-    const limit = createUploadConcurrencyLimiter(1, 'busy');
-    const first = call(limit);
-    assert.equal(first.passed(), true);
+test('releases the slot after a successful response exactly once', () => {
+  const limit = createUploadConcurrencyLimiter(1, 'busy');
+  const first = call(limit);
+  assert.equal(first.passed(), true);
 
-    first.response.emit('finish');
-    first.response.emit('close');
+  first.response.emit('finish');
+  first.response.emit('close');
 
-    const next = call(limit);
-    assert.equal(next.passed(), true);
-  },
-);
+  const next = call(limit);
+  assert.equal(next.passed(), true);
+});
 
 test('releases the slot when a client disconnects during upload', () => {
   const limit = createUploadConcurrencyLimiter(1, 'busy');
@@ -75,8 +66,5 @@ test('releases the slot when a client disconnects during upload', () => {
 
 test('rejects an invalid concurrency limit', () => {
   assert.throws(() => createUploadConcurrencyLimiter(0, 'busy'), RangeError);
-  assert.throws(
-    () => createUploadConcurrencyLimiter(1.5, 'busy'),
-    RangeError,
-  );
+  assert.throws(() => createUploadConcurrencyLimiter(1.5, 'busy'), RangeError);
 });
