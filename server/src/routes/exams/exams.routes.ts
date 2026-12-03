@@ -10,6 +10,7 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
+import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 
 import {
   serializeExam,
@@ -55,6 +56,72 @@ router.get(
       exams.map((exam) => ({
         ...serializeExam(exam),
         ...(role === 'SuperAdmin' ? { instructor: exam.instructor } : {}),
+      })),
+    );
+  }),
+);
+
+router.get(
+  '/dashboard-attempts',
+  asyncHandler(async (req, res) => {
+    const { role, sub } = req.user!;
+
+    const examWhere =
+      role === 'SuperAdmin'
+        ? {}
+        : role === 'Instructor'
+          ? { instructorId: sub }
+          : {
+              status: 'Published' as const,
+              groups: {
+                some: {
+                  approvalStatus: 'Approved' as const,
+                  students: { some: { id: sub } },
+                },
+              },
+            };
+
+    // Resolve the same exam scope used by the exams list before loading any attempt data.
+    const exams = await prisma.exam.findMany({
+      where: examWhere,
+      select: { id: true },
+    });
+    const examIds = exams.map((exam) => exam.id);
+
+    if (role === 'Student') {
+      await finalizeExpiredAttempts({ studentId: sub, limit: 2000 });
+    } else if (examIds.length > 0) {
+      // One bounded sweep replaces one finalize query per exam on the dashboard.
+      await finalizeExpiredAttempts({ examIds, limit: 2000 });
+    }
+
+    const attempts = await prisma.examAttempt.findMany({
+      where: {
+        examId: { in: examIds },
+        finishedAt: { not: null },
+        ...(role === 'Student' ? { studentId: sub } : {}),
+      },
+      select: {
+        id: true,
+        examId: true,
+        studentId: true,
+        correctCount: true,
+        totalQuestions: true,
+        startedAt: true,
+        finishedAt: true,
+        expiresAt: true,
+        endedByTimeout: true,
+      },
+      orderBy: [{ finishedAt: 'desc' }, { id: 'desc' }],
+    });
+
+    // Dashboard charts need only aggregates; never return answer maps or revisions here.
+    res.json(
+      attempts.map((attempt) => ({
+        ...attempt,
+        startedAt: attempt.startedAt.toISOString(),
+        finishedAt: attempt.finishedAt!.toISOString(),
+        expiresAt: attempt.expiresAt.toISOString(),
       })),
     );
   }),
