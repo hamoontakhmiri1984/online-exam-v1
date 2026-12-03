@@ -1,10 +1,5 @@
 import { prisma } from '../../lib/prisma';
-import {
-  filterApprovedStudentGroups,
-  studentCanSeeHandout,
-  studentVisibilityWhere,
-  type StudentGroupAccess,
-} from './handouts.access';
+import { filterApprovedStudentGroups } from './handouts.access';
 
 export {
   filterApprovedStudentGroups,
