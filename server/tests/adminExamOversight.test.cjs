@@ -223,7 +223,7 @@ test('HTTP dashboard attempts: student scope remains limited to approved groups 
       finishedAt: { not: null },
       studentId: 'Student',
     });
-    const [scope] = calls.at(-1);
+    const scope = calls.at(-1);
     assert.equal(scope.where.status, 'Published');
     assert.equal(scope.where.groups.some.approvalStatus, 'Approved');
     assert.equal(scope.where.groups.some.students.some.id, 'Student');
