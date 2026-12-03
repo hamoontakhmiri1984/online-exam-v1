@@ -9,9 +9,20 @@ import { badRequest } from '../lib/errors';
 import { buildObjectKey } from '../lib/objectKeys';
 import { asyncHandler } from '../lib/asyncHandler';
 import { validateUploadedFile } from '../lib/uploadValidation';
+import { createUploadConcurrencyLimiter } from '../lib/uploadConcurrency';
 
 const router = Router();
 router.use(requireAuth);
+
+// Bound expensive file parsing, validation, and object-storage writes per process.
+const limitVideoUpload = createUploadConcurrencyLimiter(
+  2,
+  'هم‌زمانی آپلود ویدیو در سرور تکمیل است؛ کمی بعد دوباره تلاش کنید',
+);
+const limitAttachmentUpload = createUploadConcurrencyLimiter(
+  4,
+  'هم‌زمانی آپلود فایل در سرور تکمیل است؛ کمی بعد دوباره تلاش کنید',
+);
 
 // Recover UTF-8 multipart filenames decoded as Latin-1 only when the byte sequence is valid.
 function decodeUploadedFileName(name: string): string {
@@ -26,6 +37,7 @@ function decodeUploadedFileName(name: string): string {
 router.post(
   '/video',
   requireRole('Instructor', 'SuperAdmin'),
+  limitVideoUpload,
   (req, res, next) => {
     videoUpload.single('video')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
@@ -75,6 +87,7 @@ router.post(
 router.post(
   '/attachment',
   requireRole('Instructor', 'SuperAdmin'),
+  limitAttachmentUpload,
   (req, res, next) => {
     attachmentUpload.single('attachment')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
