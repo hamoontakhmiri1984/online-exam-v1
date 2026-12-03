@@ -7,6 +7,7 @@ import IdentifierSummary from '../LoginForm/IdentifierSummary';
 import RoleStep from './RoleStep';
 import OtpStep from './OtpStep';
 import useSimpleSignup from './useSimpleSignup';
+import FieldError from '../FieldError/FieldError';
 import {
   detectIdentifierType,
   normalizeIdentifier,
@@ -28,15 +29,20 @@ export default function SignupForm() {
     <Navigate to="/login" replace />
   );
 }
+
 function SimpleSignup({ identifier }: { identifier: string }) {
   const navigate = useNavigate();
   const form = useSimpleSignup(identifier);
   const captcha = form.captcha.required ? (
     <Captcha
-      onChange={form.captcha.setCaptcha}
+      onChange={(value) => {
+        form.captcha.setCaptcha(value);
+        if (value) form.clearCaptchaError();
+      }}
       resetSignal={form.captcha.resetSignal}
     />
   ) : null;
+
   if (form.pendingMessage)
     return (
       <div className="space-y-4">
@@ -46,6 +52,7 @@ function SimpleSignup({ identifier }: { identifier: string }) {
         </Button>
       </div>
     );
+
   return (
     <div className="space-y-4">
       <AuthBack onClick={form.back} disabled={form.busy} />
@@ -57,27 +64,27 @@ function SimpleSignup({ identifier }: { identifier: string }) {
         />
       )}
       {form.error && form.step !== 'otp' && (
-        <p
-          role="alert"
-          className="text-sm text-danger-600 dark:text-danger-400"
-        >
+        <p role="alert" className="text-sm text-danger-600 dark:text-danger-400">
           {form.error}
         </p>
       )}
       {form.step === 'role' && (
         <fieldset disabled={form.busy} className="space-y-4">
           {captcha}
+          <FieldError message={form.captchaError} />
           <RoleStep
             role={form.role}
             onRoleChange={form.setRole}
             onNext={form.next}
             loading={form.busy}
+            error={form.roleError}
           />
         </fieldset>
       )}
       {form.step === 'password' && (
         <form
           className="space-y-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void form.send();
@@ -94,8 +101,11 @@ function SimpleSignup({ identifier }: { identifier: string }) {
             showRequirements
             showStrength
             disabled={form.busy}
+            error={form.passwordError}
+            reserveErrorSpace
           />
           {captcha}
+          <FieldError message={form.captchaError} />
           <Button type="submit" disabled={form.busy}>
             {form.busy ? 'در حال ارسال…' : 'دریافت کد تأیید ایمیل'}
           </Button>
@@ -110,7 +120,12 @@ function SimpleSignup({ identifier }: { identifier: string }) {
           resending={false}
           resendSignal={form.resendSignal}
           resendAvailableAt={form.resendAvailableAt}
-          captchaSlot={captcha}
+          captchaSlot={
+            <>
+              {captcha}
+              <FieldError message={form.captchaError} />
+            </>
+          }
           onCodeChange={(value) => {
             form.setCode(value);
             if (value.length === 6 && !form.captcha.required) {

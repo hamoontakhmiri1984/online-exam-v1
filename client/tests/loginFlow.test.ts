@@ -11,6 +11,8 @@ import {
   detectIdentifierType,
 } from '../src/utils/identifier';
 import { googleLogin } from '../src/api/authApi';
+import TextBox from '../src/components/TextBox/TextBox';
+import OtpInput from '../src/components/OtpInput/OtpInput';
 
 test('signup OTP disables all input/actions while verification or resend is in flight', () => {
   for (const busy of [
@@ -164,4 +166,37 @@ test('unified entry API preserves navigation and propagates outages instead of s
     globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'سرویس در دسترس نیست' }), { status: 503 })) as typeof fetch;
     await assert.rejects(resolveAuthEntry('user@example.com'), /سرویس در دسترس نیست/);
   } finally { globalThis.fetch = original; }
+});
+
+
+test('field validation feedback is rendered once below its corresponding control', () => {
+  const emailError = 'ایمیل را وارد کنید';
+  const emailHtml = renderToString(
+    createElement(TextBox, {
+      type: 'text',
+      id: 'test-email',
+      placeholder: 'ایمیل',
+      value: '',
+      onChange() {},
+      error: emailError,
+    }),
+  );
+  assert.ok(emailHtml.includes('aria-invalid="true"'));
+  assert.ok(emailHtml.includes('aria-describedby="test-email-error"'));
+  assert.ok(emailHtml.includes('id="test-email-error"'));
+  assert.equal((emailHtml.match(/ایمیل را وارد کنید/g) ?? []).length, 1);
+
+  const codeError = 'کد تأیید را کامل وارد کنید';
+  const otpHtml = renderToString(
+    createElement(OtpInput, {
+      value: '12',
+      onChange() {},
+      error: true,
+      errorMessage: codeError,
+      autoFocus: false,
+    }),
+  );
+  assert.ok(otpHtml.includes('aria-invalid="true"'));
+  assert.ok(otpHtml.includes('role="alert"'));
+  assert.equal((otpHtml.match(/کد تأیید را کامل وارد کنید/g) ?? []).length, 1);
 });
