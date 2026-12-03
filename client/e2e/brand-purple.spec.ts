@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dashboardSummaryFixture } from './dashboardSummary.fixture';
 
 test('public, login and instructor actions share the brand purple', async ({ page }) => {
   let loggedIn = false;
@@ -14,6 +15,7 @@ test('public, login and instructor actions share the brand purple', async ({ pag
       loggedIn = true;
       return route.fulfill({ json: { accessToken: 'token', user } });
     }
+    if (path === '/exams/dashboard-attempts') return route.fulfill({ json: dashboardSummaryFixture });
     if (path === '/banks') {
       return route.fulfill({ json: { items: [{ id: 'bank', name: 'بانک ریاضی', category: 'ریاضی', questionCount: 8 }], total: 1, page: 1, pageSize: 25 } });
     }

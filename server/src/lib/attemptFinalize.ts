@@ -110,13 +110,22 @@ export async function notifyInstructorsAboutFinish(attempt: {
 
 // Finalize abandoned attempts using saved answers after the grace period.
 export async function finalizeExpiredAttempts(
-  opts: { examId?: string; studentId?: string; limit?: number } = {},
+  opts: {
+    examId?: string;
+    examIds?: string[];
+    studentId?: string;
+    limit?: number;
+  } = {},
 ): Promise<number> {
   const stale = await prisma.examAttempt.findMany({
     where: {
       finishedAt: null,
       expiresAt: { lt: new Date(Date.now() - FINISH_GRACE_MS) },
-      ...(opts.examId ? { examId: opts.examId } : {}),
+      ...(opts.examId
+        ? { examId: opts.examId }
+        : opts.examIds
+          ? { examId: { in: opts.examIds } }
+          : {}),
       ...(opts.studentId ? { studentId: opts.studentId } : {}),
     },
     take: opts.limit ?? 200,

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { loadAccessibleExam, examInclude } from '../../lib/examAccess';
@@ -10,6 +11,12 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
+import {
+  dashboardAttemptWhere,
+  dashboardExamWhere,
+  emptyDashboardSummary,
+  serializeDashboardSummary,
+} from './dashboardAttempts.service';
 
 import {
   serializeExam,
@@ -57,6 +64,75 @@ router.get(
         ...(role === 'SuperAdmin' ? { instructor: exam.instructor } : {}),
       })),
     );
+  }),
+);
+
+router.get(
+  '/dashboard-attempts',
+  asyncHandler(async (req, res) => {
+    const { role, sub } = req.user!;
+    const exams = await prisma.exam.findMany({
+      where: dashboardExamWhere(role, sub),
+      select: { id: true },
+    });
+    const examIds = exams.map((exam) => exam.id);
+
+    if (examIds.length === 0) {
+      res.json(emptyDashboardSummary());
+      return;
+    }
+
+    // Dashboard reads stay side-effect free; the background sweeper finalizes expired attempts.
+
+    const attemptScope = dashboardAttemptWhere(role, sub, examIds);
+    const studentId =
+      'studentId' in attemptScope ? attemptScope.studentId : undefined;
+    const studentFilter = studentId
+      ? Prisma.sql`AND "studentId" = ${studentId}`
+      : Prisma.empty;
+
+    const [participants, monthlyRows] = await Promise.all([
+      prisma.$queryRaw<
+        Array<{ examId: string; participants: number }>
+      >(Prisma.sql`
+        SELECT
+          "examId",
+          COUNT(DISTINCT "studentId")::int AS "participants"
+        FROM "exam_attempts"
+        WHERE "examId" IN (${Prisma.join(examIds)})
+          AND "finishedAt" IS NOT NULL
+          ${studentFilter}
+        GROUP BY "examId"
+      `),
+      prisma.$queryRaw<
+        Array<{
+          month: Date;
+          averageScore: number | null;
+          attemptCount: number;
+        }>
+      >(Prisma.sql`
+        SELECT
+          DATE_TRUNC('month', "finishedAt") AS "month",
+          (
+            AVG(
+              CASE
+                WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
+                ELSE "correctCount"::numeric / "totalQuestions"
+              END
+            ) * 100
+          )::double precision AS "averageScore",
+          COUNT(*)::int AS "attemptCount"
+        FROM "exam_attempts"
+        WHERE "examId" IN (${Prisma.join(examIds)})
+          AND "finishedAt" IS NOT NULL
+          ${studentFilter}
+        GROUP BY DATE_TRUNC('month', "finishedAt")
+        ORDER BY "month" ASC
+      `),
+    ]);
+
+    // Counts, score averages, and monthly progress only; no per-attempt data leaves PostgreSQL.
+    res.json(serializeDashboardSummary(participants, monthlyRows));
   }),
 );
 

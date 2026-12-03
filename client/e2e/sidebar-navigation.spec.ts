@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dashboardSummaryFixture } from './dashboardSummary.fixture';
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://127.0.0.1:4109/**', async (route) => {
@@ -15,6 +16,8 @@ test.beforeEach(async ({ page }) => {
         username: 'admin',
         onboardingCompleted: true,
       };
+    } else if (url.pathname === '/exams/dashboard-attempts') {
+      body = dashboardSummaryFixture;
     } else if (url.pathname === '/admin/users/instructors') {
       body = { items: [], total: 0, page: 1, pageSize: 25 };
     }
