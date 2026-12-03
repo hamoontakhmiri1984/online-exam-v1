@@ -47,20 +47,15 @@ export type ExamAttempt = {
 // Narrow completed attempts for reports and averages.
 export type FinishedExamAttempt = ExamAttempt & { finishedAt: string };
 
-export type DashboardAttempt = {
-  id: string;
-  examId: string;
-  studentId: string;
-  correctCount: number;
-  totalQuestions: number;
-  startedAt: string;
-  finishedAt: string | null;
-  expiresAt: string;
-  endedByTimeout: boolean;
+export type DashboardSummary = {
+  completedAttemptCount: number;
+  averageScorePercent: number;
+  participantsByExam: { examId: string; participants: number }[];
+  monthlyProgress: { month: string; averageScore: number }[];
 };
 
-export function getDashboardAttempts(): Promise<DashboardAttempt[]> {
-  return apiRequest<DashboardAttempt[]>('/exams/dashboard-attempts');
+export function getDashboardSummary(): Promise<DashboardSummary> {
+  return apiRequest<DashboardSummary>('/exams/dashboard-attempts');
 }
 
 export function isFinishedAttempt(
