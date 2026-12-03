@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { instructorOwnsAllSessionGroups } from '../src/routes/lessonSessions/lessonSessions.access';
+import {
+  instructorOwnsAllSessionGroups,
+} from '../src/routes/lessonSessions/lessonSessions.access';
 
 test(
   'instructor may mutate a lesson when every linked group is owned',
