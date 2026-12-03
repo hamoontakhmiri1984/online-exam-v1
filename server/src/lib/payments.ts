@@ -116,7 +116,7 @@ async function applyVerifiedPayment(
     const now = new Date();
     const current = await tx.subscription.findFirst({
       where: { instructorId: payment.instructorId },
-      orderBy: { startDate: 'desc' },
+      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
     });
     const subscription = await tx.subscription.create({
       data: {
