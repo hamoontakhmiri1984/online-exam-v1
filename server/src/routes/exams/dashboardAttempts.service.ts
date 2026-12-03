@@ -38,7 +38,8 @@ export function dashboardAttemptWhere(
   };
 }
 
-// Only small aggregates leave the database; answers and individual attempts never do.
+// Only small aggregates leave the database; answers and individual attempts
+// never do.
 export function serializeDashboardSummary(
   participants: DashboardParticipantAggregate[],
   monthlyRows: DashboardMonthlyAggregate[],
