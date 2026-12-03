@@ -74,7 +74,7 @@ export async function getCurrentSubscription(
 ): Promise<SubscriptionRow> {
   const existing = await prisma.subscription.findFirst({
     where: { instructorId },
-    orderBy: { startDate: 'desc' },
+    orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
   });
   if (existing) {
     await notifyIfNewlyExpired(existing);
@@ -87,7 +87,7 @@ export async function getCurrentSubscription(
 
     const created = await tx.subscription.findFirst({
       where: { instructorId },
-      orderBy: { startDate: 'desc' },
+      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
     });
     if (created) return created;
 
@@ -130,7 +130,7 @@ export async function listCurrentSubscriptions(): Promise<
     }),
     prisma.subscription.findMany({
       where: { instructor: { role: 'Instructor' } },
-      orderBy: [{ instructorId: 'asc' }, { startDate: 'desc' }],
+      orderBy: [{ instructorId: 'asc' }, { startDate: 'desc' }, { id: 'desc' }],
       distinct: ['instructorId'],
     }),
   ]);
@@ -153,22 +153,48 @@ export async function selectPlan(
   planId: PlanId,
   adminId?: string,
 ): Promise<SubscriptionRow> {
-  const now = new Date();
-  if (adminId) {
-    return prisma.$transaction(async (tx) => {
-      await lockInstructorForUpdate(tx, instructorId);
-      const previous = await tx.subscription.findFirst({
-        where: { instructorId },
-        orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
-      });
-      const subscription = await tx.subscription.create({
-        data: {
-          instructorId,
-          planId,
-          startDate: now,
-          endDate: computeEndDate(planId, now),
-        },
-      });
+  if (!adminId && getPlan(planId).price > 0) {
+    throw badRequest(
+      'پلن‌های پولی فقط پس از تأیید پرداخت قابل فعال‌سازی هستند',
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await lockInstructorForUpdate(tx, instructorId);
+    const previous = await tx.subscription.findFirst({
+      where: { instructorId },
+      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+    });
+
+    if (!adminId && previous) {
+      const currentPaidPlanIsActive =
+        getPlan(previous.planId).price > 0 && !isSubscriptionExpired(previous);
+      if (
+        currentPaidPlanIsActive &&
+        PLAN_ORDER.indexOf(planId) < PLAN_ORDER.indexOf(previous.planId)
+      ) {
+        throw badRequest(
+          'تا پایان دوره‌ی پلن فعلی نمی‌تونی به پلن پایین‌تر بری. بعد از پایان دوره می‌تونی تغییر بدی',
+        );
+      }
+
+      // Repeated free-plan selection is idempotent and must not append duplicate rows.
+      if (previous.planId === planId && !isSubscriptionExpired(previous)) {
+        return previous;
+      }
+    }
+
+    const now = new Date();
+    const subscription = await tx.subscription.create({
+      data: {
+        instructorId,
+        planId,
+        startDate: now,
+        endDate: computeEndDate(planId, now),
+      },
+    });
+
+    if (adminId) {
       await recordAdminAction(tx, {
         adminId,
         action: 'instructor.plan_change',
@@ -177,16 +203,9 @@ export async function selectPlan(
         before: { planId: previous?.planId ?? 'free' },
         after: { planId, subscriptionId: subscription.id },
       });
-      return subscription;
-    });
-  }
-  return prisma.subscription.create({
-    data: {
-      instructorId,
-      planId,
-      startDate: now,
-      endDate: computeEndDate(planId, now),
-    },
+    }
+
+    return subscription;
   });
 }
 
