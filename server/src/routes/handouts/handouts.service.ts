@@ -3,7 +3,6 @@ import {
   filterApprovedStudentGroups,
   type StudentGroupAccess,
 } from './handouts.access';
-
 import { notifyUser } from '../../lib/notifications';
 import type { Role } from '../../lib/jwt';
 
