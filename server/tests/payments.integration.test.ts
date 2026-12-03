@@ -137,6 +137,70 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
   }
 });
 
+test(
+  'callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند',
+  async (t) => {
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const suffix = crypto.randomUUID();
+    const instructor = await prisma.user.create({
+      data: { email: `stale-checkout-${suffix}@example.test`, role: 'Instructor' },
+    });
+    const currentSubscription = await prisma.subscription.create({
+      data: {
+        instructorId: instructor.id,
+        planId: 'vip',
+        startDate: new Date(Date.now() - DAY_MS),
+        endDate: new Date(Date.now() + DAY_MS),
+      },
+    });
+    const authority = `STALE-GOLD-${suffix}`;
+    const payment = await prisma.payment.create({
+      data: {
+        instructorId: instructor.id,
+        planId: 'gold',
+        amount: 99000,
+        authority,
+        status: 'Pending',
+      },
+    });
+
+    try {
+      assert.equal(
+        await handlePaymentCallback({ authority, status: 'OK' }),
+        'pending',
+      );
+      const stillPending = await prisma.payment.findUniqueOrThrow({
+        where: { id: payment.id },
+      });
+      assert.equal(stillPending.status, 'Pending');
+      assert.equal(
+        await prisma.subscription.count({
+          where: { instructorId: instructor.id },
+        }),
+        1,
+      );
+
+      await prisma.subscription.update({
+        where: { id: currentSubscription.id },
+        data: { endDate: new Date(Date.now() - 1000) },
+      });
+
+      assert.equal(
+        await handlePaymentCallback({ authority, status: 'OK' }),
+        'success',
+      );
+      const subscriptions = await prisma.subscription.findMany({
+        where: { instructorId: instructor.id },
+        orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+      });
+      assert.equal(subscriptions.length, 2);
+      assert.equal(subscriptions[0].planId, 'gold');
+    } finally {
+      await cleanup(instructor.id);
+    }
+  },
+);
+
 test('callback تکراریِ یه authority فقط یک اشتراک می‌سازه', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const { instructor, authorities } = await createInstructorWithPendingGold(1);
