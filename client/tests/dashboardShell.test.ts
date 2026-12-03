@@ -91,3 +91,11 @@ test('time picker keeps hover feedback on one outer frame only', () => {
   assert.match(timePicker, /has-\[input:focus-visible\]:ring-2/);
   assert.match(timePicker, /border-0 bg-transparent[^"]*ring-0 focus:border-0/);
 });
+
+test('member dashboard loads attempt metrics through one minimal summary request', () => {
+  const data = readFileSync('src/pages/DashboardPage/useDashboardData.ts', 'utf8');
+  const api = readFileSync('src/api/examAttemptApi.ts', 'utf8');
+  assert.match(data, /getDashboardAttempts\(\)/);
+  assert.doesNotMatch(data, /getAttemptsForExams|getMyAttemptsForExams/);
+  assert.match(api, /apiRequest<DashboardAttempt\[]>\('\/exams\/dashboard-attempts'\)/);
+});
