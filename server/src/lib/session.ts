@@ -6,7 +6,8 @@ import { durationToSeconds } from './duration';
 import { AppError } from './errors';
 
 const sessionsKey = (userId: string) => `sessions:v2:${userId}`;
-const sessionsSequenceKey = (userId: string) => `sessions:v2:${userId}:sequence`;
+const sessionsSequenceKey = (userId: string) =>
+  `sessions:v2:${userId}:sequence`;
 const legacySessionKey = (userId: string) => `session:${userId}`;
 const legacyRotatedKey = (userId: string) => `session:${userId}:rotated`;
 const rotationKeyPrefix = (userId: string) => `sessions:v2:${userId}:rotated:`;
