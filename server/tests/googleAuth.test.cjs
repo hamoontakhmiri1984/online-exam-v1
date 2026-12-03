@@ -201,7 +201,7 @@ test('Google registration schema rejects admin role and invalid profile input', 
       PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*[0-9]).+$/,
       MIN_PASSWORD_LENGTH: 10,
       isPasswordWithinBcryptLimit: (password) => Buffer.byteLength(password, 'utf8') <= 72,
-    },,
+    },
   });
   for (const registration of [
     { role: 'SuperAdmin', name: 'Admin' },
@@ -225,7 +225,7 @@ test('registration accepts phone without profile/password; email requires passwo
       PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*[0-9]).+$/,
       MIN_PASSWORD_LENGTH: 10,
       isPasswordWithinBcryptLimit: (password) => Buffer.byteLength(password, 'utf8') <= 72,
-    },,
+    },
     },
   );
   for (const role of ['Instructor', 'Student']) {
