@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dashboardSummaryFixture } from './dashboardSummary.fixture';
 
 for (const role of ['Instructor', 'SuperAdmin'] as const) {
   test(`${role} can close and reopen the desk tab after login`, async ({ page }) => {
@@ -24,6 +25,8 @@ for (const role of ['Instructor', 'SuperAdmin'] as const) {
           return route.fulfill({ json: user });
         case '/admin/dashboard':
           return route.fulfill({ status: 503, json: {} });
+        case '/exams/dashboard-attempts':
+          return route.fulfill({ json: dashboardSummaryFixture });
         case '/groups':
           return route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 25 } });
         default:
