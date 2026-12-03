@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dashboardSummaryFixture } from './dashboardSummary.fixture';
 
 const scenarios = [
   {
@@ -47,6 +48,9 @@ for (const scenario of scenarios) {
       }
       if (path === '/auth/me') {
         return route.fulfill({ json: user });
+      }
+      if (path === '/exams/dashboard-attempts') {
+        return route.fulfill({ json: dashboardSummaryFixture });
       }
       if (path === '/notifications') {
         notificationRequests += 1;
@@ -129,6 +133,9 @@ test('mobile menu button opens the navigation drawer from the right', async ({ p
     }
     if (path === '/auth/me') {
       return route.fulfill({ json: user });
+    }
+    if (path === '/exams/dashboard-attempts') {
+      return route.fulfill({ json: dashboardSummaryFixture });
     }
     return route.fulfill({ json: [] });
   });
