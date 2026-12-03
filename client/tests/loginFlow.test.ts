@@ -69,8 +69,8 @@ test('identifier normalization and signup/reset password limits match supported 
   const values = {
     name: 'Ali',
     identifier: 'u@example.com',
-    password: 'abc123',
-    confirmPassword: 'abc123',
+    password: 'abc123def4',
+    confirmPassword: 'abc123def4',
   };
   assert.equal(validateIdentityField('password', values), null);
   for (const password of ['123456', 'abcdef', 'a1'.repeat(37)])

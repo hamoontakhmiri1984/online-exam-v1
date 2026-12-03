@@ -197,7 +197,12 @@ test('Google registration schema rejects admin role and invalid profile input', 
   const { googleAuthSchema } = load('validation/authSchemas.ts', {
     zod: require('zod'),
     '../lib/identifier': load('lib/identifier.ts'),
-    '../lib/password': { PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*\d).{6,}$/ },
+    '../lib/password': {
+      PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*[0-9]).+$/,
+      MIN_PASSWORD_LENGTH: 10,
+      isPasswordWithinBcryptLimit: (password) =>
+        Buffer.byteLength(password, 'utf8') <= 72,
+    },
   });
   for (const registration of [
     { role: 'SuperAdmin', name: 'Admin' },
@@ -217,7 +222,12 @@ test('registration accepts phone without profile/password; email requires passwo
     {
       zod: require('zod'),
       '../lib/identifier': load('lib/identifier.ts'),
-      '../lib/password': { PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*\d).{6,}$/ },
+      '../lib/password': {
+        PASSWORD_REGEX: /^(?=.*[A-Za-z])(?=.*[0-9]).+$/,
+        MIN_PASSWORD_LENGTH: 10,
+        isPasswordWithinBcryptLimit: (password) =>
+          Buffer.byteLength(password, 'utf8') <= 72,
+      },
     },
   );
   for (const role of ['Instructor', 'Student']) {
@@ -233,7 +243,7 @@ test('registration accepts phone without profile/password; email requires passwo
       registerSchema.safeParse({
         identifier: 'new@example.com',
         role,
-        password: 'Secure123',
+        password: 'Secure1234',
       }).success,
       true,
     );

@@ -1,10 +1,27 @@
 import { z } from 'zod';
 import { detectIdentifierType } from '../lib/identifier';
-import { PASSWORD_REGEX } from '../lib/password';
+import {
+  isPasswordWithinBcryptLimit,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_REGEX,
+} from '../lib/password';
 
-// bcrypt processes only the first 72 password bytes.
-const PASSWORD_MAX = 72;
-const passwordMaxMessage = 'رمز نباید بیشتر از ۷۲ کاراکتر باشه';
+const passwordMessage = 'رمز باید حداقل ۱۰ کاراکتر و ترکیبی از حرف و عدد باشد';
+const passwordByteLimitMessage = 'رمز عبور نباید بیش از ۷۲ بایت در UTF-8 باشد';
+
+// bcrypt truncates at 72 bytes, so validate the encoded byte length rather than
+// JS characters.
+const newPasswordSchema = z
+  .string()
+  .refine(
+    (password) => Array.from(password).length >= MIN_PASSWORD_LENGTH,
+    passwordMessage,
+  )
+  .refine(
+    (password) => PASSWORD_REGEX.test(password),
+    'رمز باید شامل حداقل یک حرف انگلیسی و یک عدد باشد',
+  )
+  .refine(isPasswordWithinBcryptLimit, passwordByteLimitMessage);
 
 export const registerSchema = z
   .object({
@@ -14,14 +31,7 @@ export const registerSchema = z
 
     username: z.string().min(1).max(64).optional(),
 
-    password: z
-      .string()
-      .regex(
-        PASSWORD_REGEX,
-        'رمز باید حداقل ۶ کاراکتر و ترکیبی از حرف و عدد باشه',
-      )
-      .max(PASSWORD_MAX, passwordMaxMessage)
-      .optional(),
+    password: newPasswordSchema.optional(),
 
     name: z.string().min(2).max(100).optional(),
 
@@ -67,13 +77,7 @@ export const passwordLoginSchema = z.object({
 export const resetPasswordSchema = z.object({
   resetTicket: z.string().min(10).max(2048),
 
-  newPassword: z
-    .string()
-    .regex(
-      PASSWORD_REGEX,
-      'رمز باید حداقل ۶ کاراکتر و ترکیبی از حرف و عدد باشه',
-    )
-    .max(PASSWORD_MAX, passwordMaxMessage),
+  newPassword: newPasswordSchema,
 });
 
 export const googleAuthSchema = z.object({
@@ -107,11 +111,5 @@ export const onboardingSchema = z.object({
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200).optional(),
 
-  newPassword: z
-    .string()
-    .regex(
-      PASSWORD_REGEX,
-      'رمز باید حداقل ۶ کاراکتر و ترکیبی از حرف و عدد باشه',
-    )
-    .max(PASSWORD_MAX, passwordMaxMessage),
+  newPassword: newPasswordSchema,
 });

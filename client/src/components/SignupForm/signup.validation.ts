@@ -3,7 +3,7 @@ import {
   validateIdentifier,
 } from '../../utils/identifier';
 
-import { PASSWORD_REGEX } from './signup.types';
+import { isPasswordWithinByteLimit, isPasswordPolicyValid } from '../../utils/passwordPolicy';
 
 export type IdentityField = 'identifier' | 'password' | 'confirmPassword';
 
@@ -36,8 +36,8 @@ export function validateIdentityField(
         return 'رمز عبور را وارد کنید';
       }
 
-      if (values.password.length > 72) return 'رمز نباید بیشتر از ۷۲ کاراکتر باشد';
-      return PASSWORD_REGEX.test(values.password)
+      if (!isPasswordWithinByteLimit(values.password)) return 'رمز نباید بیشتر از ۷۲ بایت در UTF-8 باشد';
+      return isPasswordPolicyValid(values.password)
         ? null
         : 'رمز عبور شرایط لازم را ندارد';
 

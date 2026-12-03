@@ -125,23 +125,42 @@ export async function signResetTicket(userId: string): Promise<string> {
   });
 }
 
+export class InvalidResetTicketError extends Error {
+  constructor() {
+    super('Reset ticket is invalid, expired, or already used');
+    this.name = 'InvalidResetTicketError';
+  }
+}
+
 export async function verifyResetTicket(
   token: string,
 ): Promise<ResetTicketPayload> {
-  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
-    algorithms: ['HS256'],
-  }) as ResetTicketPayload;
-
-  if (payload.purpose !== 'RESET_PASSWORD' || !payload.jti) {
-    throw new Error('invalid reset ticket');
+  let payload: ResetTicketPayload;
+  try {
+    payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
+      algorithms: ['HS256'],
+    }) as ResetTicketPayload;
+  } catch {
+    throw new InvalidResetTicketError();
   }
 
-  const key = resetTicketKey(payload.jti);
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    payload.purpose !== 'RESET_PASSWORD' ||
+    typeof payload.sub !== 'string' ||
+    typeof payload.jti !== 'string' ||
+    payload.jti.length === 0
+  ) {
+    throw new InvalidResetTicketError();
+  }
 
-  const storedUserId = await redis.getDel(key);
+  // Keep the Redis operation outside the JWT-validation catch: infrastructure
+  // failures must propagate as service errors, not masquerade as bad tickets.
+  const storedUserId = await redis.getDel(resetTicketKey(payload.jti));
 
   if (!storedUserId || storedUserId !== payload.sub) {
-    throw new Error('reset ticket already used or expired');
+    throw new InvalidResetTicketError();
   }
 
   return payload;
