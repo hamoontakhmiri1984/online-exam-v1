@@ -1,5 +1,8 @@
 import { prisma } from '../../lib/prisma';
-import { filterApprovedStudentGroups } from './handouts.access';
+import {
+  filterApprovedStudentGroups,
+  type StudentGroupAccess,
+} from './handouts.access';
 
 export {
   filterApprovedStudentGroups,
