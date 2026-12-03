@@ -1,11 +1,5 @@
 import type { Exam } from '../../api/examApi';
-import type { DashboardAttempt } from '../../api/examAttemptApi';
-
-function isFinishedAttempt(
-  attempt: DashboardAttempt,
-): attempt is DashboardAttempt & { finishedAt: string } {
-  return attempt.finishedAt !== null;
-}
+import type { DashboardSummary } from '../../api/examAttemptApi';
 
 export function getTodayJalali(): string {
   const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -33,37 +27,24 @@ function jalaliMonthInfo(iso: string): { label: string; sortKey: number } {
   const label = longParts.find((p) => p.type === 'month')?.value ?? '';
   const year = Number(numericParts.find((p) => p.type === 'year')?.value ?? 0);
   const month = Number(
-    numericParts.find((p) => p.type === 'month')?.value ?? 0
+    numericParts.find((p) => p.type === 'month')?.value ?? 0,
   );
 
   return { label, sortKey: year * 100 + month };
 }
 
-// Exclude unfinished attempts from participation and score averages.
 export function countParticipants(
-  attempts: DashboardAttempt[],
-  examId: string
+  summary: DashboardSummary,
+  examId: string,
 ): number {
-  const uniqueStudents = new Set(
-    attempts
-      .filter((a) => a.examId === examId && isFinishedAttempt(a))
-      .map((a) => a.studentId)
+  return (
+    summary.participantsByExam.find((item) => item.examId === examId)
+      ?.participants ?? 0
   );
-  return uniqueStudents.size;
 }
 
-export function buildAverageScorePercent(attempts: DashboardAttempt[]): number {
-  const finished = attempts.filter(isFinishedAttempt);
-  if (finished.length === 0) return 0;
-
-  return Math.round(
-    (finished.reduce(
-      (sum, a) => sum + a.correctCount / (a.totalQuestions || 1),
-      0
-    ) /
-      finished.length) *
-      100
-  );
+export function buildAverageScorePercent(summary: DashboardSummary): number {
+  return summary.averageScorePercent;
 }
 
 export function buildRecentExams(exams: Exam[], limit = 5): Exam[] {
@@ -74,13 +55,13 @@ export function buildRecentExams(exams: Exam[], limit = 5): Exam[] {
 
 export function buildTopExamsData(
   exams: Exam[],
-  attempts: DashboardAttempt[],
-  limit = 5
+  summary: DashboardSummary,
+  limit = 5,
 ): { label: string; participants: number }[] {
   return exams
     .map((exam) => ({
       label: exam.title,
-      participants: countParticipants(attempts, exam.id),
+      participants: countParticipants(summary, exam.id),
     }))
     .filter((point) => point.participants > 0)
     .sort((a, b) => b.participants - a.participants)
@@ -88,31 +69,15 @@ export function buildTopExamsData(
 }
 
 export function buildProgressData(
-  attempts: DashboardAttempt[],
-  monthsToShow = 6
+  summary: DashboardSummary,
+  monthsToShow = 6,
 ): { label: string; averageScore: number }[] {
-  const monthBuckets = new Map<
-    number,
-    { label: string; sumRatio: number; count: number }
-  >();
-
-  attempts.filter(isFinishedAttempt).forEach((a) => {
-    const { label, sortKey } = jalaliMonthInfo(a.finishedAt);
-    const bucket = monthBuckets.get(sortKey) ?? {
-      label,
-      sumRatio: 0,
-      count: 0,
-    };
-    bucket.sumRatio += a.correctCount / (a.totalQuestions || 1);
-    bucket.count += 1;
-    monthBuckets.set(sortKey, bucket);
-  });
-
-  return Array.from(monthBuckets.entries())
-    .sort(([a], [b]) => a - b)
+  return summary.monthlyProgress
+    .map((month) => ({
+      ...jalaliMonthInfo(month.month),
+      averageScore: month.averageScore,
+    }))
+    .sort((a, b) => a.sortKey - b.sortKey)
     .slice(-monthsToShow)
-    .map(([, bucket]) => ({
-      label: bucket.label,
-      averageScore: Math.round((bucket.sumRatio / bucket.count) * 100),
-    }));
+    .map(({ label, averageScore }) => ({ label, averageScore }));
 }
