@@ -32,16 +32,47 @@ export function serializeHandout(h: DbHandout) {
 }
 
 // Match both category and instructor membership to avoid leaking another instructor's handouts.
-export async function loadStudentGroupContext(studentId: string) {
+type StudentGroupMembership = {
+  id: string;
+  category: string;
+  instructorId: string;
+  approvalStatus: 'Pending' | 'Approved' | 'Rejected';
+};
+
+type StudentGroupAccess = Pick<
+  StudentGroupMembership,
+  'id' | 'category' | 'instructorId'
+>;
+
+// Fail closed: only approved memberships may grant access to private learning content.
+export function filterApprovedStudentGroups(
+  groups: StudentGroupMembership[],
+): StudentGroupAccess[] {
+  return groups
+    .filter((group) => group.approvalStatus === 'Approved')
+    .map(({ id, category, instructorId }) => ({ id, category, instructorId }));
+}
+
+export async function loadStudentGroupContext(
+  studentId: string,
+): Promise<StudentGroupAccess[]> {
   const user = await prisma.user.findUnique({
     where: { id: studentId },
     select: {
       groupsMember: {
-        select: { id: true, category: true, instructorId: true },
+        where: { approvalStatus: 'Approved' },
+        select: {
+          id: true,
+          category: true,
+          instructorId: true,
+          approvalStatus: true,
+        },
       },
     },
   });
-  return user?.groupsMember ?? [];
+
+  // Keep the explicit filter as defense in depth if the query is later reused or changed.
+  return filterApprovedStudentGroups(user?.groupsMember ?? []);
 }
 
 export function studentVisibilityWhere(
