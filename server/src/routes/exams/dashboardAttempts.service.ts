@@ -2,7 +2,7 @@ import type { Role } from '../../lib/jwt';
 
 export type DashboardMonthlyAggregate = {
   month: Date;
-  averageScore: number | string | null;
+  averageScore: number | null;
   attemptCount: number;
 };
 
