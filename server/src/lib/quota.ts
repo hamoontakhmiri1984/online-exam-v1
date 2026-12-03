@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { getPlan, type PlanId } from './plans';
-import { isSubscriptionExpired } from './subscriptions';
+import { getCurrentSubscription, isSubscriptionExpired } from './subscriptions';
 import { lockInstructorForUpdate } from './instructorLock';
 import { AppError } from './errors';
 
