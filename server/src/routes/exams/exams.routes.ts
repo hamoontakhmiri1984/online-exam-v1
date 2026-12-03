@@ -90,11 +90,12 @@ router.get(
       await finalizeExpiredAttempts({ examIds, limit: 500 });
     }
 
-    const where = dashboardAttemptWhere(role, sub, examIds);
-    const studentFilter =
-      role === 'Student'
-        ? Prisma.sql`AND "studentId" = ${sub}`
-        : Prisma.empty;
+    const attemptScope = dashboardAttemptWhere(role, sub, examIds);
+    const studentId =
+      'studentId' in attemptScope ? attemptScope.studentId : undefined;
+    const studentFilter = studentId
+      ? Prisma.sql`AND "studentId" = ${studentId}`
+      : Prisma.empty;
 
     const [participants, monthlyRows] = await Promise.all([
       prisma.$queryRaw<
