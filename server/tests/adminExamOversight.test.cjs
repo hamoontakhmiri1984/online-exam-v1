@@ -127,14 +127,18 @@ async function withApi(t, run) {
       method,
       headers: role
         ? {
-            Authorization: `Bearer ${role}:${role === 'Instructor' ? 'A' : role}`,
+            Authorization: `Bearer ${role}:${
+              role === 'Instructor' ? 'A' : role
+            }`,
           }
         : {},
     });
   await run(request, calls);
 }
-test('HTTP exam oversight: teacher identity is selected and exposed only to SuperAdmin', (t) =>
-  withApi(t, async (request, calls) => {
+test(
+  'HTTP exam oversight: teacher identity is selected and exposed only to SuperAdmin',
+  (t) =>
+    withApi(t, async (request, calls) => {
     for (const role of ['SuperAdmin', 'Instructor', 'Student']) {
       const response = await request(role);
       assert.equal(response.status, 200);
@@ -181,8 +185,8 @@ test('HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or 
         403,
         `${method} ${url}`,
       );
-  }));
-
+    }),
+);
 
 test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
   withApi(t, async (request, calls) => {
@@ -213,7 +217,9 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
     );
   }));
 
-test('HTTP dashboard attempts: student scope remains limited to approved groups and own attempts', (t) =>
+test(
+  'HTTP dashboard attempts: student scope remains limited to approved groups and own attempts',
+  (t) =>
   withApi(t, async (request, calls) => {
     const response = await request('Student', '/exams/dashboard-attempts');
     assert.equal(response.status, 200);
