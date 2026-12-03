@@ -11,6 +11,11 @@ import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
+import {
+  dashboardAttemptWhere,
+  dashboardExamWhere,
+  serializeDashboardAttempt,
+} from './dashboardAttempts.service';
 
 import {
   serializeExam,
@@ -66,20 +71,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
 
-    const examWhere =
-      role === 'SuperAdmin'
-        ? {}
-        : role === 'Instructor'
-          ? { instructorId: sub }
-          : {
-              status: 'Published' as const,
-              groups: {
-                some: {
-                  approvalStatus: 'Approved' as const,
-                  students: { some: { id: sub } },
-                },
-              },
-            };
+    const examWhere = dashboardExamWhere(role, sub);
 
     // Resolve the same exam scope used by the exams list before loading any attempt data.
     const exams = await prisma.exam.findMany({
@@ -96,11 +88,7 @@ router.get(
     }
 
     const attempts = await prisma.examAttempt.findMany({
-      where: {
-        examId: { in: examIds },
-        finishedAt: { not: null },
-        ...(role === 'Student' ? { studentId: sub } : {}),
-      },
+      where: dashboardAttemptWhere(role, sub, examIds),
       select: {
         id: true,
         examId: true,
@@ -116,14 +104,7 @@ router.get(
     });
 
     // Dashboard charts need only aggregates; never return answer maps or revisions here.
-    res.json(
-      attempts.map((attempt) => ({
-        ...attempt,
-        startedAt: attempt.startedAt.toISOString(),
-        finishedAt: attempt.finishedAt!.toISOString(),
-        expiresAt: attempt.expiresAt.toISOString(),
-      })),
-    );
+    res.json(attempts.map(serializeDashboardAttempt));
   }),
 );
 
