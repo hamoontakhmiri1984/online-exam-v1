@@ -6,6 +6,7 @@ import { durationToSeconds } from './duration';
 import { AppError } from './errors';
 
 const sessionsKey = (userId: string) => `sessions:v2:${userId}`;
+const sessionsSequenceKey = (userId: string) => `sessions:v2:${userId}:sequence`;
 const legacySessionKey = (userId: string) => `session:${userId}`;
 const legacyRotatedKey = (userId: string) => `session:${userId}:rotated`;
 const rotationKeyPrefix = (userId: string) => `sessions:v2:${userId}:rotated:`;
@@ -55,7 +56,11 @@ const LEGACY_MIGRATION_LUA = [
 export const CREATE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
   "redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]))",
-  "redis.call('ZADD', KEYS[1], tonumber(ARGV[1]) + tonumber(ARGV[2]), ARGV[5])",
+  // Use a Redis-side sequence to break equal-expiry ties deterministically.
+  "local sequence = redis.call('INCR', KEYS[5])",
+  "redis.call('EXPIRE', KEYS[5], tonumber(ARGV[2]))",
+  "local order = (sequence % 1000) / 1000000",
+  "redis.call('ZADD', KEYS[1], tonumber(ARGV[1]) + tonumber(ARGV[2]) + order, ARGV[5])",
   "while redis.call('ZCARD', KEYS[1]) > tonumber(ARGV[6]) do",
   "  local oldest = redis.call('ZRANGE', KEYS[1], 0, 0)",
   '  if #oldest == 0 then break end',
@@ -75,6 +80,7 @@ export async function createSession(userId: string): Promise<string> {
         rotationKeyPrefix(userId),
         legacySessionKey(userId),
         legacyRotatedKey(userId),
+        sessionsSequenceKey(userId),
       ],
       arguments: [
         String(now),
@@ -151,7 +157,10 @@ export const ROTATE_SESSION_SCRIPT = [
   '  if expiry and tonumber(expiry) > tonumber(ARGV[1]) then',
   '    if followedAlias then return current end',
   "    redis.call('ZREM', KEYS[1], current)",
-  "    redis.call('ZADD', KEYS[1], tonumber(ARGV[1]) + tonumber(ARGV[2]), ARGV[6])",
+    "local sequence = redis.call('INCR', KEYS[5])",
+    "redis.call('EXPIRE', KEYS[5], tonumber(ARGV[2]))",
+    "local order = (sequence % 1000) / 1000000",
+    "redis.call('ZADD', KEYS[1], tonumber(ARGV[1]) + tonumber(ARGV[2]) + order, ARGV[6])",
   "    redis.call('SET', ARGV[4] .. current, ARGV[6], 'EX', tonumber(ARGV[3]))",
   "    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
   '    return ARGV[6]',
@@ -178,6 +187,7 @@ export async function rotateSessionWithGrace(
         rotationKeyPrefix(userId),
         legacySessionKey(userId),
         legacyRotatedKey(userId),
+        sessionsSequenceKey(userId),
       ],
       arguments: [
         String(now),
@@ -221,6 +231,7 @@ export async function revokeSession(
     await withSessionStore(() =>
       redis.del([
         sessionsKey(userId),
+        sessionsSequenceKey(userId),
         legacySessionKey(userId),
         legacyRotatedKey(userId),
       ]),
