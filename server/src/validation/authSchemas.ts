@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { detectIdentifierType } from '../lib/identifier';
-import { isPasswordValid, isPasswordWithinBcryptLimit, MIN_PASSWORD_LENGTH } from '../lib/password';
+import { isPasswordWithinBcryptLimit, MIN_PASSWORD_LENGTH, PASSWORD_REGEX } from '../lib/password';
 
 const passwordMessage = 'رمز باید حداقل ۱۰ کاراکتر و ترکیبی از حرف و عدد باشد';
 const passwordByteLimitMessage = 'رمز عبور نباید بیش از ۷۲ بایت در UTF-8 باشد';
@@ -13,7 +13,7 @@ const newPasswordSchema = z
     passwordMessage,
   )
   .refine(
-    (password) => isPasswordValid(password),
+    (password) => PASSWORD_REGEX.test(password),
     'رمز باید شامل حداقل یک حرف انگلیسی و یک عدد باشد',
   )
   .refine(isPasswordWithinBcryptLimit, passwordByteLimitMessage);
