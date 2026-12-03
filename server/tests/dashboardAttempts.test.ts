@@ -56,12 +56,12 @@ test('summary aggregates preserve total, weighted average, and participant count
     [
       {
         month: new Date('2026-01-01T00:00:00.000Z'),
-        averageScore: '80.5',
+        averageScore: 80.5,
         attemptCount: 2,
       },
       {
         month: new Date('2026-02-01T00:00:00.000Z'),
-        averageScore: '60',
+        averageScore: 60,
         attemptCount: 4,
       },
     ],
