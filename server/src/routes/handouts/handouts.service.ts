@@ -4,14 +4,14 @@ import {
   type StudentGroupAccess,
 } from './handouts.access';
 
+import { notifyUser } from '../../lib/notifications';
+import type { Role } from '../../lib/jwt';
+
 export {
   filterApprovedStudentGroups,
   studentCanSeeHandout,
   studentVisibilityWhere,
 } from './handouts.access';
-
-import { notifyUser } from '../../lib/notifications';
-import type { Role } from '../../lib/jwt';
 
 export type DbHandout = {
   id: string;
@@ -26,8 +26,7 @@ export type DbHandout = {
   createdAt: Date;
 };
 
-// Expose stored fileUrl as objectKey; private downloads require an
-// authorized signed URL.
+// Expose stored fileUrl as objectKey; private downloads require an authorized signed URL.
 export function serializeHandout(h: DbHandout) {
   return {
     id: h.id,
@@ -63,8 +62,7 @@ export async function loadStudentGroupContext(
     },
   });
 
-  // Keep the explicit filter as defense in depth if the query is later reused
-  // or changed.
+  // Keep the explicit filter as defense in depth if the query is later reused or changed.
   return filterApprovedStudentGroups(user?.groupsMember ?? []);
 }
 
