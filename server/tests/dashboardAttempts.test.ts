@@ -47,7 +47,9 @@ test(
   },
 );
 
-test('summary aggregates preserve total, weighted average, and participant counts', () => {
+test(
+  'summary aggregates preserve total, weighted average, and participant counts',
+  () => {
   const summary = serializeDashboardSummary(
     [
       { examId: 'exam-1', participants: 4 },
@@ -81,7 +83,9 @@ test('summary aggregates preserve total, weighted average, and participant count
   });
 });
 
-test('empty scope returns empty summary without leaking per-attempt data', () => {
+test(
+  'empty scope returns empty summary without leaking per-attempt data',
+  () => {
   assert.deepEqual(emptyDashboardSummary(), {
     completedAttemptCount: 0,
     averageScorePercent: 0,
