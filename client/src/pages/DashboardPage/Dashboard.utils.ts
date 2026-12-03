@@ -1,5 +1,11 @@
 import type { Exam } from '../../api/examApi';
-import { isFinishedAttempt, type ExamAttempt } from '../../api/examAttemptApi';
+import type { DashboardAttempt } from '../../api/examAttemptApi';
+
+function isFinishedAttempt(
+  attempt: DashboardAttempt,
+): attempt is DashboardAttempt & { finishedAt: string } {
+  return attempt.finishedAt !== null;
+}
 
 export function getTodayJalali(): string {
   const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -35,7 +41,7 @@ function jalaliMonthInfo(iso: string): { label: string; sortKey: number } {
 
 // Exclude unfinished attempts from participation and score averages.
 export function countParticipants(
-  attempts: ExamAttempt[],
+  attempts: DashboardAttempt[],
   examId: string
 ): number {
   const uniqueStudents = new Set(
