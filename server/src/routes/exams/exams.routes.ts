@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { loadAccessibleExam, examInclude } from '../../lib/examAccess';
@@ -14,7 +15,8 @@ import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import {
   dashboardAttemptWhere,
   dashboardExamWhere,
-  serializeDashboardAttempt,
+  emptyDashboardSummary,
+  serializeDashboardSummary,
 } from './dashboardAttempts.service';
 
 import {
@@ -70,41 +72,63 @@ router.get(
   '/dashboard-attempts',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-
-    const examWhere = dashboardExamWhere(role, sub);
-
-    // Resolve the same exam scope used by the exams list before loading any attempt data.
     const exams = await prisma.exam.findMany({
-      where: examWhere,
+      where: dashboardExamWhere(role, sub),
       select: { id: true },
     });
     const examIds = exams.map((exam) => exam.id);
 
-    if (role === 'Student') {
-      await finalizeExpiredAttempts({ studentId: sub, limit: 2000 });
-    } else if (examIds.length > 0) {
-      // One bounded sweep replaces one finalize query per exam on the dashboard.
-      await finalizeExpiredAttempts({ examIds, limit: 2000 });
+    if (examIds.length === 0) {
+      res.json(emptyDashboardSummary());
+      return;
     }
 
-    const attempts = await prisma.examAttempt.findMany({
-      where: dashboardAttemptWhere(role, sub, examIds),
-      select: {
-        id: true,
-        examId: true,
-        studentId: true,
-        correctCount: true,
-        totalQuestions: true,
-        startedAt: true,
-        finishedAt: true,
-        expiresAt: true,
-        endedByTimeout: true,
-      },
-      orderBy: [{ finishedAt: 'desc' }, { id: 'desc' }],
-    });
+    // One bounded sweep replaces one finalize query per exam on the dashboard.
+    if (role === 'Student') {
+      await finalizeExpiredAttempts({ studentId: sub, limit: 500 });
+    } else {
+      await finalizeExpiredAttempts({ examIds, limit: 500 });
+    }
 
-    // Dashboard charts need only aggregates; never return answer maps or revisions here.
-    res.json(attempts.map(serializeDashboardAttempt));
+    const where = dashboardAttemptWhere(role, sub, examIds);
+    const studentFilter =
+      role === 'Student'
+        ? Prisma.sql`AND "studentId" = ${sub}`
+        : Prisma.empty;
+
+    const [participants, monthlyRows] = await Promise.all([
+      prisma.examAttempt.groupBy({
+        by: ['examId'],
+        where,
+        _count: { _all: true },
+      }),
+      prisma.$queryRaw<
+        Array<{
+          month: Date;
+          averageScore: Prisma.Decimal | null;
+          attemptCount: number;
+        }>
+      >(Prisma.sql`
+        SELECT
+          DATE_TRUNC('month', "finishedAt") AS "month",
+          AVG(
+            CASE
+              WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
+              ELSE "correctCount"::numeric / "totalQuestions"
+            END
+          ) * 100 AS "averageScore",
+          COUNT(*)::int AS "attemptCount"
+        FROM "exam_attempts"
+        WHERE "examId" IN (${Prisma.join(examIds)})
+          AND "finishedAt" IS NOT NULL
+          ${studentFilter}
+        GROUP BY DATE_TRUNC('month', "finishedAt")
+        ORDER BY "month" ASC
+      `),
+    ]);
+
+    // Counts, score averages, and monthly progress only; no per-attempt data leaves PostgreSQL.
+    res.json(serializeDashboardSummary(participants, monthlyRows));
   }),
 );
 
