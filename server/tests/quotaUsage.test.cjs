@@ -74,7 +74,8 @@ test('getInstructorUsage aggregates group and active-exam usage in the database'
     $queryRaw: async (strings, ...values) => {
       calls.activeExamQuery++;
       calls.query = strings.join('?');
-      assert.deepEqual(values, ['teacher-1', values[1]]);
+      assert.equal(values[0], 'teacher-1');
+      assert.ok(values[1] instanceof Date);
       return [{ count: 4n }];
     },
     exam: {
