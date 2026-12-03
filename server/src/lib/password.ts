@@ -4,16 +4,22 @@ const SALT_ROUNDS = 12;
 
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_BCRYPT_PASSWORD_BYTES = 72;
-export const PASSWORD_REGEX = new RegExp(
-  `^(?=.*[A-Za-z])(?=.*\\d).{${MIN_PASSWORD_LENGTH},}$`,
-);
+export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\\d).+$/;
+
+export function passwordCharacterLength(password: string): number {
+  return Array.from(password).length;
+}
 
 export function isPasswordWithinBcryptLimit(password: string): boolean {
   return Buffer.byteLength(password, 'utf8') <= MAX_BCRYPT_PASSWORD_BYTES;
 }
 
 export function isPasswordValid(password: string): boolean {
-  return PASSWORD_REGEX.test(password) && isPasswordWithinBcryptLimit(password);
+  return (
+    passwordCharacterLength(password) >= MIN_PASSWORD_LENGTH &&
+    PASSWORD_REGEX.test(password) &&
+    isPasswordWithinBcryptLimit(password)
+  );
 }
 
 export async function hashPassword(plain: string): Promise<string> {
