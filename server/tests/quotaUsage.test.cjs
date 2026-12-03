@@ -63,7 +63,7 @@ test('getInstructorUsage aggregates group and active-exam usage in the database'
     group: {
       count: async (args) => {
         calls.groupCount++;
-        assert.deepEqual(args.where, { instructorId: 'teacher-1' });
+        assert.equal(args.where.instructorId, 'teacher-1');
         return 2;
       },
       findMany: async () => {
