@@ -16,3 +16,11 @@ export function isPasswordWithinByteLimit(password: string): boolean {
 export function passwordCharacterLength(password: string): number {
   return Array.from(password).length;
 }
+
+export function isPasswordPolicyValid(password: string): boolean {
+  return (
+    passwordCharacterLength(password) >= MIN_PASSWORD_LENGTH &&
+    PASSWORD_REGEX.test(password) &&
+    isPasswordWithinByteLimit(password)
+  );
+}
