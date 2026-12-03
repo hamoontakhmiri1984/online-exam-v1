@@ -1,5 +1,16 @@
 import type { Role } from '../../lib/jwt';
 
+export type DashboardMonthlyAggregate = {
+  month: Date;
+  averageScore: number | string | null;
+  attemptCount: number;
+};
+
+export type DashboardParticipantAggregate = {
+  examId: string;
+  _count: { _all: number };
+};
+
 export function dashboardExamWhere(role: Role, userId: string) {
   if (role === 'SuperAdmin') return {};
   if (role === 'Instructor') return { instructorId: userId };
@@ -27,30 +38,49 @@ export function dashboardAttemptWhere(
   };
 }
 
-export function serializeDashboardAttempt(attempt: {
-  id: string;
-  examId: string;
-  studentId: string;
-  correctCount: number;
-  totalQuestions: number;
-  startedAt: Date;
-  finishedAt: Date | null;
-  expiresAt: Date;
-  endedByTimeout: boolean;
-}) {
-  if (!attempt.finishedAt) {
-    throw new Error('Dashboard attempts must be finished');
-  }
+// Only small aggregates leave the database; answers and individual attempts never do.
+export function serializeDashboardSummary(
+  participants: DashboardParticipantAggregate[],
+  monthlyRows: DashboardMonthlyAggregate[],
+) {
+  const monthlyProgress = monthlyRows.map((row) => ({
+    month: row.month.toISOString(),
+    averageScore: Math.round(Number(row.averageScore ?? 0)),
+    attemptCount: row.attemptCount,
+  }));
+
+  const completedAttemptCount = monthlyRows.reduce(
+    (total, row) => total + row.attemptCount,
+    0,
+  );
+  const weightedScore = monthlyRows.reduce(
+    (total, row) =>
+      total + Number(row.averageScore ?? 0) * row.attemptCount,
+    0,
+  );
 
   return {
-    id: attempt.id,
-    examId: attempt.examId,
-    studentId: attempt.studentId,
-    correctCount: attempt.correctCount,
-    totalQuestions: attempt.totalQuestions,
-    startedAt: attempt.startedAt.toISOString(),
-    finishedAt: attempt.finishedAt.toISOString(),
-    expiresAt: attempt.expiresAt.toISOString(),
-    endedByTimeout: attempt.endedByTimeout,
+    completedAttemptCount,
+    averageScorePercent:
+      completedAttemptCount > 0
+        ? Math.round(weightedScore / completedAttemptCount)
+        : 0,
+    participantsByExam: participants.map((row) => ({
+      examId: row.examId,
+      participants: row._count._all,
+    })),
+    monthlyProgress: monthlyProgress.map(({ month, averageScore }) => ({
+      month,
+      averageScore,
+    })),
+  };
+}
+
+export function emptyDashboardSummary() {
+  return {
+    completedAttemptCount: 0,
+    averageScorePercent: 0,
+    participantsByExam: [] as { examId: string; participants: number }[],
+    monthlyProgress: [] as { month: string; averageScore: number }[],
   };
 }
