@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   instructorOwnsAllSessionGroups,
-} from '../src/routes/lessonSessions/lessonSessions.service';
+} from '../src/routes/lessonSessions/lessonSessions.access';
 
 test('instructor may mutate a lesson when every linked group is owned', () => {
   const owned = new Set(['group-a', 'group-b']);
