@@ -50,8 +50,8 @@ test(
 test('summary aggregates preserve total, weighted average, and participant counts', () => {
   const summary = serializeDashboardSummary(
     [
-      { examId: 'exam-1', _count: { _all: 4 } },
-      { examId: 'exam-2', _count: { _all: 2 } },
+      { examId: 'exam-1', participants: 4 },
+      { examId: 'exam-2', participants: 2 },
     ],
     [
       {
