@@ -75,5 +75,8 @@ test('releases the slot when a client disconnects during upload', () => {
 
 test('rejects an invalid concurrency limit', () => {
   assert.throws(() => createUploadConcurrencyLimiter(0, 'busy'), RangeError);
-  assert.throws(() => createUploadConcurrencyLimiter(1.5, 'busy'), RangeError);
+  assert.throws(
+    () => createUploadConcurrencyLimiter(1.5, 'busy'),
+    RangeError,
+  );
 });
