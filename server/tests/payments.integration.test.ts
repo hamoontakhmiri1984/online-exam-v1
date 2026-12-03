@@ -81,6 +81,32 @@ async function cleanup(instructorId: string) {
     .catch(() => undefined);
 }
 
+test('انتخاب تکراری و هم‌زمان پلن رایگان فقط یک اشتراک ایجاد می‌کند', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const suffix = crypto.randomUUID();
+  const instructor = await prisma.user.create({
+    data: { email: `free-plan-${suffix}@example.test`, role: 'Instructor' },
+  });
+
+  try {
+    const results = await Promise.all([
+      selectPlan(instructor.id, 'free'),
+      selectPlan(instructor.id, 'free'),
+    ]);
+
+    assert.equal(results[0].id, results[1].id);
+    assert.equal(
+      await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      }),
+      1,
+    );
+    await assert.rejects(selectPlan(instructor.id, 'gold'));
+  } finally {
+    await cleanup(instructor.id);
+  }
+});
+
 test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const { instructor, authorities } = await createInstructorWithPendingGold(2);
