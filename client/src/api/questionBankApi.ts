@@ -3,9 +3,7 @@ import type { Category } from '../constants/categories';
 import {
   apiRequest,
   apiMultipartRequest,
-  ApiError,
-  buildApiUrl,
-  getAuthToken,
+  apiBlobRequest,
 } from '../lib/apiClient';
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
@@ -154,25 +152,10 @@ export function importBankQuestionsFromExcel(
 
 // Download with Authorization rather than navigating to an unauthenticated URL.
 export async function downloadBankQuestionTemplate(): Promise<void> {
-  const token = getAuthToken();
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const blob = await apiBlobRequest('/banks/import-template', {
+    fallbackMessage: 'دریافت فایل نمونه با خطا مواجه شد',
+  });
 
-  let response: Response;
-  try {
-    response = await fetch(buildApiUrl('/banks/import-template'), {
-      headers,
-      credentials: 'include',
-    });
-  } catch {
-    throw new ApiError(0, 'اتصال به سرور برقرار نشد');
-  }
-
-  if (!response.ok) {
-    throw new ApiError(response.status, 'دریافت فایل نمونه با خطا مواجه شد');
-  }
-
-  const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
