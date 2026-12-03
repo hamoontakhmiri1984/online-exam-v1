@@ -31,12 +31,15 @@ export function serializeHandout(h: DbHandout) {
   };
 }
 
-// Match both category and instructor membership to avoid leaking another instructor's handouts.
+// A student can access content only through groups approved by an administrator.
+// Keep this filter centralized because the list, detail, and signed-URL routes
+// all use the returned context to make their authorization decision.
 export async function loadStudentGroupContext(studentId: string) {
   const user = await prisma.user.findUnique({
     where: { id: studentId },
     select: {
       groupsMember: {
+        where: { approvalStatus: 'Approved' },
         select: { id: true, category: true, instructorId: true },
       },
     },
@@ -93,7 +96,7 @@ export async function notifyAudienceAboutHandout(handout: DbHandout) {
       where: { id: handout.groupId },
       include: { students: { select: { id: true } } },
     });
-    if (!group) return;
+    if (!group || group.approvalStatus !== 'Approved') return;
     await Promise.all(
       group.students.map((s) =>
         notifyUser(s.id, `جزوه‌ی جدید «${handout.title}» اضافه شد`, 'info'),
@@ -103,7 +106,11 @@ export async function notifyAudienceAboutHandout(handout: DbHandout) {
   }
 
   const groups = await prisma.group.findMany({
-    where: { instructorId: handout.instructorId, category: handout.category },
+    where: {
+      instructorId: handout.instructorId,
+      category: handout.category,
+      approvalStatus: 'Approved',
+    },
     include: { students: { select: { id: true } } },
   });
   const studentIds = new Set<string>();
