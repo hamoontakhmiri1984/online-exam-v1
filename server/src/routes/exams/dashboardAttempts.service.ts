@@ -8,7 +8,7 @@ export type DashboardMonthlyAggregate = {
 
 export type DashboardParticipantAggregate = {
   examId: string;
-  _count: { _all: number };
+  participants: number;
 };
 
 export function dashboardExamWhere(role: Role, userId: string) {
@@ -67,7 +67,7 @@ export function serializeDashboardSummary(
         : 0,
     participantsByExam: participants.map((row) => ({
       examId: row.examId,
-      participants: row._count._all,
+      participants: row.participants,
     })),
     monthlyProgress: monthlyProgress.map(({ month, averageScore }) => ({
       month,
