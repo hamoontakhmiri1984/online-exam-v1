@@ -1,3 +1,14 @@
+shell: /usr/bin/bash -e {0}
+env:
+  NODE_ENV: test
+  REQUIRE_SERVICES: 1
+  DATABASE_URL: ***localhost:5432/examdb
+  REDIS_URL: redis://localhost:6379
+  JWT_ACCESS_SECRET: ci-only-dummy-access-secret-not-real-1234567890
+  JWT_REFRESH_SECRET: ci-only-dummy-refresh-secret-not-real-1234567890
+  GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
+##[endgroup]
+server/tests/quota.integration.test.ts 121ms
 // تست یکپارچه‌ی اعمالِ اتمیکِ سهمیه‌ی پلن روی *Postgres واقعی* (lib/quota.ts).
 // اجرا: `docker compose up -d postgres redis` + `npx prisma migrate deploy` و بعد
 // `npm test`. اگه دیتابیس در دسترس نباشه تست‌ها skip می‌شن.
@@ -187,79 +198,74 @@ test('پلن نامحدود: قفل و سقفی نیست، همه‌ی ساخت�
   }
 });
 
-test(
-  'پلن قبل از قفل stale نمی‌ماند؛ downgrade هم‌زمان جلوی write نامحدود را می‌گیرد',
-  async (t) => {
-    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-    const user = await createInstructor({
-      planId: 'platinum',
-      endDate: new Date(Date.now() + 86_400_000),
-    });
-    let unlock!: () => void;
-    let locked!: () => void;
-    let downgradeTask: Promise<void> | undefined;
-    const lockReady = new Promise<void>((resolve) => {
-      locked = resolve;
-    });
-    const releaseLock = new Promise<void>((resolve) => {
-      unlock = resolve;
+test('پلن قبل از قفل stale نمی‌ماند؛ downgrade هم‌زمان جلوی write نامحدود را می‌گیرد', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const user = await createInstructor({
+    planId: 'platinum',
+    endDate: new Date(Date.now() + 86_400_000),
+  });
+  let unlock!: () => void;
+  let locked!: () => void;
+  let downgradeTask: Promise<void> | undefined;
+  const lockReady = new Promise<void>((resolve) => {
+    locked = resolve;
+  });
+  const releaseLock = new Promise<void>((resolve) => {
+    unlock = resolve;
+  });
+
+  try {
+    const current = await prisma.subscription.findFirstOrThrow({
+      where: { instructorId: user.id },
     });
 
-    try {
-      const current = await prisma.subscription.findFirstOrThrow({
-        where: { instructorId: user.id },
+    // Simulate an admin/payment process changing the plan while another
+    // request is waiting to create a quota-controlled resource.
+    downgradeTask = prisma.$transaction(async (tx) => {
+      await lockInstructorForUpdate(tx, user.id);
+      await tx.subscription.update({
+        where: { id: current.id },
+        data: { planId: 'free', endDate: null },
       });
+      locked();
+      await releaseLock;
+    });
 
-      // Simulate an admin/payment process changing the plan while another
-      // request is waiting to create a quota-controlled resource.
-      downgradeTask = prisma.$transaction(async (tx) => {
-        await lockInstructorForUpdate(tx, user.id);
-        await tx.subscription.update({
-          where: { id: current.id },
-          data: { planId: 'free', endDate: null },
-        });
-        locked();
-        await releaseLock;
-      });
+    await lockReady;
+    const tasks = [createGroup(user.id), createGroup(user.id)];
+    const tasksFinishedBeforeUnlock = Promise.allSettled(tasks).then(
+      () => true,
+    );
+    const completedEarly = await Promise.race([
+      tasksFinishedBeforeUnlock,
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 250)),
+    ]);
 
-      await lockReady;
-      const tasks = [createGroup(user.id), createGroup(user.id)];
-      const tasksFinishedBeforeUnlock = Promise.allSettled(tasks).then(
-        () => true,
-      );
-      const completedEarly = await Promise.race([
-        tasksFinishedBeforeUnlock,
-        new Promise<boolean>((resolve) =>
-          setTimeout(() => resolve(false), 250),
-        ),
-      ]);
+    unlock();
+    await downgradeTask;
+    const outcomes = await settle(tasks);
 
-      unlock();
-      await downgradeTask;
-      const outcomes = await settle(tasks);
-
-      assert.equal(
-        completedEarly,
-        false,
-        'quota-controlled writes must wait for the instructor plan lock',
-      );
-      assert.equal(count(outcomes, true), 1);
-      assert.equal(
-        count(outcomes, false),
-        1,
-        'the second create must observe the newly committed free-plan limit',
-      );
-      assert.equal(
-        await prisma.group.count({ where: { instructorId: user.id } }),
-        1,
-      );
-    } finally {
-      unlock?.();
-      await downgradeTask?.catch(() => undefined);
-      await cleanup(user.id);
-    }
-  },
-);
+    assert.equal(
+      completedEarly,
+      false,
+      'quota-controlled writes must wait for the instructor plan lock',
+    );
+    assert.equal(count(outcomes, true), 1);
+    assert.equal(
+      count(outcomes, false),
+      1,
+      'the second create must observe the newly committed free-plan limit',
+    );
+    assert.equal(
+      await prisma.group.count({ where: { instructorId: user.id } }),
+      1,
+    );
+  } finally {
+    unlock?.();
+    await downgradeTask?.catch(() => undefined);
+    await cleanup(user.id);
+  }
+});
 
 test('پلن منقضی: همه رد می‌شن با reason=plan_expired', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
