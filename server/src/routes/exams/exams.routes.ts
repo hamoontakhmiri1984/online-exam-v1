@@ -11,7 +11,6 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
-import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import {
   dashboardAttemptWhere,
   dashboardExamWhere,
@@ -83,12 +82,7 @@ router.get(
       return;
     }
 
-    // One bounded sweep replaces one finalize query per exam on the dashboard.
-    if (role === 'Student') {
-      await finalizeExpiredAttempts({ studentId: sub, limit: 500 });
-    } else {
-      await finalizeExpiredAttempts({ examIds, limit: 500 });
-    }
+    // Dashboard reads stay side-effect free; the background sweeper finalizes expired attempts.
 
     const attemptScope = dashboardAttemptWhere(role, sub, examIds);
     const studentId =
