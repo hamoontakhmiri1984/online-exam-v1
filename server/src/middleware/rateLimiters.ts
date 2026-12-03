@@ -107,6 +107,34 @@ export const checkoutLimiter = rateLimit({
   },
 });
 
+// Large media uploads consume disk, CPU and object-storage bandwidth.
+// Fail closed when Redis is unavailable, just like authentication throttles.
+export const videoUploadLimiter = rateLimit({
+  store: new RedisRateLimitStore(rateLimitRedis, 'videoUpload'),
+  passOnStoreError: false,
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.sub ?? req.ip ?? 'unknown',
+  message: {
+    error: 'تعداد آپلود ویدیو در این بازه بیش از حد مجاز است. کمی بعد دوباره تلاش کن.',
+  },
+});
+
+export const attachmentUploadLimiter = rateLimit({
+  store: new RedisRateLimitStore(rateLimitRedis, 'attachmentUpload'),
+  passOnStoreError: false,
+  windowMs: 60 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.sub ?? req.ip ?? 'unknown',
+  message: {
+    error: 'تعداد آپلود فایل در این بازه بیش از حد مجاز است. کمی بعد دوباره تلاش کن.',
+  },
+});
+
 // Entry lookups count successful responses too, unlike password attempts.
 export const authEntryLimiter = rateLimit({
   store: new RedisRateLimitStore(rateLimitRedis, 'authEntry'),
