@@ -50,13 +50,10 @@ test(
   },
 );
 
-test(
-  'hashPassword refuses input bcrypt would silently truncate',
-  async () => {
-    const over72Bytes = `A1${'ا'.repeat(22)}${'b'.repeat(27)}`;
-    await assert.rejects(hashPassword(over72Bytes), RangeError);
-  },
-);
+test('hashPassword refuses input bcrypt would silently truncate', async () => {
+  const over72Bytes = `A1${'ا'.repeat(22)}${'b'.repeat(27)}`;
+  await assert.rejects(hashPassword(over72Bytes), RangeError);
+});
 
 test(
   'register, reset and change-password schemas share the same new-password policy',
