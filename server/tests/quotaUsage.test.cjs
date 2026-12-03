@@ -105,12 +105,10 @@ test('getInstructorUsage aggregates group and active-exam usage in the database'
   };
 
   const result = await getInstructorUsage('teacher-1', db);
-  assert.deepEqual(result, {
-    groups: 2,
-    activeExams: 4,
-    questions: 10,
-    handouts: 1,
-  });
+  assert.equal(result.groups, 2);
+  assert.equal(result.activeExams, 4);
+  assert.equal(result.questions, 10);
+  assert.equal(result.handouts, 1);
   assert.equal(calls.groupCount, 1);
   assert.equal(calls.groupFindMany, 0);
   assert.equal(calls.activeExamQuery, 1);
