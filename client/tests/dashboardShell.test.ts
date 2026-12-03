@@ -95,7 +95,8 @@ test('time picker keeps hover feedback on one outer frame only', () => {
 test('member dashboard loads attempt metrics through one minimal summary request', () => {
   const data = readFileSync('src/pages/DashboardPage/useDashboardData.ts', 'utf8');
   const api = readFileSync('src/api/examAttemptApi.ts', 'utf8');
-  assert.match(data, /getDashboardAttempts\(\)/);
+  assert.match(data, /getDashboardSummary\(\)/);
   assert.doesNotMatch(data, /getAttemptsForExams|getMyAttemptsForExams/);
-  assert.match(api, /apiRequest<DashboardAttempt\[]>\('\/exams\/dashboard-attempts'\)/);
+  assert.match(api, /apiRequest<DashboardSummary>\('\/exams\/dashboard-attempts'\)/);
+  assert.doesNotMatch(api, /DashboardAttempt/);
 });
