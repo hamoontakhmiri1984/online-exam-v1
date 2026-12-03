@@ -26,7 +26,8 @@ export type DbHandout = {
   createdAt: Date;
 };
 
-// Expose stored fileUrl as objectKey; private downloads require an authorized signed URL.
+// Expose stored fileUrl as objectKey; private downloads require an
+// authorized signed URL.
 export function serializeHandout(h: DbHandout) {
   return {
     id: h.id,
@@ -62,12 +63,16 @@ export async function loadStudentGroupContext(
     },
   });
 
-  // Keep the explicit filter as defense in depth if the query is later reused or changed.
+  // Keep the explicit filter as defense in depth if the query is later reused
+  // or changed.
   return filterApprovedStudentGroups(user?.groupsMember ?? []);
 }
 
-
-export async function loadOwnedHandout(id: string, userId: string, role: Role) {
+export async function loadOwnedHandout(
+  id: string,
+  userId: string,
+  role: Role,
+) {
   const handout = await prisma.handout.findUnique({ where: { id } });
   if (!handout) return { handout: null, allowed: false };
   if (role === 'SuperAdmin') return { handout, allowed: true };
