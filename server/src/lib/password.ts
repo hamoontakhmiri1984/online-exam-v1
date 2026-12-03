@@ -4,7 +4,7 @@ const SALT_ROUNDS = 12;
 
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_BCRYPT_PASSWORD_BYTES = 72;
-export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\\d).+$/;
+export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*[0-9]).+$/;
 
 export function passwordCharacterLength(password: string): number {
   return Array.from(password).length;
