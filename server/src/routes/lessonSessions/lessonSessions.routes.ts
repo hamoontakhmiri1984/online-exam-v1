@@ -19,6 +19,7 @@ import {
   assertFileKeysAllowed,
   assertGroupsExist,
   ownedGroupIds,
+  instructorOwnsAllSessionGroups,
   loadAccessibleSession,
 } from './lessonSessions.service';
 
@@ -141,8 +142,11 @@ router.put(
 
     if (req.user!.role === 'Instructor') {
       const owned = await ownedGroupIds(req.user!.sub);
-      const belongsToInstructor = existing.groups.some((g) => owned.has(g.id));
-      if (!belongsToInstructor) throw forbidden();
+      const ownsEveryGroup = instructorOwnsAllSessionGroups(
+        existing.groups.map((group) => group.id),
+        owned,
+      );
+      if (!ownsEveryGroup) throw forbidden();
     }
 
     const parsed = updateSessionSchema.safeParse(req.body);
@@ -251,8 +255,11 @@ router.delete(
 
     if (req.user!.role === 'Instructor') {
       const owned = await ownedGroupIds(req.user!.sub);
-      const belongsToInstructor = existing.groups.some((g) => owned.has(g.id));
-      if (!belongsToInstructor) throw forbidden();
+      const ownsEveryGroup = instructorOwnsAllSessionGroups(
+        existing.groups.map((group) => group.id),
+        owned,
+      );
+      if (!ownsEveryGroup) throw forbidden();
     }
 
     await prisma.lessonSession.delete({ where: { id: req.params.id } });
