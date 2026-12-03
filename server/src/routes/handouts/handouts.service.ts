@@ -41,6 +41,29 @@ export function serializeHandout(h: DbHandout) {
 
 export type { StudentGroupAccess } from './handouts.access';
 
+export async function loadStudentGroupContext(
+  studentId: string,
+): Promise<StudentGroupAccess[]> {
+  const user = await prisma.user.findUnique({
+    where: { id: studentId },
+    select: {
+      groupsMember: {
+        where: { approvalStatus: 'Approved' },
+        select: {
+          id: true,
+          category: true,
+          instructorId: true,
+          approvalStatus: true,
+        },
+      },
+    },
+  });
+
+  // Keep the explicit filter as defense in depth if the query is later reused or changed.
+  return filterApprovedStudentGroups(user?.groupsMember ?? []);
+}
+
+
 export async function loadOwnedHandout(id: string, userId: string, role: Role) {
   const handout = await prisma.handout.findUnique({ where: { id } });
   if (!handout) return { handout: null, allowed: false };
