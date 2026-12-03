@@ -9,7 +9,7 @@ const express = require('express');
 async function withApi(t, run) {
   const src = path.resolve(__dirname, '../src');
   const calls = [];
-  calls.dashboard = { finalize: [], groupBy: [], rawQuery: 0 };
+  calls.dashboard = { queries: [] };
   const exam = {
     id: 'examA',
     instructorId: 'A',
@@ -38,6 +38,20 @@ async function withApi(t, run) {
           update: blocked,
           delete: blocked,
         },
+        $queryRaw: async (query) => {
+          calls.dashboard.queries.push(query);
+          const statement = query.sql ?? query.text ?? '';
+          if (statement.includes('COUNT(DISTINCT')) {
+            return [{ examId: 'examA', participants: 3 }];
+          }
+          return [
+            {
+              month: new Date('2026-10-01T00:00:00.000Z'),
+              averageScore: 80,
+              attemptCount: 2,
+            },
+          ];
+        },
         user: {
           findUnique: async ({ where }) => ({
             role: where.id === 'A' ? 'Instructor' : where.id,
@@ -55,12 +69,6 @@ async function withApi(t, run) {
     'lib/session.ts': { isSessionValid: async () => true },
     'lib/quota.ts': {},
     'lib/examLock.ts': {},
-    'lib/attemptFinalize.ts': {
-      finalizeExpiredAttempts: async (options) => {
-        calls.dashboard.finalize.push(options);
-        return 0;
-      },
-    },
   };
   const cache = new Map();
   function load(file) {
@@ -194,17 +202,15 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
       ],
     });
 
-    assert.equal(calls.dashboard.finalize.length, 1);
-    assert.deepEqual(calls.dashboard.finalize[0], {
-      examIds: ['examA'],
-      limit: 500,
-    });
-    assert.equal(calls.dashboard.groupBy.length, 1);
-    assert.deepEqual(calls.dashboard.groupBy[0].where, {
-      examId: { in: ['examA'] },
-      finishedAt: { not: null },
-    });
-    assert.equal(calls.dashboard.rawQuery, 1);
+    assert.equal(calls.dashboard.queries.length, 2);
+    assert.ok(
+      calls.dashboard.queries[0].sql.includes('COUNT(DISTINCT "studentId")'),
+    );
+    assert.ok(
+      calls.dashboard.queries.every(
+        (query) => !query.values.includes('Instructor'),
+      ),
+    );
   }));
 
 test('HTTP dashboard attempts: student scope remains limited to approved groups and own attempts', (t) =>
@@ -214,15 +220,17 @@ test('HTTP dashboard attempts: student scope remains limited to approved groups 
 
     const summary = await response.json();
     assert.equal(summary.completedAttemptCount, 2);
-    assert.deepEqual(calls.dashboard.finalize.at(-1), {
-      studentId: 'Student',
-      limit: 500,
-    });
-    assert.deepEqual(calls.dashboard.groupBy.at(-1).where, {
-      examId: { in: ['examA'] },
-      finishedAt: { not: null },
-      studentId: 'Student',
-    });
+    assert.equal(calls.dashboard.queries.length, 2);
+    assert.ok(
+      calls.dashboard.queries.every((query) =>
+        query.sql.includes('"studentId" ='),
+      ),
+    );
+    assert.ok(
+      calls.dashboard.queries.every((query) =>
+        query.values.includes('Student'),
+      ),
+    );
     const scope = calls.at(-1);
     assert.equal(scope.where.status, 'Published');
     assert.equal(scope.where.groups.some.approvalStatus, 'Approved');
