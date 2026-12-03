@@ -2,6 +2,10 @@ import { Router } from 'express';
 import multer from 'multer';
 import { unlink } from 'fs/promises';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
+import {
+  attachmentUploadLimiter,
+  videoUploadLimiter,
+} from '../middleware/rateLimiters';
 import { videoUpload } from '../lib/videoUpload';
 import { attachmentUpload } from '../lib/attachmentUpload';
 import { uploadObject, uploadObjectFromFile } from '../lib/storage';
@@ -26,6 +30,7 @@ function decodeUploadedFileName(name: string): string {
 router.post(
   '/video',
   requireRole('Instructor', 'SuperAdmin'),
+  videoUploadLimiter,
   (req, res, next) => {
     videoUpload.single('video')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
@@ -75,6 +80,7 @@ router.post(
 router.post(
   '/attachment',
   requireRole('Instructor', 'SuperAdmin'),
+  attachmentUploadLimiter,
   (req, res, next) => {
     attachmentUpload.single('attachment')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
