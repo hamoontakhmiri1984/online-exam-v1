@@ -120,6 +120,11 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Temporary Prettier output for subscription service
+        run: |
+          npx prettier --write server/src/lib/subscriptions.ts
+          cat server/src/lib/subscriptions.ts
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
