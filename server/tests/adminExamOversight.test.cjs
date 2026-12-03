@@ -187,9 +187,9 @@ test('HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or 
 test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
   withApi(t, async (request, calls) => {
     const response = await request('Instructor', '/exams/dashboard-attempts');
-    assert.equal(response.status, 200);
-
-    const summary = await response.json();
+    const responseBody = await response.text();
+    assert.equal(response.status, 200, responseBody);
+    const summary = JSON.parse(responseBody);
     assert.deepEqual(summary, {
       completedAttemptCount: 2,
       averageScorePercent: 80,
