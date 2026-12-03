@@ -192,7 +192,7 @@ export async function withQuotaLock<T>(
   opts: { timeoutMs?: number; requireTransaction?: boolean } = {},
 ): Promise<T> {
   // Instructor writes always run under the instructor row lock, including
-  // unlimited plans, so a concurrent downgrade cannot race an unguarded write.
+  // unlimited plans, so concurrent downgrades cannot race unguarded writes.
   return prisma.$transaction(
     async (tx) => {
       await enforceQuotaInTx(tx, instructorId, kind, count);
