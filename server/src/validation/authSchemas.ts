@@ -1,11 +1,16 @@
 import { z } from 'zod';
 import { detectIdentifierType } from '../lib/identifier';
-import { isPasswordWithinBcryptLimit, MIN_PASSWORD_LENGTH, PASSWORD_REGEX } from '../lib/password';
+import {
+  isPasswordWithinBcryptLimit,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_REGEX,
+} from '../lib/password';
 
 const passwordMessage = 'رمز باید حداقل ۱۰ کاراکتر و ترکیبی از حرف و عدد باشد';
 const passwordByteLimitMessage = 'رمز عبور نباید بیش از ۷۲ بایت در UTF-8 باشد';
 
-// bcrypt truncates at 72 bytes, so validate the encoded byte length rather than JS characters.
+// bcrypt truncates at 72 bytes, so validate the encoded byte length rather than
+// JS characters.
 const newPasswordSchema = z
   .string()
   .refine(
