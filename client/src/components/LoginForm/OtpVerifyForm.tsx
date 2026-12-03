@@ -121,12 +121,12 @@ export default function OtpVerifyForm({
               ? 'اگر این حساب وجود داشته باشد، کد تأیید برای آن ارسال می‌شود.'
               : 'کد هنوز ارسال نشده است. دوباره تلاش کنید یا با رمز عبور وارد شوید.'}
       </p>
-      {(sendError || error) && (
+      {sendError && (
         <p
           role="alert"
           className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-600 dark:bg-danger-950/40 dark:text-danger-400"
         >
-          {sendError || error}
+          {sendError}
         </p>
       )}
       {sent && (
@@ -149,6 +149,14 @@ export default function OtpVerifyForm({
               }
             }}
           />
+          {error && (
+            <p
+              role="alert"
+              className="text-center text-xs text-danger-600 dark:text-danger-400"
+            >
+              {error}
+            </p>
+          )}
         </>
       )}
       {captchaSlot}

@@ -1,4 +1,3 @@
-import { notifySaveError } from '../../../components/Toast/Toast';
 import { useState } from 'react';
 import { Plus, X, Save } from 'lucide-react';
 import { ICON_NAMES, resolveIcon, DEFAULT_ICON_NAME } from '../../../constants/iconRegistry';
@@ -34,11 +33,14 @@ function readPillars(data: Record<string, unknown>): Pillar[] {
 
 function AboutSectionForm({ initialData, saving, onSave }: AboutSectionFormProps) {
   const [formError, setFormError] = useState('');
+  const [attempted, setAttempted] = useState(false);
   const [title, setTitle] = useState(() => readString(initialData, 'title'));
   const [description, setDescription] = useState(() =>
     readString(initialData, 'description')
   );
   const [pillars, setPillars] = useState<Pillar[]>(() => readPillars(initialData));
+  const titleError = attempted && !title.trim();
+  const descriptionError = attempted && !description.trim();
 
   function updatePillar(index: number, patch: Partial<Pillar>) {
     setPillars((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -50,11 +52,8 @@ function AboutSectionForm({ initialData, saving, onSave }: AboutSectionFormProps
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !description.trim() || pillars.some(p => !p.title.trim() || !p.description.trim())) {
-      setFormError('عنوان، متن و اطلاعات تمام ستون‌های افزوده‌شده الزامی است.');
-      notifySaveError('عنوان، متن و اطلاعات تمام ستون‌های افزوده‌شده الزامی است.');
-      return;
-    }
+    setAttempted(true);
+    if (!title.trim() || !description.trim() || pillars.some(p => !p.title.trim() || !p.description.trim())) return;
     setFormError('');
     const saved = await onSave({
       title: title.trim(),
@@ -72,22 +71,30 @@ function AboutSectionForm({ initialData, saving, onSave }: AboutSectionFormProps
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {formError && <p role="alert" className="form-inline-error">{formError}</p>}
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>عنوان</label>
+        <label htmlFor="about-title" className={labelClass}>عنوان</label>
         <input
+          id="about-title"
           value={title}
+          aria-invalid={Boolean(titleError)}
+          aria-describedby={titleError ? 'about-title-error' : undefined}
           onChange={(e) => setTitle(e.target.value)}
-          className={inputClass}
+          className={inputClass + (titleError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {titleError && <p id="about-title-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">عنوان را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>متن</label>
+        <label htmlFor="about-description" className={labelClass}>متن</label>
         <textarea
+          id="about-description"
           value={description}
+          aria-invalid={Boolean(descriptionError)}
+          aria-describedby={descriptionError ? 'about-description-error' : undefined}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
-          className={`${inputClass} resize-y`}
+          className={inputClass + ' resize-y' + (descriptionError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {descriptionError && <p id="about-description-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">متن این بخش را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -126,18 +133,26 @@ function AboutSectionForm({ initialData, saving, onSave }: AboutSectionFormProps
               </div>
 
               <input
+                id={'about-pillar-title-' + index}
                 value={pillar.title}
+                aria-invalid={attempted && !pillar.title.trim()}
+                aria-describedby={attempted && !pillar.title.trim() ? 'about-pillar-title-error-' + index : undefined}
                 onChange={(e) => updatePillar(index, { title: e.target.value })}
                 placeholder="عنوان"
-                className={inputClass}
+                className={inputClass + (attempted && !pillar.title.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
               />
+              {attempted && !pillar.title.trim() && <p id={'about-pillar-title-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">عنوان ستون را وارد کنید.</p>}
               <textarea
+                id={'about-pillar-description-' + index}
                 value={pillar.description}
+                aria-invalid={attempted && !pillar.description.trim()}
+                aria-describedby={attempted && !pillar.description.trim() ? 'about-pillar-description-error-' + index : undefined}
                 onChange={(e) => updatePillar(index, { description: e.target.value })}
                 placeholder="توضیح"
                 rows={2}
-                className={`${inputClass} resize-y`}
+                className={inputClass + ' resize-y' + (attempted && !pillar.description.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
               />
+              {attempted && !pillar.description.trim() && <p id={'about-pillar-description-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">توضیح ستون را وارد کنید.</p>}
             </div>
           );
         })}

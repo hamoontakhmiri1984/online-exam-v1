@@ -77,7 +77,7 @@ function AdminBlogPostEditorPage() {
                 aria-invalid={!!fieldErrors.title}
                 aria-describedby={fieldErrors.title ? 'blog-title-error' : undefined}
                 onChange={(e) => setTitle(e.target.value)}
-                className={inputClass}
+                className={`${inputClass} ${fieldErrors.title ? '!border-red-500 focus:!border-red-500 focus:!ring-red-50 dark:!border-red-400 dark:focus:!ring-red-950' : ''}`}
                 placeholder="عنوانِ پست"
               />
               {fieldErrors.title && <p id="blog-title-error" role="alert" className="text-xs text-red-600 dark:text-red-400">{fieldErrors.title}</p>}
@@ -92,7 +92,7 @@ function AdminBlogPostEditorPage() {
                 aria-invalid={!!fieldErrors.slug}
                 aria-describedby={fieldErrors.slug ? 'blog-slug-error' : undefined}
                 onChange={(e) => setSlug(e.target.value)}
-                className={`${inputClass} font-mono ltr:text-left`}
+                className={`${inputClass} font-mono ltr:text-left ${fieldErrors.slug ? '!border-red-500 focus:!border-red-500 focus:!ring-red-50 dark:!border-red-400 dark:focus:!ring-red-950' : ''}`}
                 dir="ltr"
                 placeholder="my-post-title"
               />
@@ -110,7 +110,7 @@ function AdminBlogPostEditorPage() {
               aria-describedby={fieldErrors.excerpt ? 'blog-excerpt-error' : undefined}
               onChange={(e) => setExcerpt(e.target.value)}
               rows={2}
-              className={`${inputClass} resize-none`}
+              className={`${inputClass} resize-none ${fieldErrors.excerpt ? '!border-red-500 focus:!border-red-500 focus:!ring-red-50 dark:!border-red-400 dark:focus:!ring-red-950' : ''}`}
               placeholder="چند خط برای کارتِ پیش‌نمایش و لیستِ بلاگ"
             />
             {fieldErrors.excerpt && <p id="blog-excerpt-error" role="alert" className="text-xs text-red-600 dark:text-red-400">{fieldErrors.excerpt}</p>}

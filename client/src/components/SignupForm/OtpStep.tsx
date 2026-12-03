@@ -66,12 +66,6 @@ function OtpStep({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      {error && (
-        <p className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-600 dark:border-danger-900 dark:bg-danger-950/40 dark:text-danger-400">
-          {error}
-        </p>
-      )}
-
       <p className="text-sm text-gray-500 dark:text-gray-400">
         کد تایید به{' '}
         <span
@@ -95,6 +89,14 @@ function OtpStep({
           error={Boolean(error)}
           disabled={loading || resending}
         />
+        {error && (
+          <p
+            role="alert"
+            className="text-center text-xs text-danger-600 dark:text-danger-400"
+          >
+            {error}
+          </p>
+        )}
       </div>
 
       {cooldown === 0 ? captchaSlot : null}

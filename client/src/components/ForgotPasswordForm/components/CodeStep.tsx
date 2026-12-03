@@ -9,7 +9,7 @@ type Props = {
   identifier: string;
   code: string;
   onCodeChange: (value: string) => void;
-  hasError: boolean;
+  error: string;
   cooldown: number;
   captcha: CaptchaAnswer | null;
   captchaRequired: boolean;
@@ -26,7 +26,7 @@ function CodeStep({
   identifier,
   code,
   onCodeChange,
-  hasError,
+  error,
   cooldown,
   captcha,
   captchaRequired,
@@ -56,8 +56,16 @@ function CodeStep({
         length={OTP_CODE_LENGTH}
         value={code}
         onChange={onCodeChange}
-        error={hasError}
+        error={Boolean(error)}
       />
+      {error && (
+        <p
+          role="alert"
+          className="text-center text-xs text-danger-600 dark:text-danger-400"
+        >
+          {error}
+        </p>
+      )}
 
       {cooldown > 0 ? (
         <p className="text-center text-xs text-gray-400 dark:text-gray-500">

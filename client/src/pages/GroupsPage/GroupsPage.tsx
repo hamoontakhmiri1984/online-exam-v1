@@ -167,15 +167,6 @@ function GroupsPage() {
           onDismiss={() => setCodeError(null)}
         />
       )}
-      {form.validationError && (
-        <Toast
-          message={form.validationError}
-          tone="warning"
-          icon={AlertTriangle}
-          onDismiss={form.dismissValidationError}
-        />
-      )}
-
       <LearningPageLayout
         eyebrow="مدیریت کلاس‌ها"
         title="گروه‌ها"
