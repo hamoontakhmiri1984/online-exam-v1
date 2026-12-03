@@ -7,7 +7,9 @@ import {
   serializeDashboardAttempt,
 } from '../src/routes/exams/dashboardAttempts.service';
 
-test('instructors only receive attempts for their own exams', () => {
+test(
+  'instructors only receive attempts for their own exams',
+  () => {
   assert.deepEqual(dashboardExamWhere('Instructor', 'teacher-1'), {
     instructorId: 'teacher-1',
   });
@@ -20,7 +22,9 @@ test('instructors only receive attempts for their own exams', () => {
   );
 });
 
-test('students only receive finished attempts for published exams in approved groups', () => {
+test(
+  'students only receive finished attempts for published exams in approved groups',
+  () => {
   assert.deepEqual(dashboardExamWhere('Student', 'student-1'), {
     status: 'Published',
     groups: {
@@ -40,7 +44,9 @@ test('students only receive finished attempts for published exams in approved gr
   );
 });
 
-test('superadmin scope remains unrestricted but attempt payload is minimal', () => {
+test(
+  'superadmin scope remains unrestricted but attempt payload is minimal',
+  () => {
   assert.deepEqual(dashboardExamWhere('SuperAdmin', 'admin-1'), {});
   const payload = serializeDashboardAttempt({
     id: 'attempt-1',
@@ -69,7 +75,9 @@ test('superadmin scope remains unrestricted but attempt payload is minimal', () 
   assert.equal('answersRevision' in payload, false);
 });
 
-test('unfinished attempts are rejected by the dashboard serializer', () => {
+test(
+  'unfinished attempts are rejected by the dashboard serializer',
+  () => {
   assert.throws(
     () =>
       serializeDashboardAttempt({
