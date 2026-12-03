@@ -97,11 +97,18 @@ router.get(
         : Prisma.empty;
 
     const [participants, monthlyRows] = await Promise.all([
-      prisma.examAttempt.groupBy({
-        by: ['examId'],
-        where,
-        _count: { _all: true },
-      }),
+      prisma.$queryRaw<
+        Array<{ examId: string; participants: number }>
+      >(Prisma.sql`
+        SELECT
+          "examId",
+          COUNT(DISTINCT "studentId")::int AS "participants"
+        FROM "exam_attempts"
+        WHERE "examId" IN (${Prisma.join(examIds)})
+          AND "finishedAt" IS NOT NULL
+          ${studentFilter}
+        GROUP BY "examId"
+      `),
       prisma.$queryRaw<
         Array<{
           month: Date;
