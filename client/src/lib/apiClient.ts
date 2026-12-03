@@ -315,3 +315,52 @@ export async function apiMultipartRequest<T>(
 
   return data as T;
 }
+
+
+// Binary downloads share the same authentication refresh/retry contract as JSON and multipart requests.
+export type BlobRequestOptions = {
+  signal?: AbortSignal;
+  fallbackMessage?: string;
+};
+
+export async function apiBlobRequest(
+  path: string,
+  options: BlobRequestOptions = {},
+  isRetryAfterRefresh = false,
+): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  let response: Response;
+  try {
+    response = await fetch(buildApiUrl(path), {
+      method: 'GET',
+      headers,
+      signal: options.signal,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiError(0, 'ارتباط با API برقرار نشد؛ مطمئن شوید سرور پورت ۴۰۰۰ اجراست.');
+  }
+
+  if (
+    response.status === 401 &&
+    !isRetryAfterRefresh &&
+    path !== '/auth/refresh'
+  ) {
+    if (await refreshForRetry()) {
+      return apiBlobRequest(path, options, true);
+    }
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      errorMessageFrom(data, options.fallbackMessage ?? `دریافت فایل با خطا مواجه شد (${response.status})`),
+      data,
+    );
+  }
+
+  return response.blob();
+}
