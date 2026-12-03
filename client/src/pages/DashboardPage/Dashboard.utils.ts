@@ -52,7 +52,7 @@ export function countParticipants(
   return uniqueStudents.size;
 }
 
-export function buildAverageScorePercent(attempts: ExamAttempt[]): number {
+export function buildAverageScorePercent(attempts: DashboardAttempt[]): number {
   const finished = attempts.filter(isFinishedAttempt);
   if (finished.length === 0) return 0;
 
@@ -74,7 +74,7 @@ export function buildRecentExams(exams: Exam[], limit = 5): Exam[] {
 
 export function buildTopExamsData(
   exams: Exam[],
-  attempts: ExamAttempt[],
+  attempts: DashboardAttempt[],
   limit = 5
 ): { label: string; participants: number }[] {
   return exams
@@ -88,7 +88,7 @@ export function buildTopExamsData(
 }
 
 export function buildProgressData(
-  attempts: ExamAttempt[],
+  attempts: DashboardAttempt[],
   monthsToShow = 6
 ): { label: string; averageScore: number }[] {
   const monthBuckets = new Map<
