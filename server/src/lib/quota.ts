@@ -18,46 +18,35 @@ export async function getInstructorUsage(
   instructorId: string,
   db: QuotaDb = prisma,
 ): Promise<UsageSummary> {
-  const groups = await db.group.findMany({
-    where: { instructorId },
-    select: { id: true },
-  });
-  const groupIds = groups.map((g) => g.id);
-
-  const questionsPromise = (async () => {
-    const [bankCount, localExamQuestionCount] = await Promise.all([
-      db.question.count({ where: { bank: { instructorId } } }),
-      db.examQuestion.count({
-        where: {
-          questionId: null,
-          exam: { instructorId },
-        },
-      }),
-    ]);
-    return bankCount + localExamQuestionCount;
-  })();
-
-  const handoutsPromise = db.handout.count({ where: { instructorId } });
-
-  const examsPromise = db.exam.findMany({
-    where: { instructorId },
-    select: { scheduledAt: true, durationMinutes: true },
-  });
-
-  const [exams, questions, handouts] = await Promise.all([
-    examsPromise,
-    questionsPromise,
-    handoutsPromise,
+  const now = new Date();
+  const [groups, activeExamRows, questions, handouts] = await Promise.all([
+    db.group.count({ where: { instructorId } }),
+    db.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*) AS count
+      FROM "exams"
+      WHERE "instructorId" = ${instructorId}
+        AND (
+          "scheduledAt" + ("durationMinutes" * INTERVAL '1 minute')
+        ) > ${now}
+    `,
+    (async () => {
+      const [bankCount, localExamQuestionCount] = await Promise.all([
+        db.question.count({ where: { bank: { instructorId } } }),
+        db.examQuestion.count({
+          where: {
+            questionId: null,
+            exam: { instructorId },
+          },
+        }),
+      ]);
+      return bankCount + localExamQuestionCount;
+    })(),
+    db.handout.count({ where: { instructorId } }),
   ]);
 
-  const now = Date.now();
-  const activeExams = exams.filter(
-    (e) => e.scheduledAt.getTime() + e.durationMinutes * 60_000 > now,
-  ).length;
-
   return {
-    groups: groupIds.length,
-    activeExams,
+    groups,
+    activeExams: Number(activeExamRows[0]?.count ?? 0),
     questions,
     handouts,
   };
