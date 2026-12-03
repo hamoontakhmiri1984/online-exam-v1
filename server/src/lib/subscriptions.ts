@@ -130,11 +130,7 @@ export async function listCurrentSubscriptions(): Promise<
     }),
     prisma.subscription.findMany({
       where: { instructor: { role: 'Instructor' } },
-      orderBy: [
-        { instructorId: 'asc' },
-        { startDate: 'desc' },
-        { id: 'desc' },
-      ],
+      orderBy: [{ instructorId: 'asc' }, { startDate: 'desc' }, { id: 'desc' }],
       distinct: ['instructorId'],
     }),
   ]);
@@ -172,8 +168,7 @@ export async function selectPlan(
 
     if (!adminId && previous) {
       const currentPaidPlanIsActive =
-        getPlan(previous.planId).price > 0 &&
-        !isSubscriptionExpired(previous);
+        getPlan(previous.planId).price > 0 && !isSubscriptionExpired(previous);
       if (
         currentPaidPlanIsActive &&
         PLAN_ORDER.indexOf(planId) < PLAN_ORDER.indexOf(previous.planId)
