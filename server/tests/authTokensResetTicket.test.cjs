@@ -111,7 +111,10 @@ test('Redis outage propagates and is not classified as an invalid ticket', async
     },
   });
 
-  await assert.rejects(api.verifyResetTicket('valid-jwt'), (error) => error === outage);
+  await assert.rejects(
+    api.verifyResetTicket('valid-jwt'),
+    (error) => error === outage,
+  );
 });
 
 class InvalidResetTicketError extends Error {}
