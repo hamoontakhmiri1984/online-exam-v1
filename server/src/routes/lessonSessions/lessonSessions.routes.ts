@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { instructorOwnsAllSessionGroups } from './lessonSessions.access';
 
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
@@ -19,7 +20,6 @@ import {
   assertFileKeysAllowed,
   assertGroupsExist,
   ownedGroupIds,
-  instructorOwnsAllSessionGroups,
   loadAccessibleSession,
 } from './lessonSessions.service';
 
