@@ -116,5 +116,9 @@ test('getInstructorUsage aggregates group and active-exam usage in the database'
   assert.equal(calls.bankCount, 1);
   assert.equal(calls.localQuestionCount, 1);
   assert.equal(calls.handoutCount, 1);
-  assert.match(calls.query, /"scheduledAt" \\+ \\("durationMinutes" \\* INTERVAL '1 minute'\\)/);
+  assert.ok(
+    calls.query.includes(
+      `"scheduledAt" + ("durationMinutes" * INTERVAL '1 minute')`,
+    ),
+  );
 });
