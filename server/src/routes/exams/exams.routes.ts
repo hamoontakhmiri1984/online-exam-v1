@@ -105,18 +105,20 @@ router.get(
       prisma.$queryRaw<
         Array<{
           month: Date;
-          averageScore: Prisma.Decimal | null;
+          averageScore: number | null;
           attemptCount: number;
         }>
       >(Prisma.sql`
         SELECT
           DATE_TRUNC('month', "finishedAt") AS "month",
-          AVG(
-            CASE
-              WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
-              ELSE "correctCount"::numeric / "totalQuestions"
-            END
-          ) * 100 AS "averageScore",
+          (
+            AVG(
+              CASE
+                WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
+                ELSE "correctCount"::numeric / "totalQuestions"
+              END
+            ) * 100
+          )::double precision AS "averageScore",
           COUNT(*)::int AS "attemptCount"
         FROM "exam_attempts"
         WHERE "examId" IN (${Prisma.join(examIds)})
