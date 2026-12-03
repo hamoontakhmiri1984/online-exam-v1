@@ -65,11 +65,7 @@ export async function loadStudentGroupContext(
   return filterApprovedStudentGroups(user?.groupsMember ?? []);
 }
 
-export async function loadOwnedHandout(
-  id: string,
-  userId: string,
-  role: Role,
-) {
+export async function loadOwnedHandout(id: string, userId: string, role: Role) {
   const handout = await prisma.handout.findUnique({ where: { id } });
   if (!handout) return { handout: null, allowed: false };
   if (role === 'SuperAdmin') return { handout, allowed: true };
