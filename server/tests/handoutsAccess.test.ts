@@ -5,7 +5,7 @@ import {
   filterApprovedStudentGroups,
   studentCanSeeHandout,
   studentVisibilityWhere,
-} from '../src/routes/handouts/handouts.service';
+} from '../src/routes/handouts/handouts.access';
 
 const handout = {
   id: 'handout-1',
