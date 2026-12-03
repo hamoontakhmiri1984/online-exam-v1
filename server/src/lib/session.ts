@@ -160,7 +160,7 @@ export const ROTATE_SESSION_SCRIPT = [
   "    redis.call('ZREM', KEYS[1], current)",
   "    local sequence = redis.call('INCR', KEYS[5])",
   "    redis.call('EXPIRE', KEYS[5], tonumber(ARGV[2]))",
-    "local order = (sequence % 1000) / 1000000",
+  "    local order = sequence / 1000000",
     "    redis.call('ZADD', KEYS[1], tonumber(ARGV[1]) + tonumber(ARGV[2]) + order, ARGV[6])",
   "    redis.call('SET', ARGV[4] .. current, ARGV[6], 'EX', tonumber(ARGV[3]))",
   "    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
