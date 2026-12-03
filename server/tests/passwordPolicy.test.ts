@@ -29,11 +29,17 @@ test('bcrypt limit is measured in UTF-8 bytes rather than JavaScript characters'
   const exactly72Bytes = `A1${'ا'.repeat(22)}${'b'.repeat(26)}`;
   const over72Bytes = `${exactly72Bytes}c`;
 
-  assert.equal(Buffer.byteLength(exactly72Bytes, 'utf8'), MAX_BCRYPT_PASSWORD_BYTES);
+  assert.equal(
+    Buffer.byteLength(exactly72Bytes, 'utf8'),
+    MAX_BCRYPT_PASSWORD_BYTES,
+  );
   assert.equal(isPasswordWithinBcryptLimit(exactly72Bytes), true);
   assert.equal(isPasswordValid(exactly72Bytes), true);
 
-  assert.equal(Buffer.byteLength(over72Bytes, 'utf8'), MAX_BCRYPT_PASSWORD_BYTES + 1);
+  assert.equal(
+    Buffer.byteLength(over72Bytes, 'utf8'),
+    MAX_BCRYPT_PASSWORD_BYTES + 1,
+  );
   assert.equal(isPasswordWithinBcryptLimit(over72Bytes), false);
   assert.equal(isPasswordValid(over72Bytes), false);
 });
