@@ -121,17 +121,6 @@ export async function assertGroupsExist(groupIds: string[]) {
   if (found !== unique.size) throw badRequest('گروه یافت نشد');
 }
 
-// Editing or deleting a multi-group lesson requires ownership of every linked group.
-export function instructorOwnsAllSessionGroups(
-  sessionGroupIds: string[],
-  ownedIds: Set<string>,
-): boolean {
-  return (
-    sessionGroupIds.length > 0 &&
-    sessionGroupIds.every((groupId) => ownedIds.has(groupId))
-  );
-}
-
 export async function ownedGroupIds(userId: string): Promise<Set<string>> {
   const groups = await prisma.group.findMany({
     where: { instructorId: userId, approvalStatus: 'Approved' },
