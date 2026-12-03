@@ -158,7 +158,9 @@ export async function selectPlan(
   adminId?: string,
 ): Promise<SubscriptionRow> {
   if (!adminId && getPlan(planId).price > 0) {
-    throw badRequest('پلن‌های پولی فقط پس از تأیید پرداخت قابل فعال‌سازی هستند');
+    throw badRequest(
+      'پلن‌های پولی فقط پس از تأیید پرداخت قابل فعال‌سازی هستند',
+    );
   }
 
   return prisma.$transaction(async (tx) => {
@@ -170,7 +172,8 @@ export async function selectPlan(
 
     if (!adminId && previous) {
       const currentPaidPlanIsActive =
-        getPlan(previous.planId).price > 0 && !isSubscriptionExpired(previous);
+        getPlan(previous.planId).price > 0 &&
+        !isSubscriptionExpired(previous);
       if (
         currentPaidPlanIsActive &&
         PLAN_ORDER.indexOf(planId) < PLAN_ORDER.indexOf(previous.planId)
