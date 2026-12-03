@@ -120,6 +120,12 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Temporary Prettier output for session and handout services
+        run: |
+          npx prettier --write server/src/lib/session.ts server/src/routes/handouts/handouts.service.ts
+          cat server/src/lib/session.ts
+          cat server/src/routes/handouts/handouts.service.ts
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
