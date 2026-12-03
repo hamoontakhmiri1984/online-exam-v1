@@ -120,11 +120,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Temporary Prettier output for password policy test
-        run: |
-          npx prettier --write server/tests/passwordPolicy.test.ts
-          cat server/tests/passwordPolicy.test.ts
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
