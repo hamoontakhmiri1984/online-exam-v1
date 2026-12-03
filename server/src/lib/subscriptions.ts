@@ -186,12 +186,13 @@ export async function selectPlan(
       }
     }
 
+    const now = new Date();
     const subscription = await tx.subscription.create({
       data: {
         instructorId,
         planId,
-        startDate: new Date(),
-        endDate: computeEndDate(planId, new Date()),
+        startDate: now,
+        endDate: computeEndDate(planId, now),
       },
     });
 
