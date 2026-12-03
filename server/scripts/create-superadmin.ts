@@ -25,7 +25,7 @@ async function main() {
   }
 
   if (!isPasswordValid(password)) {
-    console.error('رمز باید حداقل ۶ کاراکتر و شامل حداقل یه حرف و یه عدد باشه');
+    console.error('رمز باید حداقل ۱۰ کاراکتر، شامل حرف و عدد و حداکثر ۷۲ بایت UTF-8 باشد');
     process.exit(1);
   }
 
