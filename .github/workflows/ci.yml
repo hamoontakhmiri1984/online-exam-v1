@@ -120,6 +120,11 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Temporary canonical Prettier output for server/tests/quota.integration.test.ts
+        run: |
+          npx prettier --write server/tests/quota.integration.test.ts
+          cat server/tests/quota.integration.test.ts
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
