@@ -1,3 +1,5 @@
+import { MIN_PASSWORD_LENGTH, passwordCharacterLength } from '../../utils/passwordPolicy';
+
 export type PasswordStrengthLevel = 0 | 1 | 2 | 3 | 4;
 
 export type PasswordStrengthResult = {
@@ -29,8 +31,9 @@ export function getPasswordStrength(password: string): PasswordStrengthResult {
   }
 
   let score = 0;
-  if (password.length >= 6) score += 1;
-  if (password.length >= 10) score += 1;
+  const characters = passwordCharacterLength(password);
+  if (characters >= MIN_PASSWORD_LENGTH) score += 1;
+  if (characters >= MIN_PASSWORD_LENGTH + 4) score += 1;
   if (/[a-zA-Z]/.test(password) && /[0-9]/.test(password)) score += 1;
   if (/[^a-zA-Z0-9]/.test(password) || /[A-Z]/.test(password)) score += 1;
 

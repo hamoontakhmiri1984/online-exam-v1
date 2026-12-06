@@ -3,7 +3,7 @@ import { Check, KeyRound, Loader2 } from 'lucide-react';
 import { changePassword, getConnectedAccountsStatus } from '../../../api/authApi';
 import Button from '../../../components/Button/Button';
 import PasswordField from '../../../components/PasswordField/PasswordField';
-import { PASSWORD_REGEX } from '../../../components/SignupForm/signup.types';
+import { isPasswordWithinByteLimit, isPasswordPolicyValid } from '../../../utils/passwordPolicy';
 
 type Errors = {
   current?: string;
@@ -45,8 +45,8 @@ function PasswordSection() {
     const next: Errors = {};
     if (hasPassword && !currentPassword) next.current = 'رمز عبور فعلی را وارد کنید';
     if (!newPassword) next.next = 'رمز عبور جدید را وارد کنید';
-    else if (newPassword.length > 72) next.next = 'رمز نباید بیشتر از ۷۲ کاراکتر باشد';
-    else if (!PASSWORD_REGEX.test(newPassword)) next.next = 'رمز عبور شرایط لازم را ندارد';
+    else if (!isPasswordWithinByteLimit(newPassword)) next.next = 'رمز نباید بیشتر از ۷۲ بایت در UTF-8 باشد';
+    else if (!isPasswordPolicyValid(newPassword)) next.next = 'رمز عبور شرایط لازم را ندارد';
     if (!confirmPassword) next.confirm = 'تکرار رمز عبور را وارد کنید';
     else if (confirmPassword !== newPassword) next.confirm = 'با رمز عبور بالا یکسان نیست';
     return next;

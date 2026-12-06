@@ -3,6 +3,7 @@ import { Check, Circle } from 'lucide-react';
 
 import TextBox from '../TextBox/TextBox';
 import { getPasswordStrength } from './passwordStrength';
+import { MIN_PASSWORD_LENGTH, passwordCharacterLength } from '../../utils/passwordPolicy';
 
 type PasswordFieldProps = {
   floatingLabel?: boolean;
@@ -27,7 +28,7 @@ type PasswordFieldProps = {
 
 // Keep these rules aligned with the server password policy.
 const PASSWORD_REQUIREMENTS = [
-  { id: 'length', label: 'حداقل ۶ کاراکتر', test: (v: string) => v.length >= 6 },
+  { id: 'length', label: `حداقل ${MIN_PASSWORD_LENGTH} کاراکتر`, test: (v: string) => passwordCharacterLength(v) >= MIN_PASSWORD_LENGTH },
   { id: 'letter', label: 'یک حرف انگلیسی', test: (v: string) => /[A-Za-z]/.test(v) },
   { id: 'digit', label: 'یک عدد', test: (v: string) => /\d/.test(v) },
 ] as const;

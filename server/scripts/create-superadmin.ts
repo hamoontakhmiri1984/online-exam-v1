@@ -11,8 +11,7 @@
 // چون مستقیم passwordHash رو ست می‌کنه و emailVerifiedAt رو هم پر می‌کنه،
 // بلافاصله با /auth/login/password قابل استفاده‌ست - نیازی به OTP نیست.
 import { prisma } from '../src/lib/prisma';
-import { hashPassword } from '../src/lib/password';
-import { isPasswordValid } from '../src/lib/password';
+import { hashPassword, isPasswordValid } from '../src/lib/password';
 
 async function main() {
   const [email, password, name] = process.argv.slice(2);
@@ -25,7 +24,9 @@ async function main() {
   }
 
   if (!isPasswordValid(password)) {
-    console.error('رمز باید حداقل ۶ کاراکتر و شامل حداقل یه حرف و یه عدد باشه');
+    console.error(
+      'رمز باید حداقل ۱۰ کاراکتر، شامل حرف و عدد و حداکثر ۷۲ بایت UTF-8 باشد',
+    );
     process.exit(1);
   }
 

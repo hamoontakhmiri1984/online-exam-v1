@@ -9,7 +9,11 @@ import {
 
 import { verifyCaptcha } from '../../../lib/captcha';
 
-import { issueTokenPair, verifyResetTicket } from '../../../lib/authTokens';
+import {
+  InvalidResetTicketError,
+  issueTokenPair,
+  verifyResetTicket,
+} from '../../../lib/authTokens';
 
 import { revokeSession } from '../../../lib/session';
 
@@ -179,8 +183,11 @@ export async function resetPassword(resetTicket: string, newPassword: string) {
   // Only invalid reset tickets are auth failures; forward infrastructure errors separately.
   try {
     ({ sub: userId } = await verifyResetTicket(resetTicket));
-  } catch {
-    throw badRequest('لینک/کد نامعتبر یا منقضی‌شده');
+  } catch (error) {
+    if (error instanceof InvalidResetTicketError) {
+      throw badRequest('لینک/کد نامعتبر یا منقضی‌شده');
+    }
+    throw error;
   }
 
   const passwordHash = await hashPassword(newPassword);
