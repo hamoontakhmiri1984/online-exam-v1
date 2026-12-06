@@ -1,6 +1,16 @@
 import { prisma } from '../../lib/prisma';
+import {
+  filterApprovedStudentGroups,
+  type StudentGroupAccess,
+} from './handouts.access';
 import { notifyUser } from '../../lib/notifications';
 import type { Role } from '../../lib/jwt';
+
+export {
+  filterApprovedStudentGroups,
+  studentCanSeeHandout,
+  studentVisibilityWhere,
+} from './handouts.access';
 
 export type DbHandout = {
   id: string;
@@ -31,52 +41,28 @@ export function serializeHandout(h: DbHandout) {
   };
 }
 
-// Match both category and instructor membership to avoid leaking another instructor's handouts.
-export async function loadStudentGroupContext(studentId: string) {
+export type { StudentGroupAccess } from './handouts.access';
+
+export async function loadStudentGroupContext(
+  studentId: string,
+): Promise<StudentGroupAccess[]> {
   const user = await prisma.user.findUnique({
     where: { id: studentId },
     select: {
       groupsMember: {
-        select: { id: true, category: true, instructorId: true },
+        where: { approvalStatus: 'Approved' },
+        select: {
+          id: true,
+          category: true,
+          instructorId: true,
+          approvalStatus: true,
+        },
       },
     },
   });
-  return user?.groupsMember ?? [];
-}
 
-export function studentVisibilityWhere(
-  groups: { id: string; category: string; instructorId: string }[],
-) {
-  if (groups.length === 0) {
-    return { id: 'never-matches' };
-  }
-  const groupIds = groups.map((g) => g.id);
-  return {
-    OR: [
-      { groupId: { in: groupIds } },
-      {
-        groupId: null,
-        OR: groups.map((g) => ({
-          category: g.category,
-          instructorId: g.instructorId,
-        })),
-      },
-    ],
-  };
-}
-
-export function studentCanSeeHandout(
-  handout: DbHandout,
-  groups: { id: string; category: string; instructorId: string }[],
-): boolean {
-  if (handout.groupId) {
-    return groups.some((g) => g.id === handout.groupId);
-  }
-  return groups.some(
-    (g) =>
-      g.category === handout.category &&
-      g.instructorId === handout.instructorId,
-  );
+  // Keep the explicit filter as defense in depth if the query is later reused or changed.
+  return filterApprovedStudentGroups(user?.groupsMember ?? []);
 }
 
 export async function loadOwnedHandout(id: string, userId: string, role: Role) {
