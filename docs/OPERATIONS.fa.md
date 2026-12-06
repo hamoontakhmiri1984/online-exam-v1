@@ -11,6 +11,14 @@
 - با `METRICS_TOKEN` تصادفی حداقل ۳۲ کاراکتری، `/metrics` برای Prometheus فعال می‌شود. scraper باید `Authorization: Bearer ...` بفرستد. بدون تنظیم توکن پاسخ 404 است؛ توکن نادرست 403 می‌گیرد.
 - متریک‌ها تعداد/مدت درخواست و وضعیت process را دارند؛ مسیرهای حاوی شناسه، ایمیل و IP برچسب متریک نیستند. هشدار نرخ 5xx و شکست health را در سرویس پایش خود تعریف کنید.
 
+## ظرفیت اتصال PostgreSQL و Node
+- برای یک کانتینر API، نمونهٔ production با `connection_limit=20` و `pool_timeout=10` تنظیم شده است. این سقف برای هر process است؛ اگر تعداد replicaهای API را افزایش دادید، تعداد اتصال بالقوه برابر مجموع سقف همهٔ replicaها می‌شود.
+- ظرفیت PostgreSQL را قبل از استقرار روی همان سرور واقعی بررسی کنید:
+  `docker compose -f deploy/compose.production.yml exec -T postgres psql -U examuser -d examdb -c 'SHOW max_connections;'`
+  مقدار اتصال‌های مصرف‌شده را نیز با `SELECT count(*) FROM pg_stat_activity;` در همان دیتابیس ببینید. برای migration، پایش، دسترسی مدیریتی و برنامه‌های دیگر ظرفیت رزرو کنید؛ مجموع poolها را برابر کل `max_connections` نگذارید.
+- اجرای `node scripts/setup-local.cjs`، پارامترهای محلی را در صورت نبود مقدار صریح به `connection_limit=10` و `pool_timeout=10` تنظیم می‌کند. اگر این پارامترها از قبل در URL وجود داشته باشند، مقدار سفارشی حفظ می‌شود. دیتابیس آزمون جداگانه با سقف ۵ اتصال ساخته می‌شود.
+- `UV_THREADPOOL_SIZE=8` پیش از شروع Node تنظیم می‌شود؛ ایمیج و Compose تولیدی هر دو همین مقدار را اعمال می‌کنند. این pool روی کارهای ناهمگام مبتنی بر libuv مانند bcrypt اثر دارد، اما اجرای هم‌زمان کدهای synchronous مانند خواندن XLSX را غیرمسدود نمی‌کند. مقدار بالاتر را فقط با اندازه‌گیری CPU و حافظه در تست بار تغییر دهید.
+
 ## Staging
 Workflow «Deploy staging» دستی و فقط روی main اجرا می‌شود. CI همان commit باید موفق باشد. تصویر با SHA کامل منتشر می‌شود؛ سپس migration و راه‌اندازی روی میزبان Linux اجرا می‌شوند. در شکست health، کانتینر قبلی برمی‌گردد؛ migration معکوس نمی‌شود، بنابراین تغییر schema باید با نسخهٔ قبلی سازگار باشد.
 
