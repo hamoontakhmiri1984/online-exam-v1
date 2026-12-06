@@ -28,7 +28,7 @@ services:
   migrate:
     <<: *app
     profiles: [maintenance]
-    command: ["npx", "--no-install", "prisma", "migrate", "deploy"]
+    command: ["sh", "-ec", "node scripts/prepare-concurrency-indexes.cjs && npx --no-install prisma migrate deploy"]
     depends_on:
       postgres: {condition: service_healthy}
   web:
