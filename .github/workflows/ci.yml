@@ -121,14 +121,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Temporary Prettier formatting output for reset-token changes
-        run: |
-          npx prettier --write server/src/config/env.ts server/tests/authTokensResetTicket.test.cjs server/tests/envHardening.test.cjs server/tests/jwtTokenClaims.test.cjs
-          cat server/src/config/env.ts
-          cat server/tests/authTokensResetTicket.test.cjs
-          cat server/tests/envHardening.test.cjs
-          cat server/tests/jwtTokenClaims.test.cjs
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
