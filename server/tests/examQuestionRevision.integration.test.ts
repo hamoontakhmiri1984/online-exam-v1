@@ -91,9 +91,18 @@ test('every successful question write increments revision atomically', async (t)
   const ctx = await fixture();
 
   assert.equal(await revision(ctx.exam.id), 0);
+  const originalUpdatedAt = ctx.exam.updatedAt;
 
   const first = await createExamQuestion(ctx.exam.id, input('first'));
   assert.equal(await revision(ctx.exam.id), 1);
+  const afterQuestionWrite = await prisma.exam.findUniqueOrThrow({
+    where: { id: ctx.exam.id },
+    select: { updatedAt: true },
+  });
+  assert.equal(
+    afterQuestionWrite.updatedAt.getTime(),
+    originalUpdatedAt.getTime(),
+  );
 
   const bulk = await createExamQuestionsBulk(ctx.exam.id, [
     input('second'),
