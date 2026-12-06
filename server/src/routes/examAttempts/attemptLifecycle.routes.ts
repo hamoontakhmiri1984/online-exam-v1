@@ -4,7 +4,7 @@ import { logEvent } from '../../lib/logger';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import {
-  loadAccessibleExam,
+  loadAccessibleExamForAttempt,
   isStudentInExamGroups,
 } from '../../lib/examAccess';
 import { lockExamForShare } from '../../lib/examLock';
@@ -43,7 +43,7 @@ router.post(
   examAttemptEventLimiter,
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       'Student',
@@ -84,7 +84,7 @@ router.post(
   examAttemptStartLimiter,
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       'Student',
@@ -201,7 +201,7 @@ router.post(
   examAttemptFinishLimiter,
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       'Student',
@@ -259,7 +259,7 @@ router.patch(
   examAttemptAnswersLimiter,
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       'Student',
