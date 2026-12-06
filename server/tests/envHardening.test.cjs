@@ -20,6 +20,7 @@ const prod = {
   NODE_ENV: 'production',
   JWT_ACCESS_SECRET: 'test-access-production-secret-distinct-123456',
   JWT_REFRESH_SECRET: 'test-refresh-production-secret-distinct-987654',
+  JWT_RESET_SECRET: 'test-reset-production-secret-distinct-246810',
   OTP_EMAIL_FROM: 'noreply@exam-platform.ir',
   ZARINPAL_SANDBOX: 'false',
   ZARINPAL_MERCHANT_ID: 'real-merchant',
@@ -95,7 +96,7 @@ test('configured email provider uses the explicit sender', () => {
 });
 
 test('production rejects example, repeated and shared JWT secrets', () => {
-  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'JWT_RESET_SECRET']) {
     for (const value of [
       'replace-with-your-own-secret-at-least-32-characters',
       'a'.repeat(40),
@@ -105,5 +106,11 @@ test('production rejects example, repeated and shared JWT secrets', () => {
   }
   assert.throws(() =>
     parse({ ...prod, JWT_REFRESH_SECRET: prod.JWT_ACCESS_SECRET }),
+  );
+  assert.throws(() =>
+    parse({ ...prod, JWT_RESET_SECRET: prod.JWT_ACCESS_SECRET }),
+  );
+  assert.throws(() =>
+    parse({ ...prod, JWT_RESET_SECRET: prod.JWT_REFRESH_SECRET }),
   );
 });
