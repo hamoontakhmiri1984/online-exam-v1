@@ -79,7 +79,9 @@ function question(examId, text) {
   };
 }
 
-test('question cache is shared per exam revision; a newer revision cannot reuse old content', async () => {
+test(
+  'question cache is shared per exam revision; a newer revision cannot reuse old content',
+  async () => {
   const redis = createRedis();
   let currentText = 'version zero';
   let databaseReads = 0;
@@ -105,7 +107,9 @@ test('question cache is shared per exam revision; a newer revision cannot reuse 
   assert.equal(databaseReads, 2);
 });
 
-test('concurrent cache misses in one API process share a single PostgreSQL read', async () => {
+test(
+  'concurrent cache misses in one API process share a single PostgreSQL read',
+  async () => {
   const redis = createRedis();
   let databaseReads = 0;
   const cache = loadSnapshotCache({
@@ -127,7 +131,9 @@ test('concurrent cache misses in one API process share a single PostgreSQL read'
   assert.ok(results.every((rows) => rows[0].textSnapshot === 'shared load'));
 });
 
-test('invalid cache data is discarded and refreshed from PostgreSQL', async () => {
+test(
+  'invalid cache data is discarded and refreshed from PostgreSQL',
+  async () => {
   const redis = createRedis();
   const key = 'exam:questions:v1:exam-3:2';
   redis.values.set(key, '{invalid json');
@@ -149,7 +155,9 @@ test('invalid cache data is discarded and refreshed from PostgreSQL', async () =
   );
 });
 
-test('Redis outage does not block authoritative PostgreSQL question reads', async () => {
+test(
+  'Redis outage does not block authoritative PostgreSQL question reads',
+  async () => {
   const redis = createRedis({ failGet: true, failSet: true });
   let databaseReads = 0;
   const cache = loadSnapshotCache({
@@ -165,7 +173,9 @@ test('Redis outage does not block authoritative PostgreSQL question reads', asyn
   assert.equal(databaseReads, 1);
 });
 
-test('post-commit invalidation deletes only the previous revision key', async () => {
+test(
+  'post-commit invalidation deletes only the previous revision key',
+  async () => {
   const redis = createRedis();
   const cache = loadSnapshotCache({
     redis,
