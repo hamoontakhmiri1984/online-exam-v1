@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
 import { prisma } from '../src/lib/prisma';
-import { createExamQuestion, updateExamQuestion, deleteExamQuestion } from '../src/routes/questions/examQuestions.service';
-import { createExamQuestionsBulk } from '../src/routes/questions/examQuestions.service';
+import { redis } from '../src/lib/redis';
+import {
+  createExamQuestion,
+  createExamQuestionsBulk,
+  deleteExamQuestion,
+  updateExamQuestion,
+} from '../src/routes/questions/examQuestions.service';
 import { unavailable } from './helpers/serviceGuard';
 
 let dbAvailable = false;
@@ -35,6 +40,7 @@ after(async () => {
     });
   }
   await prisma.$disconnect().catch(() => undefined);
+  if (redis.isOpen) redis.destroy();
 });
 
 async function fixture() {
