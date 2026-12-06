@@ -55,8 +55,7 @@ export function serializeDashboardSummary(
     0,
   );
   const weightedScore = monthlyRows.reduce(
-    (total, row) =>
-      total + Number(row.averageScore ?? 0) * row.attemptCount,
+    (total, row) => total + Number(row.averageScore ?? 0) * row.attemptCount,
     0,
   );
 
