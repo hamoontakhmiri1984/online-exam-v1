@@ -214,8 +214,8 @@ function Sidebar({
             ].join(' ')}>
               <button
                 onClick={handleLogoClick}
-                aria-label={isCollapsed ? 'باز کردن منو' : 'رفتن به میز کار'}
-                title={isCollapsed ? 'باز کردن منو' : 'رفتن به میز کار'}
+                aria-label={isCollapsed ? 'نمایش متن و گسترش منو' : 'رفتن به میز کار'}
+                title={isCollapsed ? 'نمایش متن و گسترش منو' : 'رفتن به میز کار'}
                 className={[
                   'flex cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500',
                   isCollapsed ? 'md:h-8 md:w-8' : '',
