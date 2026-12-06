@@ -39,7 +39,7 @@ jobs:
       NODE_ENV: test
       # نبودِ Postgres/Redis تو CI باید تست رو fail کنه، نه skip (server/tests/helpers/serviceGuard.ts)
       REQUIRE_SERVICES: '1'
-      DATABASE_URL: postgresql://examuser:exampass@localhost:5432/examdb?connection_limit=5&pool_timeout=10
+      DATABASE_URL: 'postgresql://examuser:exampass@localhost:5432/examdb?connection_limit=5&pool_timeout=10'
       REDIS_URL: redis://localhost:6379
       # این‌ها فقط برای CI هستن (نه secret واقعی) - چون envSchema حداقل طول
       # ۳۲ کاراکتر برای این دو تا می‌خواد، و بدون مقدار سرور اصلاً بالا نمیاد
