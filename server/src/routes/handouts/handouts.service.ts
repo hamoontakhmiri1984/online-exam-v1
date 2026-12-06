@@ -5,6 +5,7 @@ import {
 } from './handouts.access';
 import { notifyUser } from '../../lib/notifications';
 import type { Role } from '../../lib/jwt';
+import { collectApprovedHandoutRecipients } from './handouts.notifications';
 
 export {
   filterApprovedStudentGroups,
@@ -72,32 +73,41 @@ export async function loadOwnedHandout(id: string, userId: string, role: Role) {
   return { handout, allowed: handout.instructorId === userId };
 }
 
-// Notification delivery must not fail a successful handout creation.
+// Notify only students who can actually access the newly created handout.
 export async function notifyAudienceAboutHandout(handout: DbHandout) {
   if (handout.groupId) {
     const group = await prisma.group.findUnique({
       where: { id: handout.groupId },
-      include: { students: { select: { id: true } } },
+      select: {
+        approvalStatus: true,
+        students: { select: { id: true } },
+      },
     });
-    if (!group) return;
+    if (!group || group.approvalStatus !== 'Approved') return;
+
+    const studentIds = collectApprovedHandoutRecipients([group]);
     await Promise.all(
-      group.students.map((s) =>
-        notifyUser(s.id, `جزوه‌ی جدید «${handout.title}» اضافه شد`, 'info'),
+      studentIds.map((id) =>
+        notifyUser(id, `جزوه‌ی جدید «${handout.title}» اضافه شد`, 'info'),
       ),
     );
     return;
   }
 
   const groups = await prisma.group.findMany({
-    where: { instructorId: handout.instructorId, category: handout.category },
-    include: { students: { select: { id: true } } },
+    where: {
+      instructorId: handout.instructorId,
+      category: handout.category,
+      approvalStatus: 'Approved',
+    },
+    select: {
+      approvalStatus: true,
+      students: { select: { id: true } },
+    },
   });
-  const studentIds = new Set<string>();
-  for (const g of groups) {
-    for (const s of g.students) studentIds.add(s.id);
-  }
+  const studentIds = collectApprovedHandoutRecipients(groups);
   await Promise.all(
-    [...studentIds].map((id) =>
+    studentIds.map((id) =>
       notifyUser(id, `جزوه‌ی جدید «${handout.title}» اضافه شد`, 'info'),
     ),
   );
