@@ -366,7 +366,6 @@ model ExamAttempt {
   events  ExamAttemptEvent[]
 
   @@unique([examId, studentId])
-  @@index([examId])
   @@index([studentId])
   @@map("exam_attempts")
 }
@@ -431,7 +430,7 @@ model Notification {
   user  User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   reads NotificationRead[]
 
-  @@index([userId])
+  @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")
 }
 
