@@ -80,14 +80,3 @@ test('empty scope returns empty summary without leaking per-attempt data', () =>
     monthlyProgress: [],
   });
 });
-##[group]Run npm run lint -w server && npm run format:check -w server
-[36;1mnpm run lint -w server && npm run format:check -w server[0m
-shell: /usr/bin/bash -e {0}
-env:
-  NODE_ENV: test
-  REQUIRE_SERVICES: 1
-  DATABASE_URL: ***localhost:5432/examdb
-  REDIS_URL: redis://localhost:6379
-  JWT_ACCESS_SECRET: ci-only-dummy-access-secret-not-real-1234567890
-  JWT_REFRESH_SECRET: ci-only-dummy-refresh-secret-not-real-1234567890
-  GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
