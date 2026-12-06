@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   ApiError,
   apiMultipartRequest,
+  apiBlobRequest,
   buildApiUrl,
   apiRequest,
   refreshSession,
@@ -289,6 +290,62 @@ test('uploadLessonVideo / uploadLessonAttachment: مسیر و نام فیلد د
   const attachmentCall = uploads.find((c) => c.url.endsWith('/uploads/attachment'))!;
   assert.ok((videoCall.init.body as FormData).has('video'));
   assert.ok((attachmentCall.init.body as FormData).has('attachment'));
+});
+
+// ---------------------------------------------------------------------------
+// Authenticated binary download
+// ---------------------------------------------------------------------------
+test('apiBlobRequest: 401 then refresh retries once with the new token and preserves the blob', async () => {
+  const fileBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+  install((call) => {
+    if (isRefresh(call)) return json(200, { accessToken: 'fresh-blob-token' });
+    return authOf(call) === 'Bearer fresh-blob-token'
+      ? new Response(fileBytes, {
+          status: 200,
+          headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+        })
+      : json(401, { error: 'expired' });
+  });
+
+  const blob = await apiBlobRequest('/banks/import-template');
+  assert.equal(blob.size, fileBytes.length);
+  assert.equal(refreshCalls(), 1);
+  assert.equal(nonRefreshCalls().length, 2);
+  assert.equal(authOf(nonRefreshCalls()[0]), 'Bearer old-token');
+  assert.equal(authOf(nonRefreshCalls()[1]), 'Bearer fresh-blob-token');
+  assert.equal(nonRefreshCalls()[1].init.credentials, 'include');
+});
+
+test('apiBlobRequest: non-success responses preserve API error and fallback message', async () => {
+  install(() => json(403, { error: 'دسترسی ندارید' }));
+  await assert.rejects(
+    apiBlobRequest('/banks/import-template'),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.status === 403 &&
+      error.message === 'دسترسی ندارید',
+  );
+  assert.equal(refreshCalls(), 0);
+
+  calls = [];
+  install(() => json(503, {}));
+  await assert.rejects(
+    apiBlobRequest('/banks/import-template', { fallbackMessage: 'دانلود موقتاً در دسترس نیست' }),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.status === 503 &&
+      error.message === 'دانلود موقتاً در دسترس نیست',
+  );
+});
+
+test('apiBlobRequest: network errors are transport errors and do not trigger refresh', async () => {
+  install(() => new TypeError('network down'));
+  await assert.rejects(
+    apiBlobRequest('/banks/import-template'),
+    (error: unknown) => error instanceof ApiError && error.status === 0,
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(refreshCalls(), 0);
 });
 
 // ---------------------------------------------------------------------------
