@@ -137,8 +137,9 @@ export async function finalizeExpiredAttempts(
 
   // Fetch one revision per affected exam; all attempts for an exam share its
   // immutable question snapshot after the first attempt begins.
+  const examIds = [...new Set(stale.map((attempt) => attempt.examId))];
   const revisions = await prisma.exam.findMany({
-    where: { id: { in: [...new Set(stale.map((attempt) => attempt.examId))] } },
+    where: { id: { in: examIds } },
     select: { id: true, questionsRevision: true },
   });
   const revisionByExamId = new Map(
