@@ -4,12 +4,12 @@ x-logging: &logging
   options: {max-size: "10m", max-file: "3"}
 x-app: &app
   image: ${API_IMAGE:?Set an immutable backend image tag}
+  # UV_THREADPOOL_SIZE passes through from SERVER_ENV_FILE; the image defaults it to 8.
   env_file: ${SERVER_ENV_FILE:?Set absolute path to production server.env}
   environment:
     NODE_ENV: production
     PORT: "4000"
     TRUST_PROXY: "1"
-    UV_THREADPOOL_SIZE: "8"
   read_only: true
   tmpfs: ["/tmp:uid=1000,gid=1000,mode=1770,size=1g"]
   cap_drop: [ALL]
