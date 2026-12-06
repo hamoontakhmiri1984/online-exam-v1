@@ -20,7 +20,7 @@
 
    در صورت فعال‌سازی Google، هنگام ساخت وب `--build-arg VITE_GOOGLE_CLIENT_ID=...` بدهید؛ این شناسه عمومی است. هیچ secret دیگری وارد build args نشود. API وب روی `/api` و Socket.IO روی همان origin است.
 
-2. از `deploy/production.env.example` و `deploy/server.production.env.example` به‌ترتیب `/etc/online-exam/compose.env` و `server.env` بسازید. برای هر رمز مستقل `openssl rand -hex 32` اجرا کنید. رمز PostgreSQL/Redis در دو فایل باید یکی باشد. این کار رمز volumeهای موجود را عوض نمی‌کند؛ برای مهاجرت دیتابیس موجود، rotation و انتقال داده جداگانه لازم است. `CLIENT_URL` فقط origin و `SERVER_URL` همان origin به‌همراه `/api` است. Nginx مسیر کوکی `/auth` را به `/api/auth` بازنویسی می‌کند.
+2. از `deploy/production.env.example` و `deploy/server.production.env.example` به‌ترتیب `/etc/online-exam/compose.env` و `server.env` بسازید. برای هر رمز و کلید امضای JWT مستقل `openssl rand -hex 32` اجرا کنید؛ کلیدهای `JWT_ACCESS_SECRET`، `JWT_REFRESH_SECRET` و `JWT_RESET_SECRET` باید سه مقدار جدا باشند. رمز PostgreSQL/Redis در دو فایل باید یکی باشد. این کار رمز volumeهای موجود را عوض نمی‌کند؛ برای مهاجرت دیتابیس موجود، rotation و انتقال داده جداگانه لازم است. `CLIENT_URL` فقط origin و `SERVER_URL` همان origin به‌همراه `/api` است. Nginx مسیر کوکی `/auth` را به `/api/auth` بازنویسی می‌کند.
 
 3. `fullchain.pem` و `privkey.pem` در `TLS_DIR` قرار بگیرند. مسیر bind mount باید پوشه باشد تا تعویض فایل گواهی دیده شود؛ پس از هر تمدید `docker compose ... exec web nginx -s reload` اجرا و HTTPS کنترل شود. تمدید گواهی در این مخزن فعال نشده است. با افزودن CDN/پروکسی دیگر، trust و IP واقعی باید دوباره بررسی شود؛ تنظیم پیش‌فرض برای یک Nginx مستقیم است.
 

@@ -45,6 +45,7 @@ jobs:
       # ۳۲ کاراکتر برای این دو تا می‌خواد، و بدون مقدار سرور اصلاً بالا نمیاد
       JWT_ACCESS_SECRET: ci-only-dummy-access-secret-not-real-1234567890
       JWT_REFRESH_SECRET: ci-only-dummy-refresh-secret-not-real-1234567890
+      JWT_RESET_SECRET: ci-only-dummy-reset-secret-not-real-1234567890
       GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
 
     steps:

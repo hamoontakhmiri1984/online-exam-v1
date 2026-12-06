@@ -33,7 +33,7 @@ export function signRefreshToken(payload: RefreshTokenPayload): string {
 
 const ROLES: Role[] = ['SuperAdmin', 'Instructor', 'Student'];
 
-// Reject reset-ticket payloads even though they share the access-token signing secret.
+// Reject reset-ticket payloads even if signing keys are accidentally misconfigured.
 export function verifyAccessToken(token: string): AccessTokenPayload {
   const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
     algorithms: ['HS256'],
@@ -51,7 +51,20 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 }
 
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
-  return jwt.verify(token, env.JWT_REFRESH_SECRET, {
+  const payload = jwt.verify(token, env.JWT_REFRESH_SECRET, {
     algorithms: ['HS256'],
-  }) as RefreshTokenPayload;
+  }) as Partial<RefreshTokenPayload> & { purpose?: unknown };
+
+  if (
+    typeof payload.sub !== 'string' ||
+    payload.sub.length === 0 ||
+    typeof payload.sid !== 'string' ||
+    payload.sid.length === 0 ||
+    typeof payload.rememberMe !== 'boolean' ||
+    payload.purpose !== undefined
+  ) {
+    throw new Error('invalid refresh token');
+  }
+
+  return payload as RefreshTokenPayload;
 }
