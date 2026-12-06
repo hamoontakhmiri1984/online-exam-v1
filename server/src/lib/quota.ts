@@ -18,46 +18,35 @@ export async function getInstructorUsage(
   instructorId: string,
   db: QuotaDb = prisma,
 ): Promise<UsageSummary> {
-  const groups = await db.group.findMany({
-    where: { instructorId },
-    select: { id: true },
-  });
-  const groupIds = groups.map((g) => g.id);
-
-  const questionsPromise = (async () => {
-    const [bankCount, localExamQuestionCount] = await Promise.all([
-      db.question.count({ where: { bank: { instructorId } } }),
-      db.examQuestion.count({
-        where: {
-          questionId: null,
-          exam: { instructorId },
-        },
-      }),
-    ]);
-    return bankCount + localExamQuestionCount;
-  })();
-
-  const handoutsPromise = db.handout.count({ where: { instructorId } });
-
-  const examsPromise = db.exam.findMany({
-    where: { instructorId },
-    select: { scheduledAt: true, durationMinutes: true },
-  });
-
-  const [exams, questions, handouts] = await Promise.all([
-    examsPromise,
-    questionsPromise,
-    handoutsPromise,
+  const now = new Date();
+  const [groups, activeExamRows, questions, handouts] = await Promise.all([
+    db.group.count({ where: { instructorId } }),
+    db.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*) AS count
+      FROM "exams"
+      WHERE "instructorId" = ${instructorId}
+        AND (
+          "scheduledAt" + ("durationMinutes" * INTERVAL '1 minute')
+        ) > ${now}
+    `,
+    (async () => {
+      const [bankCount, localExamQuestionCount] = await Promise.all([
+        db.question.count({ where: { bank: { instructorId } } }),
+        db.examQuestion.count({
+          where: {
+            questionId: null,
+            exam: { instructorId },
+          },
+        }),
+      ]);
+      return bankCount + localExamQuestionCount;
+    })(),
+    db.handout.count({ where: { instructorId } }),
   ]);
 
-  const now = Date.now();
-  const activeExams = exams.filter(
-    (e) => e.scheduledAt.getTime() + e.durationMinutes * 60_000 > now,
-  ).length;
-
   return {
-    groups: groupIds.length,
-    activeExams,
+    groups,
+    activeExams: Number(activeExamRows[0]?.count ?? 0),
     questions,
     handouts,
   };
@@ -144,19 +133,6 @@ const QUOTA_USED: Record<QuotaKind, (usage: UsageSummary) => number> = {
   handouts: (u) => u.handouts,
 };
 
-export type QuotaPlan = { limit: number | null; expired: boolean };
-
-async function resolveQuotaPlan(
-  instructorId: string,
-  kind: QuotaKind,
-): Promise<QuotaPlan> {
-  const sub = await getCurrentSubscription(instructorId);
-  return {
-    limit: QUOTA_LIMIT[kind](sub.planId),
-    expired: isSubscriptionExpired(sub),
-  };
-}
-
 function planLimitError(reason: 'plan_expired' | 'limit_reached') {
   return new AppError(403, 'محدودیت پلن', { reason });
 }
@@ -166,14 +142,36 @@ async function enforceQuotaInTx(
   instructorId: string,
   kind: QuotaKind,
   count: number,
-  plan: QuotaPlan,
 ): Promise<void> {
-  if (plan.expired) throw planLimitError('plan_expired');
-  if (plan.limit === null) return;
-
+  // Lock first, then read the subscription in this same transaction. Reading
+  // the plan before the lock can authorize a write using a stale tier when a
+  // payment callback or admin change commits between the read and the write.
   await lockInstructorForUpdate(tx, instructorId);
+
+  let subscription = await tx.subscription.findFirst({
+    where: { instructorId },
+    orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+  });
+  if (!subscription) {
+    subscription = await tx.subscription.create({
+      data: {
+        instructorId,
+        planId: 'free',
+        startDate: new Date(),
+        endDate: null,
+      },
+    });
+  }
+
+  if (isSubscriptionExpired(subscription)) {
+    throw planLimitError('plan_expired');
+  }
+
+  const limit = QUOTA_LIMIT[kind](subscription.planId);
+  if (limit === null) return;
+
   const used = QUOTA_USED[kind](await getInstructorUsage(instructorId, tx));
-  if (plan.limit - used < count) throw planLimitError('limit_reached');
+  if (limit - used < count) throw planLimitError('limit_reached');
 }
 
 export async function prepareQuotaGuard(
@@ -181,8 +179,7 @@ export async function prepareQuotaGuard(
   kind: QuotaKind,
   count = 1,
 ): Promise<(tx: QuotaDb) => Promise<void>> {
-  const plan = await resolveQuotaPlan(instructorId, kind);
-  return (tx) => enforceQuotaInTx(tx, instructorId, kind, count, plan);
+  return (tx) => enforceQuotaInTx(tx, instructorId, kind, count);
 }
 
 const QUOTA_TX_TIMEOUT_MS = 15_000;
@@ -194,13 +191,11 @@ export async function withQuotaLock<T>(
   run: (db: QuotaDb) => Promise<T>,
   opts: { timeoutMs?: number; requireTransaction?: boolean } = {},
 ): Promise<T> {
-  const plan = await resolveQuotaPlan(instructorId, kind);
-  if (plan.expired) throw planLimitError('plan_expired');
-  if (plan.limit === null && !opts.requireTransaction) return run(prisma);
-
+  // Instructor writes always run under the instructor row lock, including
+  // unlimited plans, so concurrent downgrades cannot race unguarded writes.
   return prisma.$transaction(
     async (tx) => {
-      await enforceQuotaInTx(tx, instructorId, kind, count, plan);
+      await enforceQuotaInTx(tx, instructorId, kind, count);
       return run(tx);
     },
     { timeout: opts.timeoutMs ?? QUOTA_TX_TIMEOUT_MS },
