@@ -88,7 +88,7 @@ if (parsedEnv.NODE_ENV === 'production') {
   if (
     resetSecret.length < 32 ||
     /^(replace[-_ ]with|change[-_ ]?me|placeholder)/i.test(resetSecret) ||
-    /^(.)\\1+$/.test(resetSecret)
+    /^(.)\1+$/.test(resetSecret)
   ) {
     throw new Error('JWT_RESET_SECRET must be a random production secret of at least 32 characters');
   }
