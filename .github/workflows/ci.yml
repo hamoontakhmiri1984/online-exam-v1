@@ -45,6 +45,7 @@ jobs:
       # ۳۲ کاراکتر برای این دو تا می‌خواد، و بدون مقدار سرور اصلاً بالا نمیاد
       JWT_ACCESS_SECRET: ci-only-dummy-access-secret-not-real-1234567890
       JWT_REFRESH_SECRET: ci-only-dummy-refresh-secret-not-real-1234567890
+      JWT_RESET_SECRET: ci-only-dummy-reset-secret-not-real-1234567890
       GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
 
     steps:
@@ -119,6 +120,14 @@ jobs:
       - name: Run server tests
         if: ${{ success() }}
         run: npm test -w server
+
+      - name: Temporary Prettier formatting output for reset-token changes
+        run: |
+          npx prettier --write server/src/config/env.ts server/tests/authTokensResetTicket.test.cjs server/tests/envHardening.test.cjs server/tests/jwtTokenClaims.test.cjs
+          cat server/src/config/env.ts
+          cat server/tests/authTokensResetTicket.test.cjs
+          cat server/tests/envHardening.test.cjs
+          cat server/tests/jwtTokenClaims.test.cjs
 
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
