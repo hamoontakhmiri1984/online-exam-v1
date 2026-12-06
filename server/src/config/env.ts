@@ -90,10 +90,20 @@ if (parsedEnv.NODE_ENV === 'production') {
     /^(replace[-_ ]with|change[-_ ]?me|placeholder)/i.test(resetSecret) ||
     /^(.)\1+$/.test(resetSecret)
   ) {
-    throw new Error('JWT_RESET_SECRET must be a random production secret of at least 32 characters');
+    throw new Error(
+      'JWT_RESET_SECRET must be a random production secret of at least 32 characters',
+    );
   }
-  if (new Set([parsedEnv.JWT_ACCESS_SECRET, parsedEnv.JWT_REFRESH_SECRET, resetSecret]).size !== 3) {
-    throw new Error('Access, refresh, and reset signing secrets must be different');
+  if (
+    new Set([
+      parsedEnv.JWT_ACCESS_SECRET,
+      parsedEnv.JWT_REFRESH_SECRET,
+      resetSecret,
+    ]).size !== 3
+  ) {
+    throw new Error(
+      'Access, refresh, and reset signing secrets must be different',
+    );
   }
   for (const key of ['S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
     if (
