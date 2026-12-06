@@ -99,7 +99,7 @@ async function cleanup(ctx: Awaited<ReturnType<typeof setup>>) {
   });
 }
 
-test('loadAccessibleExamForAttempt: uses narrow fields and preserves access rules', async (t) => {
+test('attempt access loader: narrow fields and original access rules', async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
   const ctx = await setup();
   try {
@@ -132,7 +132,7 @@ test('loadAccessibleExamForAttempt: uses narrow fields and preserves access rule
       (
         await loadAccessibleExamForAttempt(
           ctx.exam.id,
-          ctx.groupB.id,
+          ctx.student.id,
           'Instructor',
         )
       ).allowed,
