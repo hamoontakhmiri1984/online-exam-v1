@@ -9,6 +9,7 @@ x-app: &app
     NODE_ENV: production
     PORT: "4000"
     TRUST_PROXY: "1"
+    UV_THREADPOOL_SIZE: "8"
   read_only: true
   tmpfs: ["/tmp:uid=1000,gid=1000,mode=1770,size=1g"]
   cap_drop: [ALL]
@@ -87,13 +88,13 @@ services:
       redis: {condition: service_healthy}
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set production Redis password}
-    command: ["sh", "-ec", 'exec redis-server --appendonly yes --replicaof redis 6379 --masterauth "$REDIS_PASSWORD" --requirepass "$REDIS_PASSWORD"']
+    command: ["sh", "-ec", 'exec redis-server --appendonly yes --replicaof redis 6379 --masterauth "$$REDIS_PASSWORD" --requirepass "$$REDIS_PASSWORD"']
     volumes: ["redis-replica-data:/data"]
     networks: [backend]
     logging: *logging
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"']
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"']
       interval: 5s
       timeout: 3s
       retries: 20
