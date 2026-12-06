@@ -48,7 +48,7 @@ router.get(
         attempt.finishedAt !== null && isAnswerKeyReleased(exam);
     }
 
-    const questions = await getExamQuestions(exam.id);
+    const questions = await getExamQuestions(exam.id, exam.questionsRevision);
 
     if (role === 'Student') {
       const orderedQuestions = shuffleExamQuestions(questions, shuffleSeed);
