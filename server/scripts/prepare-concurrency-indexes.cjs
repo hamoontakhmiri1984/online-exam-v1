@@ -78,7 +78,7 @@ async function main() {
       WHERE "finishedAt" IS NULL`,
     isCorrect: (index) =>
       index.definition.includes('("expiresAt")') &&
-      /"finishedAt"\\s+IS NULL/i.test(index.predicate ?? ''),
+      /"finishedAt"\s+IS NULL/i.test(index.predicate ?? ''),
   });
 
   // Remove indexes superseded by the new composite and unique indexes only
