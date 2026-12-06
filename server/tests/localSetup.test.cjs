@@ -50,12 +50,9 @@ function runSetup(root) {
   );
 }
 
-test(
-  'fresh local setup generates unique private credentials and bounded runtime defaults',
-  (t) => {
-    const root = createProject();
-    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-
+test('local setup uses bounded pool defaults', () => {
+  const root = createProject();
+  try {
     const first = runSetup(root);
     assert.equal(first.status, 0, first.stderr);
     const env = fs.readFileSync(path.join(root, '.env'), 'utf8');
@@ -108,26 +105,25 @@ test(
     );
     assert.notEqual(runSetup(root).status, 0);
     assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
-  },
-);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
-test(
-  'local setup preserves explicit pool and worker values and fills missing pool options',
-  (t) => {
-    const existingServerEnv = [
-      'NODE_ENV=development',
-      'DATABASE_URL=postgresql://examuser:exam-pass@127.0.0.1:5432/examdb?schema=public&connection_limit=6',
-      'REDIS_URL=redis://:redis-pass@127.0.0.1:6379/0',
-      'UV_THREADPOOL_SIZE=12',
-      'S3_ACCESS_KEY_ID=examstorage',
-      'S3_SECRET_ACCESS_KEY=storage-pass',
-      'S3_BUCKET=exam-platform-uploads',
-      `JWT_ACCESS_SECRET=${'a'.repeat(40)}`,
-      `JWT_REFRESH_SECRET=${'b'.repeat(40)}`,
-    ].join('\n') + '\n';
-    const root = createProject(existingServerEnv);
-    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-
+test('local setup preserves explicit pool and worker values', () => {
+  const existingServerEnv = [
+    'NODE_ENV=development',
+    'DATABASE_URL=postgresql://examuser:exam-pass@127.0.0.1:5432/examdb?schema=public&connection_limit=6',
+    'REDIS_URL=redis://:redis-pass@127.0.0.1:6379/0',
+    'UV_THREADPOOL_SIZE=12',
+    'S3_ACCESS_KEY_ID=examstorage',
+    'S3_SECRET_ACCESS_KEY=storage-pass',
+    'S3_BUCKET=exam-platform-uploads',
+    `JWT_ACCESS_SECRET=${'a'.repeat(40)}`,
+    `JWT_REFRESH_SECRET=${'b'.repeat(40)}`,
+  ].join('\n') + '\n';
+  const root = createProject(existingServerEnv);
+  try {
     const result = runSetup(root);
     assert.equal(result.status, 0, result.stderr);
     const serverValues = readServerEnv(root);
@@ -136,5 +132,7 @@ test(
     assert.equal(databaseUrl.searchParams.get('connection_limit'), '6');
     assert.equal(databaseUrl.searchParams.get('pool_timeout'), '10');
     assert.equal(serverValues.UV_THREADPOOL_SIZE, '12');
-  },
-);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
