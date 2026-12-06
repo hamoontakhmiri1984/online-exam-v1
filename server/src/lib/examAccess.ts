@@ -16,6 +16,7 @@ export type AccessibleExam = {
   allowReview: boolean;
   status: 'Draft' | 'Published';
   instructorId: string;
+  questionsRevision: number;
   groups: { id: string }[];
   _count: { attempts: number };
 };
