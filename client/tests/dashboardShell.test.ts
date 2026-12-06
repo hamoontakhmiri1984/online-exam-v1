@@ -7,6 +7,7 @@ const sidebar = readFileSync('src/components/AppLayout/SideBar.tsx', 'utf8');
 const admin = readFileSync('src/pages/DashboardPage/admin/AdminDashboard.tsx', 'utf8');
 const dashboard = readFileSync('src/pages/DashboardPage/DashboardPage.tsx', 'utf8');
 const statsCards = readFileSync('src/pages/DashboardPage/components/StatsCards.tsx', 'utf8');
+const timePickerStyles = readFileSync('src/components/TimePicker/TimePicker.css', 'utf8');
 
 test('dashboard shell is viewport-bound and cannot scroll as a whole', () => {
   assert.match(layout, /glass-app-shell[^\x60]*h-dvh overflow-hidden/);
@@ -90,4 +91,9 @@ test('time picker keeps hover feedback on one outer frame only', () => {
   assert.doesNotMatch(timePicker, /focus-within:ring-2/);
   assert.match(timePicker, /has-\[input:focus-visible\]:ring-2/);
   assert.match(timePicker, /border-0 bg-transparent[^"]*ring-0 focus:border-0/);
+  assert.match(timePicker, /time-picker-control/);
+  assert.ok(timePickerStyles.includes('.glass-app-shell .time-picker-control input[type="text"]:not([disabled]):not([readonly]):focus-visible'));
+  assert.match(timePickerStyles, /min-height: 0 !important/);
+  assert.match(timePickerStyles, /border-radius: 0 !important/);
+  assert.match(timePickerStyles, /box-shadow: none !important/);
 });
