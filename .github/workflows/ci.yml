@@ -97,7 +97,9 @@ jobs:
                  SELECT 1
                    FROM pg_index i
                    JOIN pg_class c ON c.oid = i.indexrelid
-                  WHERE c.relname = 'exam_attempts_expiration_active_idx'
+                   JOIN pg_namespace n ON n.oid = c.relnamespace
+                  WHERE n.nspname = current_schema()
+                    AND c.relname = 'exam_attempts_expiration_active_idx'
                     AND i.indisvalid
                     AND i.indisready
                ) THEN
@@ -116,7 +118,9 @@ jobs:
                  SELECT 1
                    FROM pg_index i
                    JOIN pg_class c ON c.oid = i.indexrelid
-                  WHERE c.relname = 'notifications_userId_createdAt_idx'
+                   JOIN pg_namespace n ON n.oid = c.relnamespace
+                  WHERE n.nspname = current_schema()
+                    AND c.relname = 'notifications_userId_createdAt_idx'
                     AND i.indisvalid
                     AND i.indisready
                ) THEN
