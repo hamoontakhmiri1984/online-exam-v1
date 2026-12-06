@@ -2,7 +2,10 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
-import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
+import {
+  loadAccessibleExam,
+  type AccessibleExam,
+} from '../../lib/examAccess';
 import {
   getExamQuestionSnapshot,
   invalidateExamQuestionSnapshot,
