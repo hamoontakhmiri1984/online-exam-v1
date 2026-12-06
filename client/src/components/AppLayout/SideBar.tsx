@@ -203,6 +203,7 @@ function Sidebar({
           isCollapsed ? 'md:visible md:w-[4.5rem] md:min-w-[4.5rem] md:shrink-0 md:shadow-none' : 'md:visible md:w-64 md:min-w-64 md:shrink-0',
           isOpen ? 'translate-x-0' : 'translate-x-full',
           isAdmin ? 'admin-sidebar--executive' : 'role-sidebar--executive',
+          isCollapsed ? 'admin-sidebar--collapsed' : '',
         ].filter(Boolean).join(' ')}
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden">
