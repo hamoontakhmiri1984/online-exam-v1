@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import type { Role } from '../src/api/authApi';
 import {
+  compactNavigationItems,
   groupNavigationItems,
   navigationGroupLabel,
   navigationItems,
@@ -41,6 +42,19 @@ test('SuperAdmin menu is split into ordered groups under small headings', () => 
     finance: 'امور مالی',
     system: 'مدیریت سامانه',
   });
+});
+
+test('collapsed navigation keeps every destination and its icon for all roles', () => {
+  for (const role of ['SuperAdmin', 'Instructor', 'Student'] as const) {
+    const visible = forRole(role);
+    const compact = compactNavigationItems(groupNavigationItems(visible));
+
+    assert.deepEqual(
+      compact.map((item) => ({ to: item.to, icon: item.icon })),
+      visible.map((item) => ({ to: item.to, icon: item.icon }))
+    );
+    assert.ok(compact.every((item) => Boolean(item.icon)));
+  }
 });
 
 test('Instructor and Student menus stay one flat section without headings', () => {

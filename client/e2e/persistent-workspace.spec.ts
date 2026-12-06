@@ -96,6 +96,12 @@ for (const scenario of scenarios) {
     }).toBe(true);
 
     await collapseToggle.click();
+    const compactNavigation = sidebarFrame.getByRole('navigation', { name: 'منوی اصلی' });
+    await expect(compactNavigation).toBeVisible();
+    await expect(
+      compactNavigation.getByRole('link', { name: scenario.destinationLabel, exact: true })
+    ).toBeVisible();
+
     const reopenToggle = sidebarFrame.getByRole('button', { name: 'باز کردن منو' });
     await expect(reopenToggle).toBeVisible();
     await expect.poll(() => sidebarFrame.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(64);
