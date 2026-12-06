@@ -1,0 +1,2 @@
+ALTER TABLE "exams"
+ADD COLUMN "questionsRevision" INTEGER NOT NULL DEFAULT 0;
