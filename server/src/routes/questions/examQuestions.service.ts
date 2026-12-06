@@ -42,7 +42,8 @@ export function serializeExamQuestion(question: ExamQuestionRecord) {
   };
 }
 
-// Questions become immutable once an attempt starts because grading uses these records.
+// Questions become immutable once an attempt starts because grading uses these
+// records.
 export function assertExamQuestionsEditable(exam: {
   _count: { attempts: number };
 }): void {
