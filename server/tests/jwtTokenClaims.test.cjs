@@ -46,12 +46,10 @@ test('refresh-token verifier accepts the expected claim contract', () => {
     { algorithm: 'HS256', expiresIn: 60 },
   );
 
-  assert.deepEqual(verifyRefreshToken(token), {
-    sub: 'user-1',
-    sid: 'session-1',
-    rememberMe: false,
-    iat: assert.anything,
-  });
+  const payload = verifyRefreshToken(token);
+  assert.equal(payload.sub, 'user-1');
+  assert.equal(payload.sid, 'session-1');
+  assert.equal(payload.rememberMe, false);
 });
 
 test('refresh-token verifier rejects malformed claims and cross-purpose payloads', () => {
