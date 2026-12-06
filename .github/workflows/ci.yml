@@ -77,6 +77,66 @@ jobs:
         run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
         working-directory: server
 
+      - name: Verify high-concurrency database indexes
+        run: |
+          psql "postgresql://examuser:exampass@localhost:5432/examdb" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            expiration_index_def text;
+            notification_index_def text;
+          BEGIN
+            SELECT indexdef
+              INTO expiration_index_def
+              FROM pg_indexes
+             WHERE schemaname = current_schema()
+               AND indexname = 'exam_attempts_expiration_active_idx';
+
+            IF expiration_index_def IS NULL
+               OR expiration_index_def NOT ILIKE '%finishedAt%IS NULL%'
+               OR NOT EXISTS (
+                 SELECT 1
+                   FROM pg_index i
+                   JOIN pg_class c ON c.oid = i.indexrelid
+                  WHERE c.relname = 'exam_attempts_expiration_active_idx'
+                    AND i.indisvalid
+                    AND i.indisready
+               ) THEN
+              RAISE EXCEPTION 'Missing or invalid active-attempt expiration partial index';
+            END IF;
+
+            SELECT indexdef
+              INTO notification_index_def
+              FROM pg_indexes
+             WHERE schemaname = current_schema()
+               AND indexname = 'notifications_userId_createdAt_idx';
+
+            IF notification_index_def IS NULL
+               OR notification_index_def NOT ILIKE '%userId%createdAt%DESC%'
+               OR NOT EXISTS (
+                 SELECT 1
+                   FROM pg_index i
+                   JOIN pg_class c ON c.oid = i.indexrelid
+                  WHERE c.relname = 'notifications_userId_createdAt_idx'
+                    AND i.indisvalid
+                    AND i.indisready
+               ) THEN
+              RAISE EXCEPTION 'Missing or invalid notifications user/date index';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1
+                FROM pg_indexes
+               WHERE schemaname = current_schema()
+                 AND indexname IN (
+                   'exam_attempts_examId_idx',
+                   'notifications_userId_idx'
+                 )
+            ) THEN
+              RAISE EXCEPTION 'Redundant legacy index still exists';
+            END IF;
+          END $;
+          SQL
+
       # Build the client before unrelated server formatting checks, so UI regressions are visible.
       - name: Build client
         run: npm run build -w client
