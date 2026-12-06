@@ -54,6 +54,20 @@ export function assertExamQuestionsEditable(exam: {
   }
 }
 
+async function incrementQuestionRevision(
+  tx: Prisma.TransactionClient,
+  examId: string,
+): Promise<number> {
+  const rows = await tx.$queryRaw<{ questionsRevision: number }[]> `
+    UPDATE "exams"
+    SET "questionsRevision" = "questionsRevision" + 1
+    WHERE "id" = ${examId}
+    RETURNING "questionsRevision"
+  `;
+  if (rows.length === 0) throw notFound('آزمون یافت نشد');
+  return rows[0].questionsRevision - 1;
+}
+
 const MAX_ORDER_ATTEMPTS = 3;
 
 // Use max(order) + 1; count would collide after deleting a middle question.
@@ -76,16 +90,12 @@ export async function withNextOrder<T>(
             _max: { order: true },
           });
           const value = await run(tx, (_max.order ?? -1) + 1);
-          const updatedExam = await tx.exam.update({
-            where: { id: examId },
-            data: { questionsRevision: { increment: 1 } },
-            select: { questionsRevision: true },
-          });
+          const previousRevision = await incrementQuestionRevision(
+            tx,
+            examId,
+          );
 
-          return {
-            value,
-            previousRevision: updatedExam.questionsRevision - 1,
-          };
+          return { value, previousRevision };
         },
         { beforeExamLock },
       );
@@ -196,16 +206,9 @@ export async function updateExamQuestion(
           correctIndexSnapshot: input.correctOptionIndex,
         },
       });
-      const updatedExam = await tx.exam.update({
-        where: { id: examId },
-        data: { questionsRevision: { increment: 1 } },
-        select: { questionsRevision: true },
-      });
+      const previousRevision = await incrementQuestionRevision(tx, examId);
 
-      return {
-        question,
-        previousRevision: updatedExam.questionsRevision - 1,
-      };
+      return { question, previousRevision };
     },
   );
 
@@ -237,12 +240,7 @@ export async function deleteExamQuestion(
           id: questionId,
         },
       });
-      const updatedExam = await tx.exam.update({
-        where: { id: examId },
-        data: { questionsRevision: { increment: 1 } },
-        select: { questionsRevision: true },
-      });
-      return updatedExam.questionsRevision - 1;
+      return incrementQuestionRevision(tx, examId);
     },
   );
 
