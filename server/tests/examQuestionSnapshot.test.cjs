@@ -143,10 +143,7 @@ test('invalid cache data is discarded and refreshed from PostgreSQL', async () =
   const rows = await cache.getExamQuestionSnapshot('exam-3', 2);
   assert.equal(rows[0].textSnapshot, 'fresh data');
   assert.equal(databaseReads, 1);
-  assert.equal(
-    JSON.parse(redis.values.get(key))[0].textSnapshot,
-    'fresh data',
-  );
+  assert.equal(JSON.parse(redis.values.get(key))[0].textSnapshot, 'fresh data');
 });
 
 test('Redis outage does not block authoritative PostgreSQL question reads', async () => {
