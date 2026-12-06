@@ -121,10 +121,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Diagnose Prettier formatting for question cache files
-        run: |
-          npx prettier --write server/src/routes/questions/examQuestions.service.ts server/tests/examQuestionSnapshot.test.cjs
-          git diff -- server/src/routes/questions/examQuestions.service.ts server/tests/examQuestionSnapshot.test.cjs
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
