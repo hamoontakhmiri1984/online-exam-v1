@@ -36,17 +36,30 @@ function load(relative, mocks) {
   return module.exports;
 }
 
-function authTokens({ verify, getDel }) {
+function authTokens({
+  verify,
+  getDel,
+  resetSecret = 'test-reset-secret-distinct-1234567890',
+}) {
+  const usedSecrets = { sign: [], verify: [] };
   const jwt = {
-    sign: () => 'signed-token',
-    verify,
+    sign: (_payload, secret) => {
+      usedSecrets.sign.push(secret);
+      return 'signed-token';
+    },
+    verify: (token, secret, options) => {
+      usedSecrets.verify.push(secret);
+      return verify(token, secret, options);
+    },
   };
-  return load('lib/authTokens.ts', {
+  const api = load('lib/authTokens.ts', {
     crypto: require('node:crypto'),
     jsonwebtoken: { __esModule: true, default: jwt },
     '../config/env': {
       env: {
-        JWT_ACCESS_SECRET: 'test-secret',
+        JWT_ACCESS_SECRET: 'test-access-secret-distinct-1234567890',
+        JWT_REFRESH_SECRET: 'test-refresh-secret-distinct-1234567890',
+        JWT_RESET_SECRET: resetSecret,
         JWT_REFRESH_EXPIRES_IN: '30d',
         NODE_ENV: 'test',
       },
@@ -67,7 +80,44 @@ function authTokens({ verify, getDel }) {
       },
     },
   });
+  return { ...api, usedSecrets };
 }
+
+test('reset tickets use a dedicated signing secret', async () => {
+  const api = authTokens({
+    verify: () => ({
+      sub: 'student-1',
+      purpose: 'RESET_PASSWORD',
+      jti: 'ticket-id',
+    }),
+  });
+
+  await api.signResetTicket('student-1');
+  await api.verifyResetTicket('signed-token');
+
+  assert.deepEqual(api.usedSecrets.sign, ['test-reset-secret-distinct-1234567890']);
+  assert.deepEqual(api.usedSecrets.verify, ['test-reset-secret-distinct-1234567890']);
+  assert.notEqual(api.usedSecrets.sign[0], 'test-access-secret-distinct-1234567890');
+  assert.notEqual(api.usedSecrets.sign[0], 'test-refresh-secret-distinct-1234567890');
+});
+
+test('local reset-ticket key is domain-separated when no explicit key is configured', async () => {
+  const api = authTokens({
+    resetSecret: '',
+    verify: () => ({
+      sub: 'student-1',
+      purpose: 'RESET_PASSWORD',
+      jti: 'ticket-id',
+    }),
+  });
+
+  await api.signResetTicket('student-1');
+  await api.verifyResetTicket('signed-token');
+
+  assert.equal(api.usedSecrets.sign[0], api.usedSecrets.verify[0]);
+  assert.notEqual(api.usedSecrets.sign[0], 'test-access-secret-distinct-1234567890');
+  assert.notEqual(api.usedSecrets.sign[0], 'test-refresh-secret-distinct-1234567890');
+});
 
 test('invalid or expired JWT is represented as an invalid reset ticket', async () => {
   const api = authTokens({
