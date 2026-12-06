@@ -69,6 +69,12 @@ async function withApi(t, run) {
     'lib/session.ts': { isSessionValid: async () => true },
     'lib/quota.ts': {},
     'lib/examLock.ts': {},
+    // This route-level test focuses on authorization and aggregate scope.
+    // Avoid loading the real Redis/Prisma-backed snapshot cache in its VM.
+    'lib/examQuestionSnapshot.ts': {
+      getExamQuestionSnapshot: async () => [],
+      invalidateExamQuestionSnapshot: async () => {},
+    },
   };
   const cache = new Map();
   function load(file) {
