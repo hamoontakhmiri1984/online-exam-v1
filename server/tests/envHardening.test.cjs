@@ -95,7 +95,10 @@ test('configured email provider uses the explicit sender', () => {
   );
 });
 
-test('production rejects example, repeated and shared JWT secrets', () => {
+test('production rejects missing, example, repeated and shared reset secrets', () => {
+  for (const value of [undefined, '', 'short', 'replace-with-a-dedicated-reset-secret-at-least-32-characters']) {
+    assert.throws(() => parse({ ...prod, JWT_RESET_SECRET: value }));
+  }
   for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'JWT_RESET_SECRET']) {
     for (const value of [
       'replace-with-your-own-secret-at-least-32-characters',
