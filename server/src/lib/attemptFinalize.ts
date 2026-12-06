@@ -5,6 +5,7 @@ import { prisma } from './prisma';
 import { notifyUser } from './notifications';
 import { FINISH_GRACE_MS } from './examTiming';
 import { getOptionOrder } from './examShuffle';
+import { getExamQuestionSnapshot } from './examQuestionSnapshot';
 
 export { FINISH_GRACE_MS };
 
@@ -45,15 +46,16 @@ export function calculateCorrectCount(
 export async function finalizeAttempt(input: {
   attemptId: string;
   examId: string;
+  questionsRevision: number;
   answers: AnswersMap;
   shuffleSeed?: string | null;
   finishedAt: Date;
   endedByTimeout: boolean;
 }): Promise<{ won: boolean; attempt: ExamAttempt }> {
-  const questions = await prisma.examQuestion.findMany({
-    where: { examId: input.examId },
-    select: { id: true, optionsSnapshot: true, correctIndexSnapshot: true },
-  });
+  const questions = await getExamQuestionSnapshot(
+    input.examId,
+    input.questionsRevision,
+  );
   const correctCount = calculateCorrectCount(
     questions,
     input.answers,
@@ -131,11 +133,28 @@ export async function finalizeExpiredAttempts(
     take: opts.limit ?? 200,
   });
 
+  if (stale.length === 0) return 0;
+
+  // Fetch one revision per affected exam; all attempts for an exam share its
+  // immutable question snapshot after the first attempt begins.
+  const revisions = await prisma.exam.findMany({
+    where: { id: { in: [...new Set(stale.map((attempt) => attempt.examId))] } },
+    select: { id: true, questionsRevision: true },
+  });
+  const revisionByExamId = new Map(
+    revisions.map((exam) => [exam.id, exam.questionsRevision]),
+  );
+
   let finalized = 0;
   for (const a of stale) {
+    const questionsRevision = revisionByExamId.get(a.examId);
+    if (questionsRevision === undefined) {
+      throw new Error('Missing exam question revision for expired attempt');
+    }
     const { won, attempt } = await finalizeAttempt({
       attemptId: a.id,
       examId: a.examId,
+      questionsRevision,
       shuffleSeed: a.shuffleSeed,
       answers: sanitizeAnswers(a.answers),
       finishedAt: a.expiresAt,
