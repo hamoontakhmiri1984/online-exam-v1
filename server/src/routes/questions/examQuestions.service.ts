@@ -58,7 +58,7 @@ async function incrementQuestionRevision(
   tx: Prisma.TransactionClient,
   examId: string,
 ): Promise<number> {
-  const rows = await tx.$queryRaw<{ questionsRevision: number }[]> `
+  const rows = await tx.$queryRaw<{ questionsRevision: number }[]>`
     UPDATE "exams"
     SET "questionsRevision" = "questionsRevision" + 1
     WHERE "id" = ${examId}
