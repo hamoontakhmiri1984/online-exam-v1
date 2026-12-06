@@ -277,8 +277,9 @@ model Exam {
   status          ExamStatus @default(Draft)
   // Ownership is independent of group membership.
   instructorId String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  questionsRevision Int      @default(0)
 
   instructor User           @relation("ExamOwner", fields: [instructorId], references: [id], onDelete: Restrict)
   groups     Group[]        @relation("GroupExams")
