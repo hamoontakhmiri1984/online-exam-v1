@@ -95,10 +95,20 @@ test('reset tickets use a dedicated signing secret', async () => {
   await api.signResetTicket('student-1');
   await api.verifyResetTicket('signed-token');
 
-  assert.deepEqual(api.usedSecrets.sign, ['test-reset-secret-distinct-1234567890']);
-  assert.deepEqual(api.usedSecrets.verify, ['test-reset-secret-distinct-1234567890']);
-  assert.notEqual(api.usedSecrets.sign[0], 'test-access-secret-distinct-1234567890');
-  assert.notEqual(api.usedSecrets.sign[0], 'test-refresh-secret-distinct-1234567890');
+  assert.deepEqual(api.usedSecrets.sign, [
+    'test-reset-secret-distinct-1234567890',
+  ]);
+  assert.deepEqual(api.usedSecrets.verify, [
+    'test-reset-secret-distinct-1234567890',
+  ]);
+  assert.notEqual(
+    api.usedSecrets.sign[0],
+    'test-access-secret-distinct-1234567890',
+  );
+  assert.notEqual(
+    api.usedSecrets.sign[0],
+    'test-refresh-secret-distinct-1234567890',
+  );
 });
 
 test('local reset-ticket key is domain-separated when no explicit key is configured', async () => {
@@ -115,8 +125,14 @@ test('local reset-ticket key is domain-separated when no explicit key is configu
   await api.verifyResetTicket('signed-token');
 
   assert.equal(api.usedSecrets.sign[0], api.usedSecrets.verify[0]);
-  assert.notEqual(api.usedSecrets.sign[0], 'test-access-secret-distinct-1234567890');
-  assert.notEqual(api.usedSecrets.sign[0], 'test-refresh-secret-distinct-1234567890');
+  assert.notEqual(
+    api.usedSecrets.sign[0],
+    'test-access-secret-distinct-1234567890',
+  );
+  assert.notEqual(
+    api.usedSecrets.sign[0],
+    'test-refresh-secret-distinct-1234567890',
+  );
 });
 
 test('invalid or expired JWT is represented as an invalid reset ticket', async () => {
