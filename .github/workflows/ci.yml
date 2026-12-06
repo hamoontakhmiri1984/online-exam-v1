@@ -120,14 +120,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Temporary Prettier output for dashboard aggregate files
-        run: |
-          npx prettier --write server/src/lib/attemptFinalize.ts server/src/routes/exams/dashboardAttempts.service.ts server/tests/adminExamOversight.test.cjs server/tests/dashboardAttempts.test.ts
-          cat server/src/lib/attemptFinalize.ts
-          cat server/src/routes/exams/dashboardAttempts.service.ts
-          cat server/tests/adminExamOversight.test.cjs
-          cat server/tests/dashboardAttempts.test.ts
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
