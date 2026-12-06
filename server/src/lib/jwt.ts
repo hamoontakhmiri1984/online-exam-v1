@@ -33,7 +33,7 @@ export function signRefreshToken(payload: RefreshTokenPayload): string {
 
 const ROLES: Role[] = ['SuperAdmin', 'Instructor', 'Student'];
 
-// Reject reset-ticket payloads even though they share the access-token signing secret.
+// Reject reset-ticket payloads even if signing keys are accidentally misconfigured.
 export function verifyAccessToken(token: string): AccessTokenPayload {
   const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
     algorithms: ['HS256'],
