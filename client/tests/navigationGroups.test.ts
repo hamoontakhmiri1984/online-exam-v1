@@ -44,6 +44,15 @@ test('SuperAdmin menu is split into ordered groups under small headings', () => 
   });
 });
 
+test('teacher and group approval destinations use distinct icons', () => {
+  const teacherApproval = navigationItems.find((item) => item.to === '/instructor-approvals');
+  const groupApproval = navigationItems.find((item) => item.to === '/group-approvals');
+
+  assert.ok(teacherApproval);
+  assert.ok(groupApproval);
+  assert.notEqual(teacherApproval.icon, groupApproval.icon);
+});
+
 test('collapsed navigation keeps every destination and its icon for all roles', () => {
   for (const role of ['SuperAdmin', 'Instructor', 'Student'] as const) {
     const visible = forRole(role);
