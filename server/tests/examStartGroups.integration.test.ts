@@ -10,7 +10,10 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 
 import { prisma } from '../src/lib/prisma';
-import { isStudentInExamGroups } from '../src/lib/examAccess';
+import {
+  isStudentInExamGroups,
+  loadAccessibleExamForAttempt,
+} from '../src/lib/examAccess';
 import { lockExamForShare, withExamWriteLock } from '../src/lib/examLock';
 import { unavailable } from './helpers/serviceGuard';
 
@@ -95,6 +98,113 @@ async function cleanup(ctx: Awaited<ReturnType<typeof setup>>) {
     where: { id: { in: [ctx.instructor.id, ctx.student.id] } },
   });
 }
+
+test('loadAccessibleExamForAttempt: uses narrow fields and preserves access rules', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
+  const ctx = await setup();
+  try {
+    const memberAccess = await loadAccessibleExamForAttempt(
+      ctx.exam.id,
+      ctx.student.id,
+      'Student',
+    );
+    assert.equal(memberAccess.allowed, true);
+    assert.deepEqual(Object.keys(memberAccess.exam!).sort(), [
+      'allowReview',
+      'durationMinutes',
+      'id',
+      'instructorId',
+      'scheduledAt',
+      'status',
+    ]);
+
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          ctx.instructor.id,
+          'Instructor',
+        )
+      ).allowed,
+      true,
+    );
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          ctx.groupB.id,
+          'Instructor',
+        )
+      ).allowed,
+      false,
+    );
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          'any-admin-id',
+          'SuperAdmin',
+        )
+      ).allowed,
+      true,
+    );
+
+    await prisma.exam.update({
+      where: { id: ctx.exam.id },
+      data: { groups: { set: [{ id: ctx.groupB.id }] } },
+    });
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          ctx.student.id,
+          'Student',
+        )
+      ).allowed,
+      false,
+    );
+
+    await prisma.examAttempt.create({
+      data: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        answers: {},
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt: new Date(),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          ctx.student.id,
+          'Student',
+        )
+      ).allowed,
+      true,
+    );
+
+    await prisma.exam.update({
+      where: { id: ctx.exam.id },
+      data: { status: 'Draft' },
+    });
+    assert.equal(
+      (
+        await loadAccessibleExamForAttempt(
+          ctx.exam.id,
+          ctx.student.id,
+          'Student',
+        )
+      ).allowed,
+      false,
+    );
+  } finally {
+    await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
+    await cleanup(ctx);
+  }
+});
 
 test('isStudentInExamGroups: عضو گروه آزمون true، بعد از تغییر گروه false', async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
