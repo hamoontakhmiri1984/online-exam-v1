@@ -154,6 +154,12 @@ export function groupNavigationItems<T extends { group?: NavigationGroupId }>(
   return sections;
 }
 
+// A collapsed sidebar shows every destination as an icon-only link instead of hiding grouped navigation.
+export function compactNavigationItems<T extends { group?: NavigationGroupId }>(
+  sections: readonly NavigationSection<T>[]
+): T[] {
+  return sections.flatMap((section) => section.items);
+}
 
 const roleNavigationOrder: Record<'Instructor' | 'Student', string[]> = {
   Instructor: [
