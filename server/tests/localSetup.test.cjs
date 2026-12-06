@@ -53,61 +53,61 @@ function runSetup(root) {
 test(
   'fresh local setup generates unique private credentials and bounded runtime defaults',
   (t) => {
-  const root = createProject();
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+      const root = createProject();
+      t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  const first = runSetup(root);
-  assert.equal(first.status, 0, first.stderr);
-  const env = fs.readFileSync(path.join(root, '.env'), 'utf8');
-  const server = fs.readFileSync(path.join(root, 'server/.env'), 'utf8');
-  const values = Object.fromEntries(
-    env
-      .trim()
-      .split('\n')
-      .map((line) => line.split('=')),
-  );
-  for (const key of [
-    'POSTGRES_PASSWORD',
-    'REDIS_PASSWORD',
-    'MINIO_ROOT_PASSWORD',
-  ]) {
-    assert.match(values[key], /^[a-f0-9]{64}$/);
-    assert.ok(server.includes(values[key]));
-    assert.ok(!first.stdout.includes(values[key]));
-  }
-  assert.equal(
-    new Set([
-      values.POSTGRES_PASSWORD,
-      values.REDIS_PASSWORD,
-      values.MINIO_ROOT_PASSWORD,
-    ]).size,
-    3,
-  );
+      const first = runSetup(root);
+      assert.equal(first.status, 0, first.stderr);
+      const env = fs.readFileSync(path.join(root, '.env'), 'utf8');
+      const server = fs.readFileSync(path.join(root, 'server/.env'), 'utf8');
+      const values = Object.fromEntries(
+        env
+          .trim()
+          .split('\n')
+          .map((line) => line.split('=')),
+      );
+      for (const key of [
+        'POSTGRES_PASSWORD',
+        'REDIS_PASSWORD',
+        'MINIO_ROOT_PASSWORD',
+      ]) {
+        assert.match(values[key], /^[a-f0-9]{64}$/);
+        assert.ok(server.includes(values[key]));
+        assert.ok(!first.stdout.includes(values[key]));
+      }
+      assert.equal(
+        new Set([
+          values.POSTGRES_PASSWORD,
+          values.REDIS_PASSWORD,
+          values.MINIO_ROOT_PASSWORD,
+        ]).size,
+        3,
+      );
 
-  const serverValues = readServerEnv(root);
-  const databaseUrl = new URL(serverValues.DATABASE_URL);
-  assert.equal(databaseUrl.searchParams.get('schema'), 'public');
-  assert.equal(databaseUrl.searchParams.get('connection_limit'), '10');
-  assert.equal(databaseUrl.searchParams.get('pool_timeout'), '10');
-  assert.equal(serverValues.UV_THREADPOOL_SIZE, '8');
+      const serverValues = readServerEnv(root);
+      const databaseUrl = new URL(serverValues.DATABASE_URL);
+      assert.equal(databaseUrl.searchParams.get('schema'), 'public');
+      assert.equal(databaseUrl.searchParams.get('connection_limit'), '10');
+      assert.equal(databaseUrl.searchParams.get('pool_timeout'), '10');
+      assert.equal(serverValues.UV_THREADPOOL_SIZE, '8');
 
-  assert.equal(fs.statSync(path.join(root, '.env')).mode & 0o777, 0o600);
-  assert.equal(
-    fs.statSync(path.join(root, 'server/.env')).mode & 0o777,
-    0o600,
-  );
-  assert.equal(runSetup(root).status, 0);
-  assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
-  assert.equal(
-    fs.readFileSync(path.join(root, 'server/.env'), 'utf8'),
-    server,
-  );
-  fs.appendFileSync(
-    path.join(root, 'server/.env'),
-    '\nNODE_ENV=production\n',
-  );
-  assert.notEqual(runSetup(root).status, 0);
-  assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
+      assert.equal(fs.statSync(path.join(root, '.env')).mode & 0o777, 0o600);
+      assert.equal(
+        fs.statSync(path.join(root, 'server/.env')).mode & 0o777,
+        0o600,
+      );
+      assert.equal(runSetup(root).status, 0);
+      assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
+      assert.equal(
+        fs.readFileSync(path.join(root, 'server/.env'), 'utf8'),
+        server,
+      );
+      fs.appendFileSync(
+        path.join(root, 'server/.env'),
+        '\nNODE_ENV=production\n',
+      );
+      assert.notEqual(runSetup(root).status, 0);
+      assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
   },
 );
 
