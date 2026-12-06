@@ -27,7 +27,7 @@ let names = JSON.parse(fs.readFileSync(stateFile));
 fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\n');
 let status = 0;
 if (args[0] === 'container') status = names.includes(args.at(-1)) ? 0 : 1;
-if (args[0] === 'run' && args.includes('--rm')) status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
+if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
 if (args[0] === 'run' && args.includes('-d')) names.push('online-exam-staging');
 if (args[0] === 'rename') names = names.map(n => n === args[1] ? args[2] : n);
 if (args[0] === 'rm') names = names.filter(n => n !== args.at(-1));
@@ -66,6 +66,14 @@ process.exitCode = status;
         .trim()
         .split('\n')
         .map(JSON.parse);
+      const prepareIndexCall = calls.findIndex(
+        (call) => call.includes('prepare-concurrency-indexes.cjs'),
+      );
+      const migrationCall = calls.findIndex(
+        (call) => call.includes('migrate') && call.includes('deploy'),
+      );
+      assert.ok(prepareIndexCall >= 0);
+      assert.ok(migrationCall > prepareIndexCall);
       assert.equal(
         calls.some((c) => c[0] === 'stop'),
         scenario !== 'migration-failure',
