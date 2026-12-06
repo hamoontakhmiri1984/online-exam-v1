@@ -1,10 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
-import {
-  loadAccessibleExam,
-  type AccessibleExam,
-} from '../../lib/examAccess';
+import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
 import {
   getExamQuestionSnapshot,
   invalidateExamQuestionSnapshot,
@@ -90,10 +87,7 @@ export async function withNextOrder<T>(
             _max: { order: true },
           });
           const value = await run(tx, (_max.order ?? -1) + 1);
-          const previousRevision = await incrementQuestionRevision(
-            tx,
-            examId,
-          );
+          const previousRevision = await incrementQuestionRevision(tx, examId);
 
           return { value, previousRevision };
         },
