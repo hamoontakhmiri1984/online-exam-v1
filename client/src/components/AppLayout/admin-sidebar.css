@@ -1373,3 +1373,30 @@
     transition: none !important;
   }
 }
+
+
+/* Compact desktop sidebar: every destination remains a reachable icon button. */
+@media (min-width: 768px) {
+  .admin-sidebar--collapsed .admin-sidebar-navigation .admin-nav-link,
+  .admin-sidebar--collapsed .admin-sidebar-navigation .role-nav-link {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin-inline: auto;
+    padding: 0 !important;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar-navigation .admin-nav-link-icon,
+  .admin-sidebar--collapsed .admin-sidebar-navigation .role-nav-link-icon {
+    margin: 0;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar-footer,
+  .admin-sidebar--collapsed .role-sidebar-footer {
+    margin-inline: auto;
+  }
+}
