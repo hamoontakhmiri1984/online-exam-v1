@@ -1,7 +1,7 @@
 import { periodicTask } from './periodicTask';
 import { logEvent } from './logger';
 import { prisma } from './prisma';
-import { getPlan, type PlanId } from './plans';
+import { PLAN_ORDER, getPlan, type PlanId } from './plans';
 import { requestPayment, verifyPayment } from './zarinpal';
 import { env } from '../config/env';
 import { lockInstructorForUpdate } from './instructorLock';
@@ -9,6 +9,7 @@ import { badRequest, notFound } from './errors';
 import {
   assertPlanChangeAllowed,
   computePurchaseEndDate,
+  isSubscriptionExpired,
   selectPlan,
   type SubscriptionRow,
 } from './subscriptions';
@@ -104,20 +105,32 @@ async function applyVerifiedPayment(
   refId: number,
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
-    // Lock the instructor before reading the current subscription to preserve consecutive purchases.
+    // Lock the instructor before checking the plan and creating its subscription.
     await lockInstructorForUpdate(tx, payment.instructorId);
+
+    const now = new Date();
+    const current = await tx.subscription.findFirst({
+      where: { instructorId: payment.instructorId },
+      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+    });
+
+    // A delayed callback must not bypass a downgrade restriction that became
+    // active after checkout began. Leave it pending so reconciliation can retry
+    // after the current paid period expires.
+    if (
+      current &&
+      getPlan(current.planId).price > 0 &&
+      !isSubscriptionExpired(current) &&
+      PLAN_ORDER.indexOf(payment.planId) < PLAN_ORDER.indexOf(current.planId)
+    ) {
+      return false;
+    }
 
     const { count } = await tx.payment.updateMany({
       where: { id: payment.id, status: { in: ['Pending', 'Failed'] } },
       data: { status: 'Success', refId },
     });
     if (count !== 1) return false;
-
-    const now = new Date();
-    const current = await tx.subscription.findFirst({
-      where: { instructorId: payment.instructorId },
-      orderBy: { startDate: 'desc' },
-    });
     const subscription = await tx.subscription.create({
       data: {
         instructorId: payment.instructorId,
