@@ -58,15 +58,19 @@ test('refresh-token verifier rejects malformed claims and cross-purpose payloads
     { sub: 1, sid: 'session-1', rememberMe: true },
     { sub: 'user-1', sid: '', rememberMe: true },
     { sub: 'user-1', sid: 'session-1', rememberMe: 'true' },
-    { sub: 'user-1', sid: 'session-1', rememberMe: true, purpose: 'RESET_PASSWORD' },
+    {
+      sub: 'user-1',
+      sid: 'session-1',
+      rememberMe: true,
+      purpose: 'RESET_PASSWORD',
+    },
   ];
 
   for (const payload of invalidPayloads) {
-    const token = jwt.sign(
-      payload,
-      'test-refresh-secret-distinct-1234567890',
-      { algorithm: 'HS256', expiresIn: 60 },
-    );
+    const token = jwt.sign(payload, 'test-refresh-secret-distinct-1234567890', {
+      algorithm: 'HS256',
+      expiresIn: 60,
+    });
     assert.throws(() => verifyRefreshToken(token), /invalid refresh token/);
   }
 });
