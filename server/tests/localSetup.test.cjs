@@ -50,7 +50,9 @@ function runSetup(root) {
   );
 }
 
-test('fresh local setup generates unique private credentials and bounded runtime defaults', (t) => {
+test(
+  'fresh local setup generates unique private credentials and bounded runtime defaults',
+  (t) => {
   const root = createProject();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -106,9 +108,12 @@ test('fresh local setup generates unique private credentials and bounded runtime
   );
   assert.notEqual(runSetup(root).status, 0);
   assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), env);
-});
+  },
+);
 
-test('local setup preserves explicit pool and worker values and fills missing pool options', (t) => {
+test(
+  'local setup preserves explicit pool and worker values and fills missing pool options',
+  (t) => {
   const existingServerEnv = [
     'NODE_ENV=development',
     'DATABASE_URL=postgresql://examuser:exam-pass@127.0.0.1:5432/examdb?schema=public&connection_limit=6',
@@ -131,4 +136,5 @@ test('local setup preserves explicit pool and worker values and fills missing po
   assert.equal(databaseUrl.searchParams.get('connection_limit'), '6');
   assert.equal(databaseUrl.searchParams.get('pool_timeout'), '10');
   assert.equal(serverValues.UV_THREADPOOL_SIZE, '12');
-});
+  },
+);
