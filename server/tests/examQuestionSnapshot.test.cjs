@@ -106,6 +106,7 @@ test(
     assert.equal(updated[0].textSnapshot, 'version one');
     assert.equal(databaseReads, 2);
   },
+);
 
 test(
   'concurrent cache misses in one API process share a single PostgreSQL read',
@@ -130,6 +131,7 @@ test(
     assert.equal(databaseReads, 1);
     assert.ok(results.every((rows) => rows[0].textSnapshot === 'shared load'));
   },
+);
 
 test(
   'invalid cache data is discarded and refreshed from PostgreSQL',
@@ -154,6 +156,7 @@ test(
       'fresh data',
     );
   },
+);
 
 test(
   'Redis outage does not block authoritative PostgreSQL question reads',
@@ -172,6 +175,7 @@ test(
     assert.equal(rows[0].textSnapshot, 'database fallback');
     assert.equal(databaseReads, 1);
   },
+);
 
 test(
   'post-commit invalidation deletes only the previous revision key',
@@ -189,3 +193,4 @@ test(
     assert.equal(redis.values.has('exam:questions:v1:exam-5:6'), false);
     assert.equal(redis.values.has('exam:questions:v1:exam-5:7'), true);
   },
+);
