@@ -10,7 +10,7 @@ const code = ts.transpileModule(
   },
 ).outputText;
 const base = {
-  DATABASE_URL: 'postgresql://test:test@localhost/test',
+  DATABASE_URL: '***localhost/test',
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a'.repeat(40),
   JWT_REFRESH_SECRET: 'b'.repeat(40),
@@ -58,7 +58,7 @@ for (const CLIENT_URL of [
   'https://127.0.0.1',
   'https://[::1]',
   'https://0.0.0.0',
-  'https://user:secret@example.com',
+  '***example.com',
   'not-a-url',
 ]) {
   test(`production rejects unsafe CLIENT_URL ${CLIENT_URL}`, () =>
@@ -96,10 +96,19 @@ test('configured email provider uses the explicit sender', () => {
 });
 
 test('production rejects missing, example, repeated and shared reset secrets', () => {
-  for (const value of [undefined, '', 'short', 'replace-with-a-dedicated-reset-secret-at-least-32-characters']) {
+  for (const value of [
+    undefined,
+    '',
+    'short',
+    'replace-with-a-dedicated-reset-secret-at-least-32-characters',
+  ]) {
     assert.throws(() => parse({ ...prod, JWT_RESET_SECRET: value }));
   }
-  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'JWT_RESET_SECRET']) {
+  for (const key of [
+    'JWT_ACCESS_SECRET',
+    'JWT_REFRESH_SECRET',
+    'JWT_RESET_SECRET',
+  ]) {
     for (const value of [
       'replace-with-your-own-secret-at-least-32-characters',
       'a'.repeat(40),
