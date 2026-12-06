@@ -78,7 +78,7 @@ test('workspace sidebar controls stay inside the RTL drawer and preserve a logo 
 
 
 test('student dashboard fills the third stats slot with completed exams', () => {
-  assert.match(dashboard, /completedExamCount=\{attempts\.filter\(\(attempt\) => attempt\.finishedAt !== null\)\.length\}/);
+  assert.match(dashboard, /completedExamCount=\{dashboardSummary\.completedAttemptCount\}/);
   assert.match(statsCards, /label="آزمون‌های تکمیل‌شده"/);
   assert.match(statsCards, /CheckCircle2/);
   assert.match(statsCards, /showStudentCount \?/);
@@ -96,4 +96,13 @@ test('time picker keeps hover feedback on one outer frame only', () => {
   assert.match(timePickerStyles, /min-height: 0 !important/);
   assert.match(timePickerStyles, /border-radius: 0 !important/);
   assert.match(timePickerStyles, /box-shadow: none !important/);
+});
+
+test('member dashboard loads attempt metrics through one minimal summary request', () => {
+  const data = readFileSync('src/pages/DashboardPage/useDashboardData.ts', 'utf8');
+  const api = readFileSync('src/api/examAttemptApi.ts', 'utf8');
+  assert.match(data, /getDashboardSummary\(\)/);
+  assert.doesNotMatch(data, /getAttemptsForExams|getMyAttemptsForExams/);
+  assert.match(api, /apiRequest<DashboardSummary>\('\/exams\/dashboard-attempts'\)/);
+  assert.doesNotMatch(api, /DashboardAttempt/);
 });

@@ -21,17 +21,17 @@ import {
 
 function MemberDashboard() {
   const location = useLocation();
-  const { user, exams, attempts, studentCount, error, clearError } =
+  const { user, exams, dashboardSummary, studentCount, error, clearError } =
     useDashboardData();
 
   const membership = useGroupMembership(user?.role === 'Student' ? user.id : undefined);
   const getParticipantCount = (examId: string) =>
-    countParticipants(attempts, examId);
+    countParticipants(dashboardSummary, examId);
 
-  const averageScorePercent = buildAverageScorePercent(attempts);
+  const averageScorePercent = buildAverageScorePercent(dashboardSummary);
   const recentExams = buildRecentExams(exams);
-  const topExamsData = buildTopExamsData(exams, attempts);
-  const progressData = buildProgressData(attempts);
+  const topExamsData = buildTopExamsData(exams, dashboardSummary);
+  const progressData = buildProgressData(dashboardSummary);
 
   return (
     <AppLayout title={location.pathname === '/workspace' ? 'میز کار' : 'داشبورد'}>
@@ -54,8 +54,8 @@ function MemberDashboard() {
         studentCount={studentCount}
         showStudentCount={user?.role !== 'Student'}
         averageScorePercent={averageScorePercent}
-        hasAttempts={attempts.length > 0}
-        completedExamCount={attempts.filter((attempt) => attempt.finishedAt !== null).length}
+        hasAttempts={dashboardSummary.completedAttemptCount > 0}
+        completedExamCount={dashboardSummary.completedAttemptCount}
       />
 
       <section className="glass-chart-grid mb-8 grid grid-cols-1 gap-5 lg:grid-cols-2">

@@ -9,6 +9,7 @@ const express = require('express');
 async function withApi(t, run) {
   const src = path.resolve(__dirname, '../src');
   const calls = [];
+  calls.dashboard = { queries: [] };
   const exam = {
     id: 'examA',
     instructorId: 'A',
@@ -36,6 +37,20 @@ async function withApi(t, run) {
           create: blocked,
           update: blocked,
           delete: blocked,
+        },
+        $queryRaw: async (query) => {
+          calls.dashboard.queries.push(query);
+          const statement = query.sql ?? query.text ?? '';
+          if (statement.includes('COUNT(DISTINCT')) {
+            return [{ examId: 'examA', participants: 3 }];
+          }
+          return [
+            {
+              month: new Date('2026-10-01T00:00:00.000Z'),
+              averageScore: 80,
+              attemptCount: 2,
+            },
+          ];
         },
         user: {
           findUnique: async ({ where }) => ({
@@ -112,7 +127,9 @@ async function withApi(t, run) {
       method,
       headers: role
         ? {
-            Authorization: `Bearer ${role}:${role === 'Instructor' ? 'A' : role}`,
+            Authorization: `Bearer ${role}:${
+              role === 'Instructor' ? 'A' : role
+            }`,
           }
         : {},
     });
@@ -130,22 +147,26 @@ test('HTTP exam oversight: teacher identity is selected and exposed only to Supe
         Object.hasOwn(calls.at(-1).include, 'instructor'),
         role === 'SuperAdmin',
       );
-      if (role === 'SuperAdmin')
+      if (role === 'SuperAdmin') {
         assert.deepEqual(exam.instructor, {
           id: 'A',
           name: null,
           username: 'teacherA',
         });
-      if (role === 'Instructor')
+      }
+      if (role === 'Instructor') {
         assert.equal(calls.at(-1).where.instructorId, 'A');
-      if (role === 'Student')
+      }
+      if (role === 'Student') {
         assert.equal(
           calls.at(-1).where.groups.some.students.some.id,
           'Student',
         );
+      }
     }
     assert.equal((await request(null)).status, 401);
   }));
+
 test('HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or import questions', (t) =>
   withApi(t, async (request) => {
     const paths = [
@@ -160,10 +181,64 @@ test('HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or 
       ['DELETE', '/exams/e/questions/q'],
       ['POST', '/exams/e/questions/from-bank'],
     ];
-    for (const [method, url] of paths)
+    for (const [method, url] of paths) {
       assert.equal(
         (await request('SuperAdmin', url, method)).status,
         403,
         `${method} ${url}`,
       );
+    }
+  }));
+
+test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
+  withApi(t, async (request, calls) => {
+    const response = await request('Instructor', '/exams/dashboard-attempts');
+    const responseBody = await response.text();
+    assert.equal(response.status, 200, responseBody);
+    const summary = JSON.parse(responseBody);
+    assert.deepEqual(summary, {
+      completedAttemptCount: 2,
+      averageScorePercent: 80,
+      participantsByExam: [{ examId: 'examA', participants: 3 }],
+      monthlyProgress: [
+        {
+          month: '2026-10-01T00:00:00.000Z',
+          averageScore: 80,
+        },
+      ],
+    });
+
+    assert.equal(calls.dashboard.queries.length, 2);
+    assert.ok(
+      calls.dashboard.queries[0].sql.includes('COUNT(DISTINCT "studentId")'),
+    );
+    assert.ok(
+      calls.dashboard.queries.every(
+        (query) => !query.values.includes('Instructor'),
+      ),
+    );
+  }));
+
+test('HTTP dashboard attempts: student scope remains limited to approved groups and own attempts', (t) =>
+  withApi(t, async (request, calls) => {
+    const response = await request('Student', '/exams/dashboard-attempts');
+    const responseBody = await response.text();
+    assert.equal(response.status, 200, responseBody);
+    const summary = JSON.parse(responseBody);
+    assert.equal(summary.completedAttemptCount, 2);
+    assert.equal(calls.dashboard.queries.length, 2);
+    assert.ok(
+      calls.dashboard.queries.every((query) =>
+        query.sql.includes('"studentId" ='),
+      ),
+    );
+    assert.ok(
+      calls.dashboard.queries.every((query) =>
+        query.values.includes('Student'),
+      ),
+    );
+    const scope = calls.at(-1);
+    assert.equal(scope.where.status, 'Published');
+    assert.equal(scope.where.groups.some.approvalStatus, 'Approved');
+    assert.equal(scope.where.groups.some.students.some.id, 'Student');
   }));

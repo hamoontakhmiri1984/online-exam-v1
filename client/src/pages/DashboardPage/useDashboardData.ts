@@ -3,9 +3,8 @@ import { getCurrentUser } from '../../api/authApi';
 import { getExams, type Exam } from '../../api/examApi';
 import { getStudents, type Student } from '../../api/studentApi';
 import {
-  getAttemptsForExams,
-  getMyAttemptsForExams,
-  type ExamAttempt,
+  getDashboardSummary,
+  type DashboardSummary,
 } from '../../api/examAttemptApi';
 import useGroups from '../../hooks/useGroups';
 import useScope from '../../hooks/useScope';
@@ -37,27 +36,21 @@ function useDashboardData() {
     currentUser,
   });
 
-  const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary>({
+    completedAttemptCount: 0,
+    averageScorePercent: 0,
+    participantsByExam: [],
+    monthlyProgress: [],
+  });
   const [attemptsError, setAttemptsError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (exams.length === 0) {
-      setAttempts([]);
-      return;
-    }
-
     let cancelled = false;
 
-    const examIds = exams.map((e) => e.id);
-    const request =
-      currentUser?.role === 'Student'
-        ? getMyAttemptsForExams(examIds)
-        : getAttemptsForExams(examIds);
-
-    request
+    getDashboardSummary()
       .then((data) => {
         if (cancelled) return;
-        setAttempts(data);
+        setDashboardSummary(data);
         setAttemptsError(null);
       })
       .catch(() => {
@@ -69,7 +62,7 @@ function useDashboardData() {
     return () => {
       cancelled = true;
     };
-  }, [exams, currentUser?.role]);
+  }, [currentUser?.role]);
 
   const error = examsError ?? studentsError ?? attemptsError;
   const clearError =
@@ -89,7 +82,7 @@ function useDashboardData() {
           relevantGroups.some((g) => g.studentIds.includes(s.id))
         ).length;
 
-  return { user, exams, attempts, studentCount, error, clearError };
+  return { user, exams, dashboardSummary, studentCount, error, clearError };
 }
 
 export default useDashboardData;
