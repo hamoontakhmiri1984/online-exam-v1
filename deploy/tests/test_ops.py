@@ -32,9 +32,10 @@ class OperationsTests(unittest.TestCase):
         response.read.return_value = json.dumps(body).encode()
         return response
 
+    @patch.object(ops, "disk_space_failures", return_value=[])
     @patch.object(ops, "notify")
     @patch.object(ops.urllib.request, "urlopen")
-    def test_health_failure_missing_backup_and_recovery(self, request, notify):
+    def test_health_failure_missing_backup_and_recovery(self, request, notify, disk_check):
         request.return_value = self.response({"status": "error"})
         self.assertFalse(ops.monitor())
         self.assertIn("health check failed", notify.call_args.args[0])
@@ -46,20 +47,58 @@ class OperationsTests(unittest.TestCase):
         self.assertTrue(ops.monitor())
         self.assertIn("recovered", notify.call_args.args[0])
 
+    @patch.object(ops, "disk_space_failures", return_value=[])
     @patch.object(ops, "notify", side_effect=RuntimeError("receiver down"))
     @patch.object(ops.urllib.request, "urlopen", side_effect=OSError("offline"))
-    def test_failed_alert_does_not_suppress_retry(self, request, notify):
+    def test_failed_alert_does_not_suppress_retry(self, request, notify, disk_check):
         with self.assertRaises(RuntimeError):
             ops.monitor()
         self.assertFalse((self.state / "alert-state.json").exists())
 
+    @patch.object(ops, "disk_space_failures", return_value=[])
     @patch.object(ops, "notify")
     @patch.object(ops.urllib.request, "urlopen")
-    def test_stale_backup(self, request, notify):
+    def test_stale_backup(self, request, notify, disk_check):
         request.return_value = self.response({"status": "ok"})
         (self.state / "backup-success").write_text(str(time.time() - 31 * 3600))
         self.assertFalse(ops.monitor())
         self.assertIn("30 hours", notify.call_args.args[0])
+
+    @patch.object(ops, "disk_space_failures", return_value=[
+        "Operations state or Docker data filesystem below 2 GiB"])
+    @patch.object(ops, "notify")
+    @patch.object(ops.urllib.request, "urlopen")
+    def test_low_docker_storage_is_reported(self, request, notify, disk_check):
+        request.return_value = self.response({"status": "ok"})
+        (self.state / "backup-success").write_text(str(time.time()))
+        self.assertFalse(ops.monitor())
+        self.assertIn("Docker data filesystem below 2 GiB", notify.call_args.args[0])
+
+    @patch.object(ops.subprocess, "run")
+    @patch.object(ops.shutil, "disk_usage")
+    def test_disk_check_includes_docker_data_root(self, disk_usage, run):
+        docker_root = self.state / "docker-data"
+        docker_root.mkdir()
+        run.return_value.stdout = str(docker_root)
+        disk_usage.side_effect = [
+            type("Usage", (), {"free": 3 * 1024**3})(),
+            type("Usage", (), {"free": 1 * 1024**3})(),
+        ]
+        failures = ops.disk_space_failures(self.state)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("filesystem below 2 GiB", failures[0])
+        run.assert_called_once_with(
+            ["docker", "info", "--format", "{{.DockerRootDir}}"],
+            check=True, capture_output=True, text=True, timeout=15)
+        self.assertEqual(disk_usage.call_count, 2)
+
+    @patch.object(ops.subprocess, "run", side_effect=FileNotFoundError("docker missing"))
+    @patch.object(ops.shutil, "disk_usage")
+    def test_disk_check_fails_closed_when_docker_root_is_unknown(self, disk_usage, run):
+        disk_usage.return_value.free = 3 * 1024**3
+        failures = ops.disk_space_failures(self.state)
+        self.assertIn("Docker storage path could not be checked", failures)
+        self.assertEqual(disk_usage.call_count, 1)
 
     def test_dump_failure_never_uploads_or_marks_success(self):
         dump = MagicMock()
