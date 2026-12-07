@@ -22,6 +22,11 @@ assert.ok(
   migratePosition > prepareIndexPosition,
   'index prebuild must run before Prisma migrations',
 );
+const nginxConfigCheckPosition = stagingScript.indexOf('--entrypoint nginx');
+assert.ok(
+  nginxConfigCheckPosition >= 0 && nginxConfigCheckPosition < prepareIndexPosition,
+  'the nginx config and mounted TLS pair must be checked before migrations',
+);
 
 const sha = 'a'.repeat(40);
 const apiImage = `ghcr.io/owner/exam-api:${sha}`;
@@ -30,6 +35,7 @@ const webImage = `ghcr.io/owner/exam-web:${sha}`;
 for (const scenario of [
   'success',
   'migration-failure',
+  'nginx-config-failure',
   'api-health-failure',
   'web-health-failure',
   'split-success',
@@ -67,6 +73,15 @@ let status = 0;
 
 if (args[0] === 'container' && args[1] === 'inspect') {
   status = names.includes(args.at(-1)) ? 0 : 1;
+}
+if (
+  args[0] === 'run' &&
+  args.includes('--entrypoint') &&
+  args.includes('nginx') &&
+  args.includes('-t')
+) {
+  status =
+    process.env.TEST_DEPLOY_SCENARIO === 'nginx-config-failure' ? 1 : 0;
 }
 if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) {
   status =
@@ -156,12 +171,28 @@ process.exitCode = status;
 
       assert.equal(
         calls.some((call) => call[0] === 'stop'),
-        scenario !== 'migration-failure',
+        scenario !== 'migration-failure' && scenario !== 'nginx-config-failure',
       );
       assert.equal(
         calls.some((call) => call[0] === 'start'),
         scenario === 'api-health-failure' || scenario === 'web-health-failure',
       );
+
+      if (scenario === 'nginx-config-failure') {
+        assert.ok(
+          calls.some(
+            (call) =>
+              call[0] === 'run' &&
+              call.includes('--entrypoint') &&
+              call.includes('nginx') &&
+              call.includes('-t'),
+          ),
+        );
+        assert.equal(
+          calls.some((call) => call[0] === 'run' && call.includes('migrate')),
+          false,
+        );
+      }
 
       if (scenario === 'success' || scenario === 'split-success') {
         assert.ok(finalNames.includes('online-exam-staging-api'));
