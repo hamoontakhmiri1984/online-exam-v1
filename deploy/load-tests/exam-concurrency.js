@@ -74,9 +74,9 @@ function params(token, clientId, step) {
   };
 }
 
-function record(result) {
-  flowFailures.add(result ? 0 : 1);
-  return result;
+function failFlow() {
+  // One sample per VU flow; do not dilute a failed attempt with prior successful steps.
+  flowFailures.add(1);
 }
 
 export default function () {
@@ -94,7 +94,7 @@ export default function () {
     'attempt start accepted (200/201)': (response) =>
       response.status === 200 || response.status === 201,
   });
-  if (!record(started)) return;
+  if (!started) { failFlow(); return; }
 
   if (thinkTimeSeconds) sleep(thinkTimeSeconds);
 
@@ -117,7 +117,7 @@ export default function () {
     'question snapshot contains at least one question': (value) =>
       Array.isArray(value) && value.length > 0 && value.every((item) => item && item.id),
   });
-  if (!record(questionResponse.status === 200 && questionsLoaded)) return;
+  if (!(questionResponse.status === 200 && questionsLoaded)) { failFlow(); return; }
 
   const answers = {};
   for (const question of questions) {
@@ -141,7 +141,7 @@ export default function () {
       saved = false;
     }
   }
-  if (!record(check(autosave, { 'answers autosaved': () => saved }))) return;
+  if (!check(autosave, { 'answers autosaved': () => saved })) { failFlow(); return; }
 
   if (thinkTimeSeconds) sleep(thinkTimeSeconds);
 
@@ -151,9 +151,12 @@ export default function () {
     params(token, clientId, 'finish'),
   );
   finishDuration.add(finish.timings.duration);
-  record(
-    check(finish, {
-      'attempt finished successfully': (response) => response.status === 200,
-    }),
-  );
+  const finished = check(finish, {
+    'attempt finished successfully': (response) => response.status === 200,
+  });
+  if (!finished) {
+    failFlow();
+    return;
+  }
+  flowFailures.add(0);
 }
