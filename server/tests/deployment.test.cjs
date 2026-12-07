@@ -15,7 +15,10 @@ const prepareIndexPosition = stagingScript.indexOf(
   'prepare-concurrency-indexes.cjs',
 );
 const migratePosition = stagingScript.indexOf('npx prisma migrate deploy');
-assert.ok(prepareIndexPosition >= 0, 'staging must prebuild concurrent indexes');
+assert.ok(
+  prepareIndexPosition >= 0,
+  'staging must prebuild concurrent indexes',
+);
 assert.ok(
   migratePosition > prepareIndexPosition,
   'index prebuild must run before Prisma migrations',
