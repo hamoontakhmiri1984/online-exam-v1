@@ -153,9 +153,14 @@ function ProfileSection({ currentUser }: { currentUser: UserType | null }) {
             autoComplete="name"
             placeholder="نام و نام خانوادگی"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (error) setError('');
+            }}
             onBlur={handleNameBlur}
-            className="mt-1 w-full border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-50 dark:focus:ring-brand-900 transition"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'profile-name-error' : undefined}
+            className={`mt-1 w-full border rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2.5 text-sm outline-none focus:ring-4 transition ${error ? 'border-danger-400 focus:border-danger-500 focus:ring-danger-50 dark:focus:ring-danger-950' : 'border-gray-200 dark:border-gray-600 focus:border-brand-400 focus:ring-brand-50 dark:focus:ring-brand-900'}`}
           />
           {justSaved && (
             <span className="mt-1.5 flex items-center gap-1 text-xs font-medium text-success-600 dark:text-success-500">
@@ -164,7 +169,7 @@ function ProfileSection({ currentUser }: { currentUser: UserType | null }) {
             </span>
           )}
           {error && (
-            <span className="mt-1.5 block text-xs font-medium text-danger-600 dark:text-danger-400">
+            <span id="profile-name-error" role="alert" className="mt-1.5 block text-xs font-medium text-danger-600 dark:text-danger-400">
               {error}
             </span>
           )}
