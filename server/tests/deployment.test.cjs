@@ -24,8 +24,8 @@ assert.ok(
 );
 
 const sha = 'a'.repeat(40);
-const apiImage = `ghcr.io/owner/exam-api:${sha}`;
-const webImage = `ghcr.io/owner/exam-web:${sha}`;
+const apiImage = \`ghcr.io/owner/exam-api:\${sha}\`;
+const webImage = \`ghcr.io/owner/exam-web:\${sha}\`;
 
 for (const scenario of [
   'success',
@@ -33,7 +33,7 @@ for (const scenario of [
   'api-health-failure',
   'web-health-failure',
 ]) {
-  test(`staging deployment: ${scenario}`, () => {
+  test(\`staging deployment: \${scenario}\`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-deploy-'));
     const tlsDir = path.join(dir, 'tls');
     fs.mkdirSync(tlsDir);
@@ -46,22 +46,22 @@ for (const scenario of [
         : ['online-exam-staging'];
     fs.writeFileSync(
       path.join(dir, 'server.env'),
-      'NODE_ENV=production\\n',
+      'NODE_ENV=production\n',
     );
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify(initialNames));
-    fs.writeFileSync(path.join(dir, 'sleep'), '#!/bin/sh\\nexit 0\\n', {
+    fs.writeFileSync(path.join(dir, 'sleep'), '#!/bin/sh\nexit 0\n', {
       mode: 0o755,
     });
     fs.writeFileSync(
       path.join(dir, 'docker'),
-      `#!/usr/bin/env node
+      \`#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
 const dir = process.env.TEST_DEPLOY_DIR;
 const stateFile = path.join(dir, 'state.json');
 let names = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\\\n');
+fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\n');
 let status = 0;
 
 if (args[0] === 'container' && args[1] === 'inspect') {
@@ -107,7 +107,7 @@ if (args[0] === 'ps') {
 
 fs.writeFileSync(stateFile, JSON.stringify(names));
 process.exitCode = status;
-`,
+\`,
       { mode: 0o755 },
     );
 
@@ -122,7 +122,7 @@ process.exitCode = status;
         {
           env: {
             ...process.env,
-            PATH: `${dir}:${process.env.PATH}`,
+            PATH: \`\${dir}:\${process.env.PATH}\`,
             DEPLOY_ENV_FILE: path.join(dir, 'server.env'),
             DEPLOY_TLS_DIR: tlsDir,
             TEST_DEPLOY_DIR: dir,
@@ -142,7 +142,7 @@ process.exitCode = status;
       const calls = fs
         .readFileSync(path.join(dir, 'calls'), 'utf8')
         .trim()
-        .split('\\n')
+        .split('\n')
         .map(JSON.parse);
       const finalNames = JSON.parse(
         fs.readFileSync(path.join(dir, 'state.json'), 'utf8'),
