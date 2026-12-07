@@ -5,8 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-// The production script must build large indexes outside Prisma's migration
-// transaction and only then run migrate deploy.
+// Staging builds concurrent indexes before applying Prisma migrations.
 const stagingScript = fs.readFileSync(
   path.resolve(__dirname, '../../deploy/staging.sh'),
   'utf8',
@@ -14,7 +13,7 @@ const stagingScript = fs.readFileSync(
 const prepareIndexPosition = stagingScript.indexOf(
   'prepare-concurrency-indexes.cjs',
 );
-const migratePosition = stagingScript.indexOf('npx prisma migrate deploy');
+const migratePosition = stagingScript.indexOf('prisma migrate deploy');
 assert.ok(
   prepareIndexPosition >= 0,
   'staging must prebuild concurrent indexes',
@@ -24,49 +23,114 @@ assert.ok(
   'index prebuild must run before Prisma migrations',
 );
 
-for (const scenario of ['success', 'migration-failure', 'health-failure']) {
+const sha = 'a'.repeat(40);
+const apiImage = `ghcr.io/owner/exam-api:${sha}`;
+const webImage = `ghcr.io/owner/exam-web:${sha}`;
+
+for (const scenario of [
+  'success',
+  'migration-failure',
+  'api-health-failure',
+  'web-health-failure',
+  'split-success',
+]) {
   test(`staging deployment: ${scenario}`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-deploy-'));
-    try {
-      fs.writeFileSync(path.join(dir, 'server.env'), 'NODE_ENV=production\n');
-      fs.writeFileSync(
-        path.join(dir, 'state.json'),
-        JSON.stringify(['online-exam-staging']),
-      );
-      fs.writeFileSync(path.join(dir, 'sleep'), '#!/bin/sh\nexit 0\n', {
-        mode: 0o755,
-      });
-      fs.writeFileSync(
-        path.join(dir, 'docker'),
-        `#!/usr/bin/env node
-const fs = require('node:fs'), path = require('node:path');
-const args = process.argv.slice(2), dir = process.env.TEST_DEPLOY_DIR;
+    const tlsDir = path.join(dir, 'tls');
+    fs.mkdirSync(tlsDir);
+    fs.writeFileSync(path.join(tlsDir, 'fullchain.pem'), 'test-cert');
+    fs.writeFileSync(path.join(tlsDir, 'privkey.pem'), 'test-key');
+
+    const initialNames =
+      scenario === 'web-health-failure' || scenario === 'split-success'
+        ? ['online-exam-staging-api', 'online-exam-staging-web']
+        : ['online-exam-staging'];
+    fs.writeFileSync(path.join(dir, 'server.env'), 'NODE_ENV=production\n');
+    fs.writeFileSync(
+      path.join(dir, 'state.json'),
+      JSON.stringify(initialNames),
+    );
+    fs.writeFileSync(path.join(dir, 'sleep'), '#!/bin/sh\nexit 0\n', {
+      mode: 0o755,
+    });
+    fs.writeFileSync(
+      path.join(dir, 'docker'),
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+const dir = process.env.TEST_DEPLOY_DIR;
 const stateFile = path.join(dir, 'state.json');
-let names = JSON.parse(fs.readFileSync(stateFile));
+let names = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
 fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\n');
 let status = 0;
-if (args[0] === 'container') status = names.includes(args.at(-1)) ? 0 : 1;
-if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
-if (args[0] === 'run' && args.includes('-d')) names.push('online-exam-staging');
-if (args[0] === 'rename') names = names.map(n => n === args[1] ? args[2] : n);
-if (args[0] === 'rm') names = names.filter(n => n !== args.at(-1));
-if (args[0] === 'inspect') console.log(process.env.TEST_DEPLOY_SCENARIO === 'health-failure' ? 'unhealthy' : 'healthy');
+
+if (args[0] === 'container' && args[1] === 'inspect') {
+  status = names.includes(args.at(-1)) ? 0 : 1;
+}
+if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) {
+  status =
+    process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
+}
+if (args[0] === 'run' && args.includes('-d')) {
+  const nameIndex = args.indexOf('--name');
+  if (nameIndex >= 0 && !names.includes(args[nameIndex + 1])) {
+    names.push(args[nameIndex + 1]);
+  }
+}
+if (args[0] === 'rename') {
+  names = names.map((name) =>
+    name === args[1] ? args[2] : name,
+  );
+}
+if (args[0] === 'rm') {
+  names = names.filter((name) => name !== args.at(-1));
+}
+if (args[0] === 'inspect') {
+  const containerName = args.at(-1);
+  const format = args[args.indexOf('--format') + 1] || '';
+  if (format.includes('Health.Status')) {
+    const failure =
+      (process.env.TEST_DEPLOY_SCENARIO === 'api-health-failure' &&
+        containerName === 'online-exam-staging-api') ||
+      (process.env.TEST_DEPLOY_SCENARIO === 'web-health-failure' &&
+        containerName === 'online-exam-staging-web');
+    console.log(failure ? 'unhealthy' : 'healthy');
+  } else {
+    console.log('running');
+  }
+}
+if (args[0] === 'ps') {
+  const filter = args.find((value) => value.startsWith('name='));
+  if (filter) {
+    for (const name of names.filter((value) =>
+      value.includes(filter.slice(5)),
+    )) {
+      console.log(name);
+    }
+  }
+}
+
 fs.writeFileSync(stateFile, JSON.stringify(names));
 process.exitCode = status;
 `,
-        { mode: 0o755 },
-      );
+      { mode: 0o755 },
+    );
+
+    try {
       const result = spawnSync(
         'bash',
         [
           path.resolve(__dirname, '../../deploy/staging.sh'),
-          `ghcr.io/owner/exam:${'a'.repeat(40)}`,
+          apiImage,
+          webImage,
         ],
         {
           env: {
             ...process.env,
             PATH: `${dir}:${process.env.PATH}`,
             DEPLOY_ENV_FILE: path.join(dir, 'server.env'),
+            DEPLOY_TLS_DIR: tlsDir,
             TEST_DEPLOY_DIR: dir,
             TEST_DEPLOY_SCENARIO: scenario,
           },
@@ -77,27 +141,42 @@ process.exitCode = status;
       assert.ifError(result.error);
       assert.equal(
         result.status,
-        scenario === 'success' ? 0 : 1,
+        scenario === 'success' || scenario === 'split-success' ? 0 : 1,
         result.stderr,
       );
+
       const calls = fs
         .readFileSync(path.join(dir, 'calls'), 'utf8')
         .trim()
         .split('\n')
         .map(JSON.parse);
+      const finalNames = JSON.parse(
+        fs.readFileSync(path.join(dir, 'state.json'), 'utf8'),
+      );
+
       assert.equal(
-        calls.some((c) => c[0] === 'stop'),
+        calls.some((call) => call[0] === 'stop'),
         scenario !== 'migration-failure',
       );
       assert.equal(
-        calls.some((c) => c[0] === 'start'),
-        scenario === 'health-failure',
+        calls.some((call) => call[0] === 'start'),
+        scenario === 'api-health-failure' || scenario === 'web-health-failure',
       );
-      assert.ok(
-        JSON.parse(fs.readFileSync(path.join(dir, 'state.json'))).includes(
-          'online-exam-staging',
-        ),
-      );
+
+      if (scenario === 'success' || scenario === 'split-success') {
+        assert.ok(finalNames.includes('online-exam-staging-api'));
+        assert.ok(finalNames.includes('online-exam-staging-web'));
+        assert.ok(finalNames.some((name) => name.includes('-rollback-')));
+      } else if (scenario === 'web-health-failure') {
+        assert.ok(finalNames.includes('online-exam-staging-api'));
+        assert.ok(finalNames.includes('online-exam-staging-web'));
+        assert.equal(
+          finalNames.some((name) => name.includes('-rollback-')),
+          false,
+        );
+      } else {
+        assert.deepEqual(finalNames, ['online-exam-staging']);
+      }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
