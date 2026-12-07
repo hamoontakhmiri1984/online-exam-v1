@@ -155,14 +155,20 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
       configurable: true,
       get: () => (active ? document.documentElement : null),
     });
-    document.documentElement.requestFullscreen = async () => {
-      active = true;
-      document.dispatchEvent(new Event('fullscreenchange'));
-    };
-    document.exitFullscreen = async () => {
-      active = false;
-      document.dispatchEvent(new Event('fullscreenchange'));
-    };
+    Object.defineProperty(Element.prototype, 'requestFullscreen', {
+      configurable: true,
+      value: async function requestFullscreen() {
+        active = true;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      },
+    });
+    Object.defineProperty(Document.prototype, 'exitFullscreen', {
+      configurable: true,
+      value: async function exitFullscreen() {
+        active = false;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      },
+    });
   });
 
   await page.goto('/exams/exam-a/take');
