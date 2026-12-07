@@ -38,7 +38,7 @@ router.get(
         include: {
           student: { select: { id: true, name: true, username: true } },
           events: {
-            where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT'] } },
+            where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT', 'WINDOW_BLUR'] } },
             select: { type: true, createdAt: true },
             orderBy: { createdAt: 'asc' },
           },
@@ -61,6 +61,12 @@ router.get(
       ).length,
       fullscreenExits: attempt.events
         .filter((event) => event.type === 'FULLSCREEN_EXIT')
+        .map((event) => event.createdAt.toISOString()),
+      windowBlurCount: attempt.events.filter(
+        (event) => event.type === 'WINDOW_BLUR',
+      ).length,
+      windowBlurs: attempt.events
+        .filter((event) => event.type === 'WINDOW_BLUR')
         .map((event) => event.createdAt.toISOString()),
     }));
 
@@ -87,7 +93,7 @@ router.get(
       where: { examId: exam.id, finishedAt: { not: null } },
       include: {
         events: {
-          where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT'] } },
+          where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT', 'WINDOW_BLUR'] } },
           select: { type: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
         },
@@ -107,6 +113,12 @@ router.get(
         ).length,
         fullscreenExits: attempt.events
           .filter((event) => event.type === 'FULLSCREEN_EXIT')
+          .map((event) => event.createdAt.toISOString()),
+        windowBlurCount: attempt.events.filter(
+          (event) => event.type === 'WINDOW_BLUR',
+        ).length,
+        windowBlurs: attempt.events
+          .filter((event) => event.type === 'WINDOW_BLUR')
           .map((event) => event.createdAt.toISOString()),
       })),
     );
