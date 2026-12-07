@@ -63,7 +63,7 @@ docker pull "$api_image"
 docker pull "$web_image"
 
 # Validate the proxy configuration and mounted TLS pair before migrations or downtime.
-docker run --rm \
+docker run --rm --network bridge --add-host api:host-gateway \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
   --entrypoint nginx "$web_image" -t
 
