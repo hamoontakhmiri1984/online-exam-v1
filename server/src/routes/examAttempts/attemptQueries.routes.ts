@@ -39,16 +39,16 @@ router.get(
           student: { select: { id: true, name: true, username: true } },
           events: {
             where: {
-            type: {
-              in: [
-                'TAB_HIDDEN',
-                'FULLSCREEN_EXIT',
-                'WINDOW_BLUR',
-                'COPY_ATTEMPT',
-                'PASTE_ATTEMPT',
-              ],
+              type: {
+                in: [
+                  'TAB_HIDDEN',
+                  'FULLSCREEN_EXIT',
+                  'WINDOW_BLUR',
+                  'COPY_ATTEMPT',
+                  'PASTE_ATTEMPT',
+                ],
+              },
             },
-          },
             select: { type: true, createdAt: true },
             orderBy: { createdAt: 'asc' },
           },
