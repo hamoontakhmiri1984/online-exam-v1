@@ -77,6 +77,8 @@ function ExamFormModal({
     showErrors &&
     (!Number.isFinite(durationMinutes) || durationMinutes <= 0);
   const groupsError = showErrors && groupIds.length === 0;
+  const hasInlineFieldErrors =
+    titleError || categoryError || dateError || timeError || durationError || groupsError;
 
   return (
     <Modal
@@ -110,9 +112,9 @@ function ExamFormModal({
           className="flex flex-col gap-3"
           noValidate
         >
-          {(validationError || saveError) && (
+          {((validationError && !hasInlineFieldErrors) || saveError) && (
             <div className="space-y-1.5">
-              {validationError && (
+              {validationError && !hasInlineFieldErrors && (
                 <p role="alert" className="form-inline-error">
                   {validationError}
                 </p>
@@ -147,14 +149,16 @@ function ExamFormModal({
               )}
             </div>
 
-            <div className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_select]:!border-rose-500' : ''}`}>
+            <div className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_.ui-select-trigger]:!border-rose-500' : ''}`}>
               <CategorySelect
                 label="دسته‌بندی"
                 value={category}
+                invalid={categoryError}
+                errorId="exam-category-error"
                 onChange={onCategoryChange}
               />
               {categoryError && (
-                <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <p id="exam-category-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
                   دسته‌بندی آزمون را انتخاب کنید.
                 </p>
               )}
