@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Maximize2, Minimize2 } from 'lucide-react';
 import AppLayout from '../../../components/AppLayout/AppLayout';
 import type { Exam } from '../../../api/examApi';
 import type { Question } from '../../../api/questionApi';
@@ -9,6 +9,8 @@ import type { AutosaveStatus } from '../../../hooks/useExamRunner/useExamAutosav
 interface QuestionScreenProps {
   exam: Exam;
   questions: Question[];
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   currentQuestion: Question | null;
   currentIndex: number;
   isLastQuestion: boolean;
@@ -27,6 +29,8 @@ interface QuestionScreenProps {
 function QuestionScreen({
   exam,
   questions,
+  isFullscreen,
+  onToggleFullscreen,
   currentQuestion,
   currentIndex,
   isLastQuestion,
@@ -50,8 +54,18 @@ function QuestionScreen({
             سوال {(currentIndex + 1).toLocaleString('fa-IR')} از{' '}
             {questions.length.toLocaleString('fa-IR')}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <TimerBadge timeLeft={timeLeft} />
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? 'خروج از تمام‌صفحه' : 'ورود به تمام‌صفحه'}
+              title={isFullscreen ? 'خروج از تمام‌صفحه' : 'ورود به تمام‌صفحه'}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+              <span>{isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'}</span>
+            </button>
           </div>
         </div>
 
