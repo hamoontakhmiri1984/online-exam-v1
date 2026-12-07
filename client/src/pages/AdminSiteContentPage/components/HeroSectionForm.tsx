@@ -34,6 +34,10 @@ function HeroSectionForm({ initialData, saving, onSave }: HeroSectionFormProps) 
   const [trustPoints, setTrustPoints] = useState<string[]>(() =>
     readStringArray(initialData, 'trustPoints')
   );
+  const [attempted, setAttempted] = useState(false);
+  const titleError = attempted && !title.trim();
+  const subtitleError = attempted && !subtitle.trim();
+  const ctaTextError = attempted && !ctaText.trim();
 
   async function restoreDefaultHero() {
     if (saving) return;
@@ -67,11 +71,8 @@ function HeroSectionForm({ initialData, saving, onSave }: HeroSectionFormProps) 
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !subtitle.trim() || !ctaText.trim() || trustPoints.some(p => !p.trim())) {
-      setFormError('عنوان، زیرعنوان، متن دکمه و نکته‌های افزوده‌شده را کامل کنید.');
-      notifySaveError('عنوان، زیرعنوان، متن دکمه و نکته‌های افزوده‌شده را کامل کنید.');
-      return;
-    }
+    setAttempted(true);
+    if (!title.trim() || !subtitle.trim() || !ctaText.trim() || trustPoints.some(p => !p.trim())) return;
     setFormError('');
     const saved = await onSave({
       title: title.trim(),
@@ -109,44 +110,62 @@ function HeroSectionForm({ initialData, saving, onSave }: HeroSectionFormProps) 
         <button type="button" disabled={saving} onClick={() => setShowRestoreConfirm(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300/60 px-3 py-2 text-brand-ink hover:bg-violet-100/70 disabled:opacity-50 dark:hover:bg-violet-400/10"><RotateCcw size={14}/>بازگردانی متن استاندارد</button>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>عنوان اصلی</label>
+        <label htmlFor="hero-title" className={labelClass}>عنوان اصلی</label>
         <input
+          id="hero-title"
           value={title}
+          aria-invalid={Boolean(titleError)}
+          aria-describedby={titleError ? 'hero-title-error' : undefined}
           onChange={(e) => setTitle(e.target.value)}
-          className={inputClass}
+          className={inputClass + (titleError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
           placeholder="برگزاری آزمون آنلاین، بدون دردسر"
         />
+        {titleError && <p id="hero-title-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">عنوان اصلی را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>زیرعنوان</label>
+        <label htmlFor="hero-subtitle" className={labelClass}>زیرعنوان</label>
         <textarea
+          id="hero-subtitle"
           value={subtitle}
+          aria-invalid={Boolean(subtitleError)}
+          aria-describedby={subtitleError ? 'hero-subtitle-error' : undefined}
           onChange={(e) => setSubtitle(e.target.value)}
           rows={3}
-          className={`${inputClass} resize-y`}
+          className={inputClass + ' resize-y' + (subtitleError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
           placeholder="بانک سوال بساز، آزمون زمان‌دار طراحی کن..."
         />
+        {subtitleError && <p id="hero-subtitle-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">زیرعنوان را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-1.5 sm:w-64">
-        <label className={labelClass}>متنِ دکمه‌ی CTA</label>
+        <label htmlFor="hero-cta-text" className={labelClass}>متنِ دکمه‌ی CTA</label>
         <input
+          id="hero-cta-text"
           value={ctaText}
+          aria-invalid={Boolean(ctaTextError)}
+          aria-describedby={ctaTextError ? 'hero-cta-text-error' : undefined}
           onChange={(e) => setCtaText(e.target.value)}
-          className={inputClass}
+          className={inputClass + (ctaTextError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {ctaTextError && <p id="hero-cta-text-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">متن دکمه را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <label className={labelClass}>نکته‌های اعتمادساز</label>
         {trustPoints.map((point, index) => (
           <div key={index} className="flex gap-2">
-            <input
-              value={point}
-              onChange={(e) => updatePoint(index, e.target.value)}
-              className={inputClass}
-            />
+            <div className="min-w-0 flex-1">
+              <input
+                id={'hero-trust-point-' + index}
+                value={point}
+                aria-invalid={attempted && !point.trim()}
+                aria-describedby={attempted && !point.trim() ? 'hero-trust-point-error-' + index : undefined}
+                onChange={(e) => updatePoint(index, e.target.value)}
+                className={inputClass + (attempted && !point.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
+              />
+              {attempted && !point.trim() && <p id={'hero-trust-point-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">این نکته را کامل کنید یا حذف کنید.</p>}
+            </div>
             <button
               type="button"
               onClick={() => removePoint(index)}
