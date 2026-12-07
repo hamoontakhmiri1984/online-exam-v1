@@ -38,12 +38,7 @@ async function ensureIndex({ name, createSql, isCorrect }) {
 
   await prisma.$executeRawUnsafe(createSql);
   const created = await findIndex(name);
-  if (
-    !created ||
-    !created.isValid ||
-    !created.isReady ||
-    !isCorrect(created)
-  ) {
+  if (!created || !created.isValid || !created.isReady || !isCorrect(created)) {
     throw new Error(`Index verification failed: ${name}`);
   }
 }
@@ -58,7 +53,9 @@ async function main() {
   // A brand-new database has no legacy tables yet. Prisma Migrate will create
   // them and its transaction-safe migration will build the indexes afterward.
   if (!tables.attemptsExist || !tables.notificationsExist) {
-    console.log('Concurrency index prebuild skipped: legacy tables do not exist yet.');
+    console.log(
+      'Concurrency index prebuild skipped: legacy tables do not exist yet.',
+    );
     return;
   }
 
