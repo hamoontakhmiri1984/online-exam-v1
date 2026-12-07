@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "predev": "prisma generate && prisma migrate deploy",
-    "dev": "node --watch --require ts-node/register/transpile-only src/server.ts",
+    "dev": "node --env-file=.env --watch --require ts-node/register/transpile-only src/server.ts",
     "build": "tsc",
     "test": "node scripts/run-tests.cjs",
     "start": "node dist/server.js",

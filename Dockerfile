@@ -12,6 +12,8 @@ RUN npm run build -w server
 RUN npm prune --omit=dev --workspace server --include-workspace-root --ignore-scripts
 
 FROM node:22-bookworm-slim
+# Set before Node starts; Compose keeps the same value explicit for production.
+ENV UV_THREADPOOL_SIZE=8
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json ./

@@ -19,8 +19,8 @@ chmod 644 "$TLS_DIR/privkey.pem"
 python3 - <<'PY'
 import os, secrets
 from pathlib import Path
-values = dict(NODE_ENV="production", DATABASE_URL="postgresql://examuser:ci-only-private-pg@postgres:5432/examdb",
-    REDIS_URL="redis://:ci-only-private-cache@redis:6379", JWT_ACCESS_SECRET=secrets.token_hex(32),
+values = dict(NODE_ENV="production", DATABASE_URL="postgresql://examuser:ci-only-private-pg@postgres:5432/examdb?connection_limit=20&pool_timeout=10",
+    REDIS_URL="redis://:ci-only-private-cache@redis:6379", UV_THREADPOOL_SIZE="8", JWT_ACCESS_SECRET=secrets.token_hex(32),
     JWT_REFRESH_SECRET=secrets.token_hex(32), JWT_RESET_SECRET=secrets.token_hex(32), CLIENT_URL="https://exam.ci-domain.ir", SERVER_URL="https://exam.ci-domain.ir/api",
     OTP_EMAIL_FROM="ci@ci-domain.ir", ZARINPAL_SANDBOX="false", ZARINPAL_MERCHANT_ID="ci-not-a-real-merchant",
     S3_ACCESS_KEY_ID="ci-not-real", S3_SECRET_ACCESS_KEY="ci-not-real", S3_ENDPOINT="https://storage.invalid",

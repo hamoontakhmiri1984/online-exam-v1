@@ -9,8 +9,12 @@ if [ ! -f .env.test ]; then
   node <<'JS'
 const fs = require('node:fs');
 const config = require('dotenv').parse(fs.readFileSync('.env'));
-const db = new URL(config.DATABASE_URL); db.pathname = '/examdb_test';
-const redis = new URL(config.REDIS_URL); redis.pathname = '/1';
+const db = new URL(config.DATABASE_URL);
+db.pathname = '/examdb_test';
+db.searchParams.set('connection_limit', '5');
+db.searchParams.set('pool_timeout', '10');
+const redis = new URL(config.REDIS_URL);
+redis.pathname = '/1';
 fs.writeFileSync('.env.test', `DATABASE_URL=${db}\nREDIS_URL=${redis}\n`, {mode:0o600});
 JS
 fi

@@ -32,8 +32,12 @@ if (db && (decodeURIComponent(db.password) !== settings.POSTGRES_PASSWORD || dec
 if (existing.S3_ACCESS_KEY_ID && existing.S3_ACCESS_KEY_ID !== settings.MINIO_ROOT_USER) throw new Error('Existing storage user disagrees; no files changed');
 if (existing.S3_SECRET_ACCESS_KEY && existing.S3_SECRET_ACCESS_KEY !== settings.MINIO_ROOT_PASSWORD) throw new Error('Existing storage settings disagree; no files changed');
 const encode = encodeURIComponent;
+const databaseUrl = db || new URL(`postgresql://${encode(settings.POSTGRES_USER)}:${encode(settings.POSTGRES_PASSWORD)}@127.0.0.1:5432/${settings.POSTGRES_DB}?schema=public`);
+if (!databaseUrl.searchParams.has('connection_limit')) databaseUrl.searchParams.set('connection_limit', '10');
+if (!databaseUrl.searchParams.has('pool_timeout')) databaseUrl.searchParams.set('pool_timeout', '10');
 const replacements = {
- DATABASE_URL: existing.DATABASE_URL || `postgresql://${encode(settings.POSTGRES_USER)}:${encode(settings.POSTGRES_PASSWORD)}@127.0.0.1:5432/${settings.POSTGRES_DB}?schema=public`,
+ DATABASE_URL: databaseUrl.toString(),
+ UV_THREADPOOL_SIZE: existing.UV_THREADPOOL_SIZE || '8',
  REDIS_URL: `redis://:${encode(settings.REDIS_PASSWORD)}@127.0.0.1:${cache?.port || 6379}${cache?.pathname || ''}`,
  S3_ACCESS_KEY_ID: settings.MINIO_ROOT_USER, S3_SECRET_ACCESS_KEY: settings.MINIO_ROOT_PASSWORD,
  S3_BUCKET: settings.S3_BUCKET,

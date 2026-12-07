@@ -4,6 +4,7 @@ x-logging: &logging
   options: {max-size: "10m", max-file: "3"}
 x-app: &app
   image: ${API_IMAGE:?Set an immutable backend image tag}
+  # UV_THREADPOOL_SIZE passes through from SERVER_ENV_FILE; the image defaults it to 8.
   env_file: ${SERVER_ENV_FILE:?Set absolute path to production server.env}
   environment:
     NODE_ENV: production
@@ -87,13 +88,13 @@ services:
       redis: {condition: service_healthy}
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set production Redis password}
-    command: ["sh", "-ec", 'exec redis-server --appendonly yes --replicaof redis 6379 --masterauth "$REDIS_PASSWORD" --requirepass "$REDIS_PASSWORD"']
+    command: ["sh", "-ec", 'exec redis-server --appendonly yes --replicaof redis 6379 --masterauth "$$REDIS_PASSWORD" --requirepass "$$REDIS_PASSWORD"']
     volumes: ["redis-replica-data:/data"]
     networks: [backend]
     logging: *logging
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"']
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"']
       interval: 5s
       timeout: 3s
       retries: 20
