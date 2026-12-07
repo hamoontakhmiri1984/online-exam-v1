@@ -28,3 +28,5 @@
 - Workflow استقرار staging فقط `contents: read`، `actions: read` و `packages: write` دارد؛ مجوز نوشتن package صرفاً برای انتشار image در GHCR است.
 - پیش از استقرار، workflow باید آخرین اجرای `push` روی `main` را برای همان SHA پیدا کند و فقط در صورت اتمام موفق همان اجرا ادامه دهد. وجود یک اجرای موفق قدیمی‌تر کافی نیست؛ اجرای جدیدترِ درحال اجرا یا ناموفق باید انتشار را متوقف کند.
 - در تنظیمات GitHub، برای شاخهٔ `main` یک Branch protection rule یا Ruleset فعال کنید: ادغام فقط از طریق Pull Request، الزام موفقیت checkهای `build-and-test`، `container-build`، `local-compose-smoke` و `production-compose-smoke`، ممنوعیت force-push و حذف شاخه. وضعیت این تنظیمات در رابط GitHub قابل مدیریت است و صرفاً با تغییر فایل workflow فعال نمی‌شود.
+
+- اکشن‌های رسمی GitHub در workflowها با SHA کامل commit پین شده‌اند؛ Dependabot هر هفته نسخه‌های جدید را بررسی می‌کند. نسخه‌ها را فقط از release رسمی upstream به‌روزرسانی کنید.
