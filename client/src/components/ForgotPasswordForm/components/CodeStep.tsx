@@ -1,6 +1,7 @@
 import Button from '../../Button/Button';
 import OtpInput from '../../OtpInput/OtpInput';
 import Captcha from '../../Captcha/Captcha';
+import FieldError from '../../FieldError/FieldError';
 import { OTP_CODE_LENGTH } from '../../../constants/otp';
 import { formatCountdown } from '../../../utils/formatCountdown';
 import type { CaptchaAnswer } from '../../../api/authApi';
@@ -9,10 +10,11 @@ type Props = {
   identifier: string;
   code: string;
   onCodeChange: (value: string) => void;
-  hasError: boolean;
+  error?: string;
   cooldown: number;
   captcha: CaptchaAnswer | null;
   captchaRequired: boolean;
+  captchaError?: string;
   onCaptchaChange: (value: CaptchaAnswer | null) => void;
   captchaResetSignal: number;
   resending: boolean;
@@ -26,10 +28,10 @@ function CodeStep({
   identifier,
   code,
   onCodeChange,
-  hasError,
+  error,
   cooldown,
-  captcha,
   captchaRequired,
+  captchaError,
   onCaptchaChange,
   captchaResetSignal,
   resending,
@@ -42,10 +44,7 @@ function CodeStep({
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
         کد تایید به{' '}
-        <span
-          dir="ltr"
-          className="font-medium text-gray-700 dark:text-gray-200"
-        >
+        <span dir="ltr" className="font-medium text-gray-700 dark:text-gray-200">
           {identifier}
         </span>{' '}
         ارسال شد
@@ -56,7 +55,8 @@ function CodeStep({
         length={OTP_CODE_LENGTH}
         value={code}
         onChange={onCodeChange}
-        error={hasError}
+        error={Boolean(error)}
+        errorMessage={error}
       />
 
       {cooldown > 0 ? (
@@ -65,11 +65,16 @@ function CodeStep({
         </p>
       ) : (
         <div className="flex flex-col items-center gap-2">
-          {captchaRequired && <Captcha onChange={onCaptchaChange} resetSignal={captchaResetSignal} />}
+          {captchaRequired && (
+            <>
+              <Captcha onChange={onCaptchaChange} resetSignal={captchaResetSignal} />
+              <FieldError message={captchaError} />
+            </>
+          )}
           <button
             type="button"
             onClick={onResend}
-            disabled={loading || resending || (captchaRequired && !captcha)}
+            disabled={loading || resending}
             className="cursor-pointer text-xs text-brand-ink hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
           >
             {resending ? 'در حال ارسال...' : 'ارسال مجدد کد'}
@@ -77,7 +82,7 @@ function CodeStep({
         </div>
       )}
 
-      <Button type="submit" disabled={loading || resending || code.length !== OTP_CODE_LENGTH}>
+      <Button type="submit" disabled={loading || resending}>
         {loading ? 'در حال بررسی...' : 'تایید کد'}
       </Button>
       <button

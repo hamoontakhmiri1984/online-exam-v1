@@ -15,7 +15,6 @@ type OtpStepProps = {
   resendSignal: number;
   resendAvailableAt?: number;
   captchaSlot?: ReactNode;
-
   onCodeChange: (value: string) => void;
   onBack: () => void;
   onResend: () => void;
@@ -51,48 +50,33 @@ function OtpStep({
   }, [resendSignal, resendAvailableAt]);
 
   useEffect(() => {
-    if (cooldown <= 0) {
-      return;
-    }
-
+    if (cooldown <= 0) return;
     const timer = window.setInterval(() => {
       setCooldown((current) => Math.max(0, current - 1));
     }, 1000);
-
-    return () => {
-      window.clearInterval(timer);
-    };
+    return () => window.clearInterval(timer);
   }, [cooldown]);
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      {error && (
-        <p className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-600 dark:border-danger-900 dark:bg-danger-950/40 dark:text-danger-400">
-          {error}
-        </p>
-      )}
-
       <p className="text-sm text-gray-500 dark:text-gray-400">
         کد تایید به{' '}
-        <span
-          dir="ltr"
-          className="font-medium text-gray-700 dark:text-gray-200"
-        >
+        <span dir="ltr" className="font-medium text-gray-700 dark:text-gray-200">
           {identifier}
         </span>{' '}
         ارسال شد
       </p>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <label className="text-sm text-gray-600 dark:text-gray-300">
           کد تایید
         </label>
-
         <OtpInput
           length={OTP_CODE_LENGTH}
           value={code}
           onChange={onCodeChange}
           error={Boolean(error)}
+          errorMessage={error}
           disabled={loading || resending}
         />
       </div>
@@ -108,13 +92,13 @@ function OtpStep({
         {resending
           ? 'در حال ارسال مجدد...'
           : cooldown > 0
-            ? `ارسال مجدد در ${formatCountdown(cooldown)}`
+            ? 'ارسال مجدد در ' + formatCountdown(cooldown)
             : 'ارسال مجدد کد'}
       </button>
 
       <Button
         type="submit"
-        disabled={loading || resending || code.length !== OTP_CODE_LENGTH}
+        disabled={loading || resending}
       >
         {loading ? 'در حال بررسی...' : 'تأیید و ورود'}
       </Button>
