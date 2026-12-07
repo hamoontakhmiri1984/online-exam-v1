@@ -3,6 +3,10 @@ set -euo pipefail
 
 script="$(cd "$(dirname "$0")/.." && pwd)/staging.sh"
 sha="0123456789abcdef0123456789abcdef01234567"
+workflow="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/staging.yml"
+grep -Fq 'status=completed' "$workflow"
+grep -Fq '.conclusion == "success"' "$workflow"
+
 base="ghcr.io/example/online-exam-v1"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
