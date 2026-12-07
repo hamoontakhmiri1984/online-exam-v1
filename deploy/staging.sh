@@ -62,6 +62,11 @@ flock -n 9 || { echo "Another staging deployment is running" >&2; exit 1; }
 docker pull "$api_image"
 docker pull "$web_image"
 
+# Validate the proxy configuration and mounted TLS pair before migrations or downtime.
+docker run --rm --network bridge --add-host api:host-gateway \
+  --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
+  --entrypoint nginx "$web_image" -t
+
 # Run schema/index preparation before replacing containers. Rollback never reverses migrations.
 docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_image" node scripts/prepare-concurrency-indexes.cjs
 docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_image" npx --no-install prisma migrate deploy
