@@ -1,0 +1,65 @@
+# استقرار محیط Staging
+
+این گردش‌کار دو تصویر مستقل API و Web را از یک commit می‌سازد و فقط در صورت موفقیت CI همان SHA اجازهٔ استقرار می‌دهد. هر دو تصویر با tag کامل commit منتشر می‌شوند؛ از tag متغیر `latest` استفاده نمی‌شود.
+
+## تنظیم GitHub
+
+در GitHub، Environment با نام `staging` باید این موارد را داشته باشد:
+
+**Variables**
+- `STAGING_HOST`: نام DNS میزبان staging، بدون scheme یا مسیر.
+- `STAGING_USER`: کاربر SSH میزبان.
+- `STAGING_GOOGLE_CLIENT_ID` (اختیاری): شناسهٔ عمومی OAuth برای build فرانت‌اند.
+
+**Secrets**
+- `STAGING_SSH_KEY`: کلید خصوصی SSH.
+- `STAGING_KNOWN_HOSTS`: محتوای pin‌شدهٔ known_hosts برای میزبان.
+
+Workflow از مسیر Actions → Deploy staging و روی شاخهٔ `main` به‌صورت دستی اجرا می‌شود. قبل از build، وجود CI موفق برای دقیقاً همان `GITHUB_SHA` را بررسی می‌کند.
+
+## آماده‌سازی میزبان
+
+پیش‌نیازها:
+- Linux با Docker Engine، Bash و `flock`.
+- فایل محیط API در `/opt/online-exam/server.env` با تنظیمات معتبر دیتابیس، Redis، S3 و سرویس‌های موردنیاز.
+- فایل‌های TLS در `/opt/online-exam/tls/fullchain.pem` و `/opt/online-exam/tls/privkey.pem`.
+- پورت‌های عمومی 80 و 443 برای کانتینر Web آزاد باشند.
+- میزبان باید برای pull تصویرهای خصوصی GHCR دسترسی `read:packages` داشته باشد؛ ورود رجیستری را روی خود میزبان با credential محدود و روش امن Docker تنظیم کنید. توکن رجیستری را داخل مخزن یا workflow قرار ندهید.
+
+API عمداً با `--network host` اجرا می‌شود تا تنظیمات فعلی `server.env` که ممکن است به PostgreSQL/Redis روی localhost اشاره کنند، تغییر نکند. Web در شبکهٔ bridge اجرا می‌شود و نام میزبان `api` از طریق `host-gateway` به API روی میزبان می‌رسد. بنابراین:
+- API باید روی پورت 4000 میزبان listen کند.
+- فایروال میزبان باید دسترسی عمومی مستقیم به TCP/4000 را مسدود کند و فقط ترافیک لازم از Docker bridge را مجاز بداند.
+- فقط Web روی پورت‌های 80 و 443 منتشر می‌شود.
+- گواهی TLS باید برای کاربر nginx داخل تصویر خواندنی باشد؛ مسیر و زنجیرهٔ پوشه‌ها را مطابق مجوزهای امن میزبان تنظیم کنید.
+
+مسیرهای محیطی را می‌توان از طریق متغیرهای remote `DEPLOY_ENV_FILE` و `DEPLOY_TLS_DIR` تغییر داد؛ مقدار پیش‌فرض به‌ترتیب همان دو مسیر بالا است.
+
+## رفتار استقرار و rollback
+
+1. workflow هر دو تصویر API و Web را با SHA یکسان build و push می‌کند.
+2. هر دو تصویر روی میزبان pull می‌شوند؛ سپس آماده‌سازی index و `prisma migrate deploy` پیش از جایگزینی برنامه اجرا می‌شود.
+3. کانتینر API بالا می‌آید و باید health check داخلی Docker را پاس کند.
+4. کانتینر Web با همان SHA بالا می‌آید و health check آن از مسیر HTTPS داخلی Nginx، سلامت API پشت reverse proxy را نیز بررسی می‌کند.
+5. runner پس از SSH، `https://STAGING_HOST/api/health` را از بیرون بررسی می‌کند. شکست هر مرحله باعث fail شدن workflow می‌شود.
+
+اگر deploy در مرحلهٔ جایگزینی شکست بخورد، اسکریپت کانتینرهای جدید را حذف و کانتینرهای قبلی را با نام اصلی start می‌کند. migration دیتابیس عمداً reverse نمی‌شود؛ migrationها باید برای rollout و rollback برنامه backward-compatible باشند.
+
+پس از deploy موفق، کانتینرهای قبلی با نام‌هایی مانند `online-exam-staging-api-rollback-<suffix>` و `online-exam-staging-web-rollback-<suffix>` نگهداری می‌شوند. suffix واقعی در خروجی SSH workflow چاپ می‌شود. برای rollback دستی یک جفت کامل، از همان suffix استفاده کنید:
+
+```bash
+docker stop --time 20 online-exam-staging-web online-exam-staging-api
+docker rm online-exam-staging-web online-exam-staging-api
+docker rename online-exam-staging-api-rollback-<suffix> online-exam-staging-api
+docker rename online-exam-staging-web-rollback-<suffix> online-exam-staging-web
+docker start online-exam-staging-api
+# منتظر healthy شدن API بمانید:
+docker inspect --format '{{.State.Health.Status}}' online-exam-staging-api
+docker start online-exam-staging-web
+docker inspect --format '{{.State.Health.Status}}' online-exam-staging-web
+```
+
+در نخستین rollout از اسکریپت قدیمی که فقط کانتینر `online-exam-staging` داشت، backup فقط API قبلی است و Web قبلی وجود ندارد؛ در آن حالت rollback به توپولوژی قدیمی API-only برمی‌گردد. پس از اولین deploy موفق دو‌سرویسی، rollbackهای بعدی شامل هر دو کانتینر خواهند بود.
+
+## آنچه این workflow اثبات نمی‌کند
+
+سبز بودن workflow به‌تنهایی اثبات ظرفیت، دسترس‌پذیری بالا، صحت ارسال OTP، پرداخت واقعی، دسترسی S3، backup/restore یا مانیتورینگ خارجی نیست. اجرای واقعی staging به میزبان، DNS/TLS، SSH، تنظیمات Docker/GHCR و اعتبارنامه‌های provider نیاز دارد. Redis standalone فعلی نیز همچنان توپولوژی اولیه است؛ Redis Cluster در Issue #61 جداگانه پیگیری می‌شود.

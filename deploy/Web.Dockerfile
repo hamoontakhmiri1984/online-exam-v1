@@ -11,8 +11,10 @@ ARG VITE_GOOGLE_CLIENT_ID=
 RUN npm run build -w client
 
 FROM nginx:stable-alpine
+RUN apk add --no-cache curl
 COPY deploy/nginx.production.conf /etc/nginx/nginx.conf
 COPY --from=build /app/client/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 8080 8443
+HEALTHCHECK --interval=10s --timeout=6s --start-period=15s --retries=6 CMD curl --fail --silent --show-error --insecure https://127.0.0.1:8443/api/health >/dev/null || exit 1
 ENTRYPOINT ["nginx", "-g", "daemon off;"]

@@ -54,6 +54,12 @@ jobs:
       - name: Validate k6 scenario syntax
         run: node --input-type=module --check < deploy/load-tests/exam-concurrency.js
 
+      - name: Validate staging deployment contract
+        run: |
+          bash -n deploy/staging.sh
+          bash -n deploy/tests/test_staging_contract.sh
+          bash deploy/tests/test_staging_contract.sh
+
       - uses: actions/setup-node@v6
         with:
           node-version: 22
