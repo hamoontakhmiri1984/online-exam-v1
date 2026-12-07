@@ -52,7 +52,7 @@ jobs:
       GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Validate k6 scenario syntax
         run: node --input-type=module --check < deploy/load-tests/exam-concurrency.js
@@ -63,7 +63,7 @@ jobs:
           bash -n deploy/tests/test_staging_contract.sh
           bash deploy/tests/test_staging_contract.sh
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
           cache: npm
@@ -120,7 +120,7 @@ jobs:
       - name: Run browser and accessibility checks
         run: npm run test:e2e -w client
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: browser-results
@@ -147,7 +147,7 @@ jobs:
   container-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build backend image
         run: |
           docker build --tag online-exam-api:ci .
@@ -157,8 +157,8 @@ jobs:
   local-compose-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
       - name: Generate local credentials and validate Compose
@@ -184,7 +184,7 @@ jobs:
   production-compose-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install encryption tool
         run: sudo apt-get update && sudo apt-get install -y age
       - name: Build production application images

@@ -13,6 +13,17 @@ grep -Fq '.[0].conclusion == "success"' "$workflow"
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
 
+
+workflow_dir="$(cd "$(dirname "$0")/../../.github/workflows" && pwd)"
+for workflow_file in "$workflow_dir"/*.yml; do
+  while IFS= read -r action_line; do
+    [[ "$action_line" =~ ^[[:space:]]*uses:[[:space:]]*actions/[^[:space:]@]+@[0-9a-f]{40}[[:space:]]+#.*$ ]] || {
+      echo "Workflow action is not pinned to a full commit SHA: $action_line" >&2
+      exit 1
+    }
+  done < <(grep -E '^[[:space:]]*uses:[[:space:]]*actions/' "$workflow_file")
+done
+
 base="ghcr.io/example/online-exam-v1"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
