@@ -48,14 +48,14 @@ function NewPasswordStep({
         autoComplete="new-password"
         placeholder="دوباره وارد کن"
         value={confirmPassword}
-        error={confirmPasswordError}
+        error={
+          confirmPasswordError ??
+          (confirmPassword && confirmPassword !== newPassword
+            ? 'با رمز عبور بالا یکسان نیست'
+            : undefined)
+        }
         reserveErrorSpace
         onChange={(e) => onConfirmPasswordChange(e.target.value)}
-        error={
-          confirmPassword && confirmPassword !== newPassword
-            ? 'با رمز عبور بالا یکسان نیست'
-            : undefined
-        }
       />
       <Button type="submit" disabled={loading}>
         {loading ? 'در حال ثبت...' : 'تغییر رمز عبور'}
