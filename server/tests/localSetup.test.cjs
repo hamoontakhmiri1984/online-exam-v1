@@ -20,11 +20,9 @@ function createProject(existingServerEnv) {
     );
   }
   if (existingServerEnv) {
-    fs.writeFileSync(
-      path.join(root, 'server/.env'),
-      existingServerEnv,
-      { mode: 0o600 },
-    );
+    fs.writeFileSync(path.join(root, 'server/.env'), existingServerEnv, {
+      mode: 0o600,
+    });
   }
   return root;
 }
@@ -111,17 +109,18 @@ test('local setup uses bounded pool defaults', () => {
 });
 
 test('local setup preserves explicit pool and worker values', () => {
-  const existingServerEnv = [
-    'NODE_ENV=development',
-    'DATABASE_URL=postgresql://examuser:exam-pass@127.0.0.1:5432/examdb?schema=public&connection_limit=6',
-    'REDIS_URL=redis://:redis-pass@127.0.0.1:6379/0',
-    'UV_THREADPOOL_SIZE=12',
-    'S3_ACCESS_KEY_ID=examstorage',
-    'S3_SECRET_ACCESS_KEY=storage-pass',
-    'S3_BUCKET=exam-platform-uploads',
-    `JWT_ACCESS_SECRET=${'a'.repeat(40)}`,
-    `JWT_REFRESH_SECRET=${'b'.repeat(40)}`,
-  ].join('\n') + '\n';
+  const existingServerEnv =
+    [
+      'NODE_ENV=development',
+      'DATABASE_URL=postgresql://examuser:exam-pass@127.0.0.1:5432/examdb?schema=public&connection_limit=6',
+      'REDIS_URL=redis://:redis-pass@127.0.0.1:6379/0',
+      'UV_THREADPOOL_SIZE=12',
+      'S3_ACCESS_KEY_ID=examstorage',
+      'S3_SECRET_ACCESS_KEY=storage-pass',
+      'S3_BUCKET=exam-platform-uploads',
+      `JWT_ACCESS_SECRET=${'a'.repeat(40)}`,
+      `JWT_REFRESH_SECRET=${'b'.repeat(40)}`,
+    ].join('\n') + '\n';
   const root = createProject(existingServerEnv);
   try {
     const result = runSetup(root);
