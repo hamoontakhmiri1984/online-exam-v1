@@ -100,6 +100,23 @@ class OperationsTests(unittest.TestCase):
         self.assertIn("Docker storage path could not be checked", failures)
         self.assertEqual(disk_usage.call_count, 1)
 
+    def test_backup_and_monitor_services_require_docker(self):
+        systemd_dir = Path(__file__).parents[1] / "systemd"
+        for name in (
+            "online-exam-backup.service",
+            "online-exam-monitor.service",
+        ):
+            with self.subTest(unit=name):
+                lines = (systemd_dir / name).read_text().splitlines()
+                directives = {
+                    key: value.split()
+                    for line in lines
+                    if "=" in line and not line.lstrip().startswith("#")
+                    for key, value in [line.split("=", 1)]
+                }
+                self.assertIn("docker.service", directives.get("After", []))
+                self.assertIn("docker.service", directives.get("Wants", []))
+
     def test_dump_failure_never_uploads_or_marks_success(self):
         dump = MagicMock()
         dump.wait.return_value = 1
