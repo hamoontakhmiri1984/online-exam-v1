@@ -56,6 +56,72 @@ export async function loadAccessibleExam(
   return { exam, allowed: hasAttempt > 0 };
 }
 
+// A narrow projection for high-frequency attempt routes. Avoid loading every
+// attempt count or unrelated exam-group IDs on each autosave/event request.
+const attemptExamSelect = {
+  id: true,
+  scheduledAt: true,
+  durationMinutes: true,
+  allowReview: true,
+  status: true,
+  instructorId: true,
+} satisfies Prisma.ExamSelect;
+
+type AttemptAccessibleExam = Prisma.ExamGetPayload<{
+  select: typeof attemptExamSelect;
+}>;
+
+/**
+ * Check attempt-route access using only the fields those handlers need.
+ * Student membership and prior-attempt access are evaluated by bounded
+ * relation selections; no count aggregation or stale Redis authorization
+ * cache is involved.
+ */
+export async function loadAccessibleExamForAttempt(
+  examId: string,
+  userId: string,
+  role: Role,
+): Promise<{ exam: AttemptAccessibleExam | null; allowed: boolean }> {
+  if (role !== 'Student') {
+    const exam = await prisma.exam.findUnique({
+      where: { id: examId },
+      select: attemptExamSelect,
+    });
+    if (!exam) return { exam: null, allowed: false };
+    if (role === 'SuperAdmin') return { exam, allowed: true };
+    return { exam, allowed: exam.instructorId === userId };
+  }
+
+  const exam = await prisma.exam.findUnique({
+    where: { id: examId },
+    select: {
+      ...attemptExamSelect,
+      groups: {
+        where: {
+          approvalStatus: 'Approved',
+          students: { some: { id: userId } },
+        },
+        select: { id: true },
+        take: 1,
+      },
+      attempts: {
+        where: { studentId: userId },
+        select: { id: true },
+        take: 1,
+      },
+    },
+  });
+  if (!exam) return { exam: null, allowed: false };
+
+  const { groups, attempts, ...details } = exam;
+  return {
+    exam: details,
+    allowed:
+      details.status === 'Published' &&
+      (groups.length > 0 || attempts.length > 0),
+  };
+}
+
 // Recheck membership after locking the exam to avoid stale group assignments.
 export async function isStudentInExamGroups(
   db: Prisma.TransactionClient,
