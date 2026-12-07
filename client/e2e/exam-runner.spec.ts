@@ -200,7 +200,13 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBeGreaterThan(expectedFullscreenExitEvents + 1);
+  await expect
+    .poll(
+      () =>
+        telemetryTypes['exam-a']?.filter((type) => type === 'TAB_HIDDEN').length ??
+        0,
+    )
+    .toBe(1);
   expect(telemetryTypes['exam-a'].filter((type) => type === 'FULLSCREEN_EXIT')).toHaveLength(expectedFullscreenExitEvents);
   expect(telemetryTypes['exam-a']).toContain('WINDOW_BLUR');
   expect(telemetryTypes['exam-a']).toContain('COPY_ATTEMPT');
