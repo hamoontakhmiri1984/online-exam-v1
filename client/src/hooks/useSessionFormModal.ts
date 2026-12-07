@@ -230,13 +230,22 @@ function useSessionFormModal({
     isOpen,
     editingId,
     title,
-    setTitle,
+    setTitle: (value: string) => {
+      setTitle(value);
+      setValidationError(null);
+    },
     description,
     setDescription,
     videoType,
-    setVideoType,
+    setVideoType: (value: 'link' | 'upload') => {
+      setVideoType(value);
+      setValidationError(null);
+    },
     videoUrl,
-    setVideoUrl,
+    setVideoUrl: (value: string) => {
+      setVideoUrl(value);
+      setValidationError(null);
+    },
     uploadedFile,
     isUploading,
     handleFileChange,
