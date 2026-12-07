@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { recordAttemptEvent } from '../../api/examAttemptApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout/AppLayout';
@@ -56,6 +56,7 @@ function ExamRunnerSession({ examId }: { examId: string }) {
   } = useExamRunner(examId);
 
   const { setExamActive } = useExamGuard();
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const waitingSeconds = useScheduledCountdown(exam?.date ?? '');
 
   useEffect(() => {
@@ -77,11 +78,25 @@ function ExamRunnerSession({ examId }: { examId: string }) {
   const wasFullscreenRef = useRef(false);
   const currentExamId = examId;
 
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Fullscreen is an optional browser capability; failure must not block the exam.
+    }
+  }
+
   useEffect(() => {
     if (!hasStarted || isFinished || !currentExamId) return;
 
     function handleFullscreenChange() {
-      if (document.fullscreenElement) {
+      const fullscreen = Boolean(document.fullscreenElement);
+      setIsFullscreen(fullscreen);
+      if (fullscreen) {
         wasFullscreenRef.current = true;
         return;
       }
@@ -95,6 +110,7 @@ function ExamRunnerSession({ examId }: { examId: string }) {
     }
 
     wasFullscreenRef.current = Boolean(document.fullscreenElement);
+    setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
@@ -261,6 +277,8 @@ function ExamRunnerSession({ examId }: { examId: string }) {
     <QuestionScreen
       exam={exam}
       questions={questions}
+      isFullscreen={isFullscreen}
+      onToggleFullscreen={toggleFullscreen}
       currentQuestion={currentQuestion}
       currentIndex={currentIndex}
       isLastQuestion={isLastQuestion}
