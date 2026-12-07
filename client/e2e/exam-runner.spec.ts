@@ -73,8 +73,7 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
 
   await page.route('http://127.0.0.1:4109/**', async (route) => {
     const url = new URL(route.request().url());
-    const match = url.pathname.match(/^\\/exams\\/([^/]+)/);
-    const examId = match?.[1] ?? '';
+    const examId = url.pathname.startsWith('/exams/') ? url.pathname.split('/')[2] ?? '' : '';
     let body: unknown = {};
     let status = 200;
 
@@ -88,7 +87,7 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
         onboardingCompleted: true,
       };
     } else if (/^\\/exams\\/[^/]+$/.test(url.pathname)) {
-      body = {
+    } else if (url.pathname.startsWith('/exams/') && url.pathname.split('/').filter(Boolean).length === 2) {
         id: examId,
         title: examId === 'exam-a' ? 'آزمون اول' : 'آزمون دوم',
         category: 'General',
