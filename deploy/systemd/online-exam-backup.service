@@ -9,7 +9,8 @@ ExecStart=/usr/bin/python3 /opt/online-exam/deploy/ops.py backup
 UMask=0077
 StateDirectory=online-exam
 StateDirectoryMode=0700
-TimeoutStartSec=2h
+# Covers the one-hour dump/encryption and one-hour S3 upload limits with margin.
+TimeoutStartSec=3h
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
