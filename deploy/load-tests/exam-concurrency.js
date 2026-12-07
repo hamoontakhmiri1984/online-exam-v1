@@ -62,6 +62,14 @@ export const options = {
   },
 };
 
+function createClientId() {
+  // The API requires a UUID v4 for its per-student exam-tab lease.
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const value = Math.floor(Math.random() * 16);
+    return (character === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
+
 function params(token, clientId, step) {
   return {
     headers: {
@@ -81,7 +89,7 @@ function failFlow() {
 
 export default function () {
   const token = studentTokens[__VU - 1];
-  const clientId = `k6-${__VU}-${__ITER}-${Date.now()}`;
+  const clientId = createClientId();
   const examPath = `/exams/${encodeURIComponent(examId)}`;
 
   const start = http.post(
