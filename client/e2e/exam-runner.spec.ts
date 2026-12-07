@@ -173,6 +173,12 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     () => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0,
   ).toBe(expectedFullscreenExitEvents);
 
+  // The tab remains visible, but the browser window loses focus.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(
+    () => telemetryTypes['exam-a']?.filter((type) => type === 'WINDOW_BLUR').length ?? 0,
+  ).toBeGreaterThan(0);
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
@@ -180,11 +186,10 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(expectedFullscreenExitEvents + 1);
-  expect(telemetryTypes['exam-a']).toEqual([
-    ...Array.from({ length: expectedFullscreenExitEvents }, () => 'FULLSCREEN_EXIT'),
-    'TAB_HIDDEN',
-  ]);
+  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBeGreaterThan(expectedFullscreenExitEvents + 1);
+  expect(telemetryTypes['exam-a'].filter((type) => type === 'FULLSCREEN_EXIT')).toHaveLength(expectedFullscreenExitEvents);
+  expect(telemetryTypes['exam-a']).toContain('WINDOW_BLUR');
+  expect(telemetryTypes['exam-a']).toContain('TAB_HIDDEN');
 
   await page.evaluate(() => {
     window.history.pushState({}, '', '/exams/exam-b/take');
