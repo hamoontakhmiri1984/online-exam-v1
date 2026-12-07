@@ -28,6 +28,10 @@ values = dict(NODE_ENV="production", DATABASE_URL="postgresql://examuser:ci-only
 Path(os.environ["SERVER_ENV_FILE"]).write_text("\n".join(f"{k}={v}" for k,v in values.items()) + "\n")
 PY
 dc config --quiet
+# Exercise the exact Nginx/TLS preflight used by the staging deploy script.
+docker run --rm --network bridge --add-host api:host-gateway \
+  --volume "$TLS_DIR:/etc/nginx/tls:ro" \
+  --entrypoint nginx "$WEB_IMAGE" -t
 dc up -d --wait postgres redis redis-replica
 # The replica is a read-only standby; it must actually follow the primary.
 dc exec -T redis-replica sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"'
