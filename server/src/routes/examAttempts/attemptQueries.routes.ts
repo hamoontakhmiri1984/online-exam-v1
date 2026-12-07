@@ -38,7 +38,17 @@ router.get(
         include: {
           student: { select: { id: true, name: true, username: true } },
           events: {
-            where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT', 'WINDOW_BLUR', 'COPY_ATTEMPT', 'PASTE_ATTEMPT'] } },
+            where: {
+            type: {
+              in: [
+                'TAB_HIDDEN',
+                'FULLSCREEN_EXIT',
+                'WINDOW_BLUR',
+                'COPY_ATTEMPT',
+                'PASTE_ATTEMPT',
+              ],
+            },
+          },
             select: { type: true, createdAt: true },
             orderBy: { createdAt: 'asc' },
           },
@@ -105,7 +115,17 @@ router.get(
       where: { examId: exam.id, finishedAt: { not: null } },
       include: {
         events: {
-          where: { type: { in: ['TAB_HIDDEN', 'FULLSCREEN_EXIT', 'WINDOW_BLUR', 'COPY_ATTEMPT', 'PASTE_ATTEMPT'] } },
+          where: {
+            type: {
+              in: [
+                'TAB_HIDDEN',
+                'FULLSCREEN_EXIT',
+                'WINDOW_BLUR',
+                'COPY_ATTEMPT',
+                'PASTE_ATTEMPT',
+              ],
+            },
+          },
           select: { type: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
         },
