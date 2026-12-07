@@ -168,13 +168,10 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
   await expect(page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
-  const fullscreenExitCount = await page.evaluate(
-    () => Boolean(document.fullscreenElement),
-  );
-  expect(fullscreenExitCount).toBe(false);
+  const expectedFullscreenExitEvents = initiallyFullscreen ? 2 : 1;
   await expect.poll(
     () => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0,
-  ).toBe(initiallyFullscreen ? 2 : 1);
+  ).toBe(expectedFullscreenExitEvents);
 
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
@@ -183,8 +180,11 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(2);
-  expect(telemetryTypes['exam-a']).toEqual(['FULLSCREEN_EXIT', 'TAB_HIDDEN']);
+  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(expectedFullscreenExitEvents + 1);
+  expect(telemetryTypes['exam-a']).toEqual([
+    ...Array.from({ length: expectedFullscreenExitEvents }, () => 'FULLSCREEN_EXIT'),
+    'TAB_HIDDEN',
+  ]);
 
   await page.evaluate(() => {
     window.history.pushState({}, '', '/exams/exam-b/take');
