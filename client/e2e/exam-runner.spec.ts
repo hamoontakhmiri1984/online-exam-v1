@@ -149,39 +149,32 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
   });
 
-  await page.addInitScript(() => {
-    let active = false;
-    Object.defineProperty(document, 'fullscreenElement', {
-      configurable: true,
-      get: () => (active ? document.documentElement : null),
-    });
-    Object.defineProperty(Element.prototype, 'requestFullscreen', {
-      configurable: true,
-      value: async function requestFullscreen() {
-        active = true;
-        document.dispatchEvent(new Event('fullscreenchange'));
-      },
-    });
-    Object.defineProperty(Document.prototype, 'exitFullscreen', {
-      configurable: true,
-      value: async function exitFullscreen() {
-        active = false;
-        document.dispatchEvent(new Event('fullscreenchange'));
-      },
-    });
-  });
-
   await page.goto('/exams/exam-a/take');
   await page.getByRole('button', { name: 'شروع آزمون', exact: true }).click();
   await page.getByRole('button', { name: 'بله، شروع کن', exact: true }).click();
   await expect(page.getByText('حاصل دو به اضافه دو؟')).toBeVisible();
 
-  // Fullscreen is an optional UI aid; exiting it records one advisory event.
+  // The runner may be opened in an already-fullscreen browser context.
+  // Normalize to windowed mode first, then verify the explicit enter/exit flow.
+  const initiallyFullscreen = await page.evaluate(() => Boolean(document.fullscreenElement));
+  if (initiallyFullscreen) {
+    await page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+  }
+
+  // Fullscreen is an optional UI aid; exiting it records an advisory event.
   await page.getByRole('button', { name: 'ورود به تمام‌صفحه', exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await expect(page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true }).click();
-  await expect.poll(() => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0).toBe(1);
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+  const fullscreenExitCount = await page.evaluate(
+    () => Boolean(document.fullscreenElement),
+  );
+  expect(fullscreenExitCount).toBe(false);
+  await expect.poll(
+    () => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0,
+  ).toBe(initiallyFullscreen ? 2 : 1);
 
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
