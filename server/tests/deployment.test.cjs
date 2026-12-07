@@ -32,6 +32,7 @@ for (const scenario of [
   'migration-failure',
   'api-health-failure',
   'web-health-failure',
+  'split-success',
 ]) {
   test(`staging deployment: ${scenario}`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-deploy-'));
@@ -41,7 +42,7 @@ for (const scenario of [
     fs.writeFileSync(path.join(tlsDir, 'privkey.pem'), 'test-key');
 
     const initialNames =
-      scenario === 'web-health-failure'
+      scenario === 'web-health-failure' || scenario === 'split-success'
         ? ['online-exam-staging-api', 'online-exam-staging-web']
         : ['online-exam-staging'];
     fs.writeFileSync(
@@ -157,7 +158,7 @@ process.exitCode = status;
         scenario === 'api-health-failure' || scenario === 'web-health-failure',
       );
 
-      if (scenario === 'success') {
+      if (scenario === 'success' || scenario === 'split-success') {
         assert.ok(finalNames.includes('online-exam-staging-api'));
         assert.ok(finalNames.includes('online-exam-staging-web'));
         assert.ok(finalNames.some((name) => name.includes('-rollback-')));
