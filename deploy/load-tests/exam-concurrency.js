@@ -4,7 +4,7 @@ import { Rate, Trend } from 'k6/metrics';
 
 // One virtual user represents one distinct student. Every VU runs exactly one
 // attempt so a unique exam/student pair is never reused within a test run.
-const apiBaseUrl = (__ENV.API_BASE_URL || '').replace(/\\/+$/, '');
+const apiBaseUrl = (__ENV.API_BASE_URL || '').replace(/\/+$/, '');
 const examId = (__ENV.EXAM_ID || '').trim();
 const targetVUs = Number(__ENV.VUS || 50);
 const thinkTimeSeconds = Number(__ENV.THINK_TIME_SECONDS || 0.2);
