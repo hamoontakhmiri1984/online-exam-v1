@@ -165,7 +165,7 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 
-  await expect(page.getByText('آزمون دوم')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'آزمون دوم' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'شروع آزمون', exact: true }),
   ).toBeVisible();
