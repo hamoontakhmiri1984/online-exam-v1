@@ -60,3 +60,115 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
   await expect(page.getByText('۱ پاسخ درست از ۱ سوال')).toBeVisible();
   expect(finishCount).toBe(temporaryFailure ? 2 : 1);
 });
+
+test('switching exam routes resets runner state and tab-hidden is recorded once', async ({ page }) => {
+  const now = new Date();
+  const timing = {
+    startedAt: now.toISOString(),
+    expiresAt: new Date(+now + 600000).toISOString(),
+    serverNow: now.toISOString(),
+  };
+  const started = new Set<string>();
+  const telemetryCounts: Record<string, number> = {};
+
+  await page.route('http://127.0.0.1:4109/**', async (route) => {
+    const url = new URL(route.request().url());
+    const match = url.pathname.match(/^\\/exams\\/([^/]+)/);
+    const examId = match?.[1] ?? '';
+    let body: unknown = {};
+    let status = 200;
+
+    if (url.pathname === '/auth/refresh') {
+      body = { accessToken: 'student-token' };
+    } else if (url.pathname === '/auth/me') {
+      body = {
+        id: 'student',
+        role: 'Student',
+        name: 'دانشجو',
+        onboardingCompleted: true,
+      };
+    } else if (/^\\/exams\\/[^/]+$/.test(url.pathname)) {
+      body = {
+        id: examId,
+        title: examId === 'exam-a' ? 'آزمون اول' : 'آزمون دوم',
+        category: 'General',
+        groupIds: [],
+        date: new Date(+now - 60000).toISOString(),
+        durationMinutes: 10,
+        status: 'upcoming',
+        participants: 1,
+        allowReview: true,
+      };
+    } else if (url.pathname.endsWith('/questions/count')) {
+      body = { count: 1 };
+    } else if (url.pathname.endsWith('/questions')) {
+      body = [
+        {
+          id: `${examId}-question`,
+          examId,
+          text: 'حاصل دو به اضافه دو؟',
+          options: ['سه', 'چهار'],
+        },
+      ];
+    } else if (url.pathname.endsWith('/attempts/start')) {
+      started.add(examId);
+      body = timing;
+    } else if (url.pathname.endsWith('/attempts/me')) {
+      if (!started.has(examId)) {
+        status = 404;
+        body = { error: 'not started' };
+      } else {
+        body = {
+          id: `attempt-${examId}`,
+          examId,
+          studentId: 'student',
+          startedAt: timing.startedAt,
+          expiresAt: timing.expiresAt,
+          answers: {},
+          answersRevision: 0,
+          finishedAt: null,
+          correctCount: 0,
+          totalQuestions: 1,
+          endedByTimeout: false,
+        };
+      }
+    } else if (url.pathname.endsWith('/attempts/events')) {
+      telemetryCounts[examId] = (telemetryCounts[examId] ?? 0) + 1;
+      body = { recorded: true };
+    } else {
+      status = 404;
+      body = { error: 'not found' };
+    }
+
+    await route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
+
+  await page.goto('/exams/exam-a/take');
+  await page.getByRole('button', { name: 'شروع آزمون', exact: true }).click();
+  await page.getByRole('button', { name: 'بله، شروع کن', exact: true }).click();
+  await expect(page.getByText('حاصل دو به اضافه دو؟')).toBeVisible();
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(1);
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/exams/exam-b/take');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  await expect(page.getByText('آزمون دوم')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'شروع آزمون', exact: true }),
+  ).toBeVisible();
+  expect(started.has('exam-b')).toBe(false);
+});
