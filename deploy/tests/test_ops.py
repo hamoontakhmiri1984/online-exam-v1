@@ -100,6 +100,12 @@ class OperationsTests(unittest.TestCase):
         self.assertIn("Docker storage path could not be checked", failures)
         self.assertEqual(disk_usage.call_count, 1)
 
+    def test_backup_service_timeout_covers_sequential_stage_limits(self):
+        unit = (
+            Path(__file__).parents[1] / "systemd" / "online-exam-backup.service"
+        ).read_text()
+        self.assertIn("TimeoutStartSec=3h", unit.splitlines())
+
     def test_backup_and_monitor_services_require_docker(self):
         systemd_dir = Path(__file__).parents[1] / "systemd"
         for name in (
