@@ -58,7 +58,7 @@ docker start online-exam-staging-web
 docker inspect --format '{{.State.Health.Status}}' online-exam-staging-web
 ```
 
-در نخستین rollout از اسکریپت قدیمی که فقط کانتینر `online-exam-staging` داشت، backup فقط API قبلی است و Web قبلی وجود ندارد؛ در آن حالت rollback به توپولوژی قدیمی API-only برمی‌گردد. پس از اولین deploy موفق دو‌سرویسی، rollbackهای بعدی شامل هر دو کانتینر خواهند بود.
+در نخستین rollout از اسکریپت قدیمی که فقط کانتینر `online-exam-staging` داشت، backup فقط API قبلی است و Web قبلی وجود ندارد. برای بازگشت به همان توپولوژی قدیمی، کانتینرهای جدید را متوقف و حذف کنید، backup API را به نام `online-exam-staging` برگردانید و آن را start کنید؛ در این حالت فرانت‌اند جداگانه‌ای rollback نمی‌شود. پس از اولین deploy موفق دو‌سرویسی، rollbackهای بعدی شامل هر دو کانتینر خواهند بود.
 
 ## آنچه این workflow اثبات نمی‌کند
 

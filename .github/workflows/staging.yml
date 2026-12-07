@@ -34,6 +34,7 @@ jobs:
           [[ "$STAGING_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
 
       - name: Build and publish immutable API and web images
+        id: publish-images
         env:
           GH_TOKEN: ${{ github.token }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.STAGING_GOOGLE_CLIENT_ID }}
@@ -48,8 +49,8 @@ jobs:
           docker push "$api_image"
           docker push "$web_image"
 
-          echo "STAGING_API_IMAGE=$api_image" >> "$GITHUB_ENV"
-          echo "STAGING_WEB_IMAGE=$web_image" >> "$GITHUB_ENV"
+          echo "api_image=$api_image" >> "$GITHUB_OUTPUT"
+          echo "web_image=$web_image" >> "$GITHUB_OUTPUT"
 
       - name: Deploy API and web from the same commit
         env:
@@ -57,8 +58,8 @@ jobs:
           STAGING_USER: ${{ vars.STAGING_USER }}
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
-          STAGING_API_IMAGE: ${{ env.STAGING_API_IMAGE }}
-          STAGING_WEB_IMAGE: ${{ env.STAGING_WEB_IMAGE }}
+          STAGING_API_IMAGE: ${{ steps.publish-images.outputs.api_image }}
+          STAGING_WEB_IMAGE: ${{ steps.publish-images.outputs.web_image }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\\n' "$SSH_KEY" > ~/.ssh/id_ed25519

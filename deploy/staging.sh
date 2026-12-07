@@ -8,7 +8,7 @@ readonly legacy_api_container="online-exam-staging"
 validate_images() {
   local api_image="${1:-}"
   local web_image="${2:-}"
-  local image_pattern='^ghcr\\.io/[a-z0-9._/-]+:[a-f0-9]{40}$'
+  local image_pattern='^ghcr[.]io/[a-z0-9._/-]+:[a-f0-9]{40}$'
 
   [[ "$api_image" =~ $image_pattern ]] || {
     echo "API image must use a full 40-character commit SHA tag" >&2
