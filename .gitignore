@@ -37,3 +37,4 @@ __pycache__/
 *.age
 *.pem
 *.key
+\n# Local k6 test credentials; never commit them.\n/deploy/load-tests/student-tokens.local.json\n
