@@ -73,7 +73,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-right text-sm">
+            <table className="w-full min-w-[1200px] text-right text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
                   <th className="px-3 py-3 font-medium">دانشجو</th>
@@ -82,6 +82,8 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
                   <th className="px-3 py-3 font-medium">خروج از تب</th>
                   <th className="px-3 py-3 font-medium">خروج از تمام‌صفحه</th>
                   <th className="px-3 py-3 font-medium">از دست‌رفتن فوکوس پنجره</th>
+                  <th className="px-3 py-3 font-medium">تلاش کپی/برش</th>
+                  <th className="px-3 py-3 font-medium">تلاش جای‌گذاری</th>
                   <th className="px-3 py-3 font-medium">شروع</th>
                 </tr>
               </thead>
@@ -135,6 +137,30 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
                         </p>
                       )}
                     </td>
+                    <td className="px-3 py-3">
+                      <span className={attempt.copyAttemptCount > 0
+                        ? 'font-semibold text-amber-700 dark:text-amber-400'
+                        : 'text-gray-500 dark:text-gray-400'}>
+                        {attempt.copyAttemptCount.toLocaleString('fa-IR')} بار
+                      </span>
+                      {attempt.copyAttemptCount > 0 && attempt.copyAttempts.length > 0 && (
+                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          آخرین مورد: {formatDate(attempt.copyAttempts[attempt.copyAttempts.length - 1])}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className={attempt.pasteAttemptCount > 0
+                        ? 'font-semibold text-amber-700 dark:text-amber-400'
+                        : 'text-gray-500 dark:text-gray-400'}>
+                        {attempt.pasteAttemptCount.toLocaleString('fa-IR')} بار
+                      </span>
+                      {attempt.pasteAttemptCount > 0 && attempt.pasteAttempts.length > 0 && (
+                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          آخرین مورد: {formatDate(attempt.pasteAttempts[attempt.pasteAttempts.length - 1])}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-3 py-3 text-gray-500 dark:text-gray-400">
                       {formatDate(attempt.startedAt)}
                     </td>
@@ -170,7 +196,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
         </>
       )}
       <p className="mt-3 text-xs text-gray-400">
-        این گزارش فقط نشانهٔ رفتاری است؛ از دست‌رفتن فوکوس، خروج از تب یا تمام‌صفحه به‌تنهایی اثبات تقلب نیست.
+        این گزارش فقط نشانهٔ رفتاری است؛ از دست‌رفتن فوکوس، خروج از تب یا تمام‌صفحه و تلاش کپی/جای‌گذاری به‌تنهایی اثبات تقلب نیست.
       </p>
     </section>
   );
