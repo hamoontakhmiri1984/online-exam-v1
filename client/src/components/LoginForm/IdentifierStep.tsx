@@ -30,33 +30,20 @@ function IdentifierStep({
   const [error, setError] = useState('');
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    onIdentifierChange(event.target.value);
-
-    if (error) {
-      setError('');
-    }
+    const value = event.target.value;
+    onIdentifierChange(value);
+    if (error) setError(validateIdentifier(value) ?? '');
   }
 
-  function handleBlur() {
-    if (!identifier.trim()) {
-      setError('');
-      return;
-    }
-
-    setError(validateIdentifier(identifier) ?? '');
+  function handleBlur(event: React.FocusEvent<HTMLInputElement>) {
+    setError(validateIdentifier(event.currentTarget.value) ?? '');
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!identifier.trim()) {
-      setError('');
-      inputRef.current?.focus();
-      return;
-    }
 
     const validationError = validateIdentifier(identifier);
-
     if (validationError) {
       setError(validationError);
       inputRef.current?.focus();
@@ -64,11 +51,9 @@ function IdentifierStep({
     }
 
     const type = detectIdentifierType(identifier);
+    if (!type) return;
 
-    if (!type) {
-      return;
-    }
-
+    setError('');
     onContinue(normalizeIdentifier(identifier, type));
   }
 
@@ -76,28 +61,22 @@ function IdentifierStep({
     <div className="flex flex-col gap-4">
       {!googleActive && (
         <>
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1">
-              <TextBox
-                ref={inputRef}
-                type="text"
-                id="login-identifier"
-                name="username"
-                autoComplete="username"
-                placeholder="شماره تماس یا پست الکترونیکی"
-                floatingLabel="شماره تماس یا پست الکترونیکی"
-                disabled={busy}
-                value={identifier}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={error}
-                ltrInput
-              />
-            </div>
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+            <TextBox
+              ref={inputRef}
+              type="text"
+              id="login-identifier"
+              name="username"
+              autoComplete="username"
+              placeholder="شماره تماس یا پست الکترونیکی"
+              floatingLabel="شماره تماس یا پست الکترونیکی"
+              disabled={busy}
+              value={identifier}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={error}
+              ltrInput
+            />
 
             <Button type="submit" disabled={busy}>
               {busy ? 'در حال بررسی…' : 'ادامه'}
