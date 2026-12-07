@@ -130,6 +130,13 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Capture canonical Prettier output for deployment test
+        if: always()
+        run: |
+          echo '---PRETTIER-DEPLOYMENT-TEST-START---'
+          npx prettier tests/deployment.test.cjs
+          echo '---PRETTIER-DEPLOYMENT-TEST-END---'
+        working-directory: server
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
