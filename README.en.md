@@ -12,7 +12,7 @@ A bilingual (Persian-first) exam-management application with a React/Vite client
 ## Quick start (GitHub Codespaces / local)
 
 ```bash
-git clone https://github.com/hamoon2002/online-exam-v1.git
+git clone https://github.com/hamoontakhmiri1984/online-exam-v1.git
 cd online-exam-v1
 node scripts/setup-local.cjs
 npm ci
