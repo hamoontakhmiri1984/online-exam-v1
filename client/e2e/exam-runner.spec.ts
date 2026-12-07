@@ -70,6 +70,7 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
   };
   const started = new Set<string>();
   const telemetryCounts: Record<string, number> = {};
+  const telemetryTypes: Record<string, string[]> = {};
 
   await page.route('http://127.0.0.1:4109/**', async (route) => {
     const url = new URL(route.request().url());
@@ -133,6 +134,8 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
       }
     } else if (url.pathname.endsWith('/attempts/events')) {
       telemetryCounts[examId] = (telemetryCounts[examId] ?? 0) + 1;
+      telemetryTypes[examId] ??= [];
+      telemetryTypes[examId].push(route.request().postDataJSON().type);
       body = { recorded: true };
     } else {
       status = 404;
@@ -151,6 +154,13 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
   await page.getByRole('button', { name: 'بله، شروع کن', exact: true }).click();
   await expect(page.getByText('حاصل دو به اضافه دو؟')).toBeVisible();
 
+  // Fullscreen is an optional UI aid; exiting it records one advisory event.
+  await page.getByRole('button', { name: 'ورود به تمام‌صفحه', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await expect(page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'خروج از تمام‌صفحه', exact: true }).click();
+  await expect.poll(() => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0).toBe(1);
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
@@ -158,7 +168,8 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(1);
+  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(2);
+  expect(telemetryTypes['exam-a']).toEqual(['FULLSCREEN_EXIT', 'TAB_HIDDEN']);
 
   await page.evaluate(() => {
     window.history.pushState({}, '', '/exams/exam-b/take');
