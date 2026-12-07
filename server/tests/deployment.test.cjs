@@ -24,8 +24,8 @@ assert.ok(
 );
 
 const sha = 'a'.repeat(40);
-const apiImage = \`ghcr.io/owner/exam-api:\${sha}\`;
-const webImage = \`ghcr.io/owner/exam-web:\${sha}\`;
+const apiImage = `ghcr.io/owner/exam-api:${sha}`;
+const webImage = `ghcr.io/owner/exam-web:${sha}`;
 
 for (const scenario of [
   'success',
@@ -33,7 +33,7 @@ for (const scenario of [
   'api-health-failure',
   'web-health-failure',
 ]) {
-  test(\`staging deployment: \${scenario}\`, () => {
+  test(`staging deployment: ${scenario}`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-deploy-'));
     const tlsDir = path.join(dir, 'tls');
     fs.mkdirSync(tlsDir);
@@ -54,7 +54,7 @@ for (const scenario of [
     });
     fs.writeFileSync(
       path.join(dir, 'docker'),
-      \`#!/usr/bin/env node
+      `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
@@ -107,7 +107,7 @@ if (args[0] === 'ps') {
 
 fs.writeFileSync(stateFile, JSON.stringify(names));
 process.exitCode = status;
-\`,
+`,
       { mode: 0o755 },
     );
 
@@ -122,7 +122,7 @@ process.exitCode = status;
         {
           env: {
             ...process.env,
-            PATH: \`\${dir}:\${process.env.PATH}\`,
+            PATH: `${dir}:${process.env.PATH}`,
             DEPLOY_ENV_FILE: path.join(dir, 'server.env'),
             DEPLOY_TLS_DIR: tlsDir,
             TEST_DEPLOY_DIR: dir,
