@@ -136,7 +136,7 @@ process.exitCode = status;
       assert.ifError(result.error);
       assert.equal(
         result.status,
-        scenario === 'success' ? 0 : 1,
+        scenario === 'success' || scenario === 'split-success' ? 0 : 1,
         result.stderr,
       );
 
