@@ -149,6 +149,7 @@ function ExamQuestionsEditor({ examId }: { examId: string }) {
             isEditing={!!form.editingId}
             isSubmitting={form.isSubmitting}
             text={form.text}
+            fieldErrors={form.fieldErrors}
             onTextChange={form.setText}
             options={form.options}
             correctOptionIndex={form.correctOptionIndex}
