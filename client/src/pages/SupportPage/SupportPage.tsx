@@ -375,7 +375,7 @@ export default function SupportPage() {
           );
         })}
       </div>
-      <form onSubmit={e => void sendMessage(e)} className={`shrink-0 border-t border-violet-100 dark:border-violet-400/15 ${isAdmin ? 'px-3 py-3 sm:px-5' : 'px-5 py-4 sm:px-7'}`}>
+      <form noValidate onSubmit={e => void sendMessage(e)} className={`shrink-0 border-t border-violet-100 dark:border-violet-400/15 ${isAdmin ? 'px-3 py-3 sm:px-5' : 'px-5 py-4 sm:px-7'}`}>
         {isAdmin && error && <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
         {selectedTicket.status === 'Closed' ? (
           <p className="text-sm text-slate-500">این تیکت بسته شده است. برای ادامه گفتگو ابتدا آن را باز کنید.</p>
@@ -569,7 +569,7 @@ export default function SupportPage() {
               {createMode === 'student-message' ? 'ارسال پیام به دانشجو' : createMode === 'student-ticket' ? 'ثبت تیکت برای دانشجو' : 'ثبت تیکت جدید'}
             </h2>
           </div>
-          <form onSubmit={e => void submitTicket(e)} className="space-y-4">
+          <form noValidate onSubmit={e => void submitTicket(e)} className="space-y-4">
             {isTeacher && createMode !== 'own-ticket' && (
               <div>
                 <label htmlFor="ticket-target-student" className="mb-1.5 block text-sm font-semibold dark:text-white">دانشجو</label>
