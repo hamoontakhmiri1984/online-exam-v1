@@ -94,12 +94,32 @@ test('student can create a ticket with tracking code and open the conversation',
   const instructorMenuHeight = await instructorOptions.evaluate(element => Number.parseFloat(getComputedStyle(element).maxHeight));
   expect(instructorMenuHeight).toBeGreaterThan(300);
   await instructorOptions.getByRole('option', { name: 'مدرس دانشجو' }).click();
-  await page.getByLabel('موضوع').fill(ticket.subject);
+
+  await page.getByRole('button', { name: 'ثبت تیکت', exact: true }).click();
+  const subjectField = page.getByLabel('موضوع');
   const description = page.getByLabel('شرح درخواست');
+  await expect(subjectField).toHaveAttribute('aria-invalid', 'true');
+  await expect(subjectField).toHaveAttribute('aria-describedby', 'ticket-subject-error');
+  await expect(page.locator('#ticket-subject-error')).toHaveText('موضوع تیکت باید حداقل ۳ کاراکتر داشته باشد.');
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
+  await expect(description).toHaveAttribute('aria-describedby', 'ticket-body-error');
+  await expect(page.locator('#ticket-body-error')).toHaveText('شرح درخواست باید حداقل ۵ کاراکتر داشته باشد.');
+  await expect(page.getByText('موضوع تیکت باید حداقل ۳ کاراکتر داشته باشد.', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('شرح درخواست باید حداقل ۵ کاراکتر داشته باشد.', { exact: true })).toHaveCount(1);
+
+  await subjectField.fill(ticket.subject);
+  await expect(page.locator('#ticket-subject-error')).toHaveCount(0);
+
   await expect(description).toHaveCSS('resize', 'none');
   await description.fill(messages[0].body);
   await page.getByRole('button', { name: 'ثبت تیکت', exact: true }).click();
   await expect(page.getByText(ticket.trackingCode, { exact: true })).toBeVisible();
+  const reply = page.getByRole('textbox', { name: 'پاسخ به تیکت' });
+  await page.getByRole('button', { name: 'ارسال', exact: true }).click();
+  await expect(reply).toHaveAttribute('aria-invalid', 'true');
+  await expect(reply).toHaveAttribute('aria-describedby', 'support-reply-error');
+  await expect(page.locator('#support-reply-error')).toHaveText('متن پیام را وارد کنید.');
+  await expect(page.getByText('متن پیام را وارد کنید.', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText(messages[0].body);
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText(messages[1].body);
   await expect(page.getByRole('log', { name: 'پیام‌های تیکت' })).toContainText('پشتیبانی');

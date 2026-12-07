@@ -175,19 +175,37 @@ function useExamFormModal({
     isOpen,
     editingId,
     title,
-    setTitle,
+    setTitle: (value: string) => {
+      setTitle(value);
+      setValidationError(null);
+    },
     category,
-    setCategory,
+    setCategory: (value: string) => {
+      setCategory(value);
+      setValidationError(null);
+    },
     scheduledDate,
-    setScheduledDate,
+    setScheduledDate: (value: string) => {
+      setScheduledDate(value);
+      setValidationError(null);
+    },
     scheduledTime,
-    setScheduledTime,
+    setScheduledTime: (value: string) => {
+      setScheduledTime(value);
+      setValidationError(null);
+    },
     durationMinutes,
-    setDurationMinutes,
+    setDurationMinutes: (value: number) => {
+      setDurationMinutes(value);
+      setValidationError(null);
+    },
     allowReview,
     setAllowReview,
     groupIds,
-    toggleGroup,
+    toggleGroup: (id: string) => {
+      toggleGroup(id);
+      setValidationError(null);
+    },
     validationError,
     isSubmitting,
     dismissValidationError: () => setValidationError(null),

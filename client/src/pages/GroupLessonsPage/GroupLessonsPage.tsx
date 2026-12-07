@@ -1,7 +1,7 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, XCircle, AlertTriangle, Video } from 'lucide-react';
+import { Plus, XCircle, Video } from 'lucide-react';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import Spinner from '../../components/Spinner/Spinner';
 import Toast from '../../components/Toast/Toast';
@@ -101,15 +101,6 @@ function GroupLessonsPage() {
           onDismiss={clearError}
         />
       )}
-      {form.validationError && (
-        <Toast
-          message={form.validationError}
-          tone="warning"
-          icon={AlertTriangle}
-          onDismiss={form.dismissValidationError}
-        />
-      )}
-
       <PanelBack onClick={() => navigate('/lessons')} label="بازگشت به درس‌ها" className="mb-4" />
 
       {groupLoading ? (
