@@ -38,7 +38,14 @@ dc exec -T postgres psql -U examuser -d examdb -v ON_ERROR_STOP=1 -c 'DROP INDEX
 dc run --rm --entrypoint node migrate scripts/prepare-concurrency-indexes.cjs
 dc up -d --wait --wait-timeout 180 api web
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" https://localhost/api/health | grep -q '"status":"ok"'
-curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" https://localhost/ | grep -q '<div id="root">'
+curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/index.headers" -o "$test_root/index.html" https://localhost/
+grep -qiE '^Cache-Control:[[:space:]]*no-cache' "$test_root/index.headers"
+grep -q '<div id="root">' "$test_root/index.html"
+asset_path=$(grep -oE '/assets/[^"]+\.(js|css)' "$test_root/index.html" | head -n1)
+test -n "$asset_path"
+curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/asset.headers" -o /dev/null "https://localhost$asset_path"
+grep -qiE '^Cache-Control:[[:space:]]*public, max-age=31536000, immutable' "$test_root/asset.headers"
+test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -o /dev/null -w '%{http_code}' https://localhost/assets/not-found.js)" = 404
 for endpoint in /metrics /api/metrics /api/metrics/ /api/METRICS; do
   test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -o /dev/null -w '%{http_code}' "https://localhost$endpoint")" = 404
 done
