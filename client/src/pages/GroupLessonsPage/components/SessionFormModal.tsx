@@ -62,14 +62,18 @@ function SessionFormModal({
   useEffect(() => { if (!isOpen) setAttempted(false); }, [isOpen]);
   const showErrors = attempted || Boolean(validationError);
   const titleInvalid = showErrors && title.trim().length < 2;
-  const videoInvalid = showErrors && (videoType === 'link' ? !videoUrl.trim() : !uploadedFile);
+  const videoInvalid =
+    showErrors &&
+    !isUploading &&
+    (videoType === 'link' ? !videoUrl.trim() : !uploadedFile);
+  const hasInlineFieldErrors = titleInvalid || videoInvalid;
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <h2 className="text-lg font-bold mb-4 dark:text-white">
         {isEditing ? 'ویرایش جلسه' : 'جلسه جدید'}
       </h2>
       <form onSubmit={event => { setAttempted(true); onSubmit(event); }} noValidate className="flex flex-col gap-4">
-        {validationError && <p role="alert" className="form-inline-error">{validationError}</p>}
+        {validationError && !hasInlineFieldErrors && <p role="alert" className="form-inline-error">{validationError}</p>}
         <div className="flex flex-col gap-1">
           <label
             htmlFor="session-title"
@@ -81,11 +85,12 @@ function SessionFormModal({
             id="session-title"
             value={title}
             aria-invalid={titleInvalid}
+            aria-describedby={titleInvalid ? 'session-title-error' : undefined}
             onChange={(e) => onTitleChange(e.target.value)}
-            className="border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-50 dark:focus:ring-brand-900 transition"
+            className={`border bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-4 transition ${titleInvalid ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-50 dark:focus:ring-rose-950' : 'border-gray-200 dark:border-gray-600 focus:border-brand-400 focus:ring-brand-50 dark:focus:ring-brand-900'}`}
             placeholder="مثلاً: جلسه ۱: معرفی متغیرها"
           />
-          {titleInvalid && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-300">عنوان جلسه باید حداقل دو حرف باشد.</p>}
+          {titleInvalid && <p id="session-title-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-300">عنوان جلسه باید حداقل دو حرف باشد.</p>}
         </div>
 
         <div className="flex flex-col gap-1">
@@ -143,8 +148,9 @@ function SessionFormModal({
               value={videoUrl}
               aria-label="لینک ویدیو"
               aria-invalid={videoInvalid}
+              aria-describedby={videoInvalid ? 'session-video-error' : undefined}
               onChange={(e) => onVideoUrlChange(e.target.value)}
-              className="border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-50 dark:focus:ring-brand-900 transition"
+              className={`border bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-4 transition ${videoInvalid ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-50 dark:focus:ring-rose-950' : 'border-gray-200 dark:border-gray-600 focus:border-brand-400 focus:ring-brand-50 dark:focus:ring-brand-900'}`}
               placeholder="https://www.aparat.com/v/... یا لینک یوتیوب"
             />
           ) : (
@@ -174,7 +180,7 @@ function SessionFormModal({
               />
             </label>
           )}
-          {videoInvalid && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-300">{videoType === 'link' ? 'لینک ویدیو را وارد کنید.' : 'ابتدا فایل ویدیو را آپلود کنید.'}</p>}
+          {videoInvalid && <p id="session-video-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-300">{videoType === 'link' ? 'لینک ویدیو را وارد کنید.' : 'ابتدا فایل ویدیو را آپلود کنید.'}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
