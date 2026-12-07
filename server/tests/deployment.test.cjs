@@ -173,7 +173,10 @@ process.exitCode = status;
       } else if (scenario === 'web-health-failure') {
         assert.ok(finalNames.includes('online-exam-staging-api'));
         assert.ok(finalNames.includes('online-exam-staging-web'));
-        assert.equal(finalNames.some((name) => name.includes('-rollback-')), false);
+        assert.equal(
+          finalNames.some((name) => name.includes('-rollback-')),
+          false,
+        );
       } else {
         assert.deepEqual(finalNames, ['online-exam-staging']);
       }
