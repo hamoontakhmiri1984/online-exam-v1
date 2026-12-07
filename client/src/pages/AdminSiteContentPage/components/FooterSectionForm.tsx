@@ -1,4 +1,3 @@
-import { notifySaveError } from '../../../components/Toast/Toast';
 import { useState } from 'react';
 import { Plus, X, Save } from 'lucide-react';
 
@@ -56,14 +55,13 @@ function FooterSectionForm({ initialData, saving, onSave }: FooterSectionFormPro
   const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>(() =>
     readSocialLinks(initialData)
   );
+  const [attempted, setAttempted] = useState(false);
+  const descriptionError = attempted && !description.trim();
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!description.trim() || links.some(p => !p.label.trim() || !p.href.trim()) || socialLinks.some(p => !p.href.trim())) {
-      setFormError('متن زیر لوگو و اطلاعات تمام لینک‌های افزوده‌شده را کامل کنید.');
-      notifySaveError('متن زیر لوگو و اطلاعات تمام لینک‌های افزوده‌شده را کامل کنید.');
-      return;
-    }
+    setAttempted(true);
+    if (!description.trim() || links.some(p => !p.label.trim() || !p.href.trim()) || socialLinks.some(p => !p.href.trim())) return;
     setFormError('');
     const saved = await onSave({
       description: description.trim(),
@@ -78,39 +76,55 @@ function FooterSectionForm({ initialData, saving, onSave }: FooterSectionFormPro
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       {formError && <p role="alert" className="form-inline-error">{formError}</p>}
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>متنِ زیرِ لوگو</label>
+        <label htmlFor="footer-description" className={labelClass}>متنِ زیرِ لوگو</label>
         <textarea
+          id="footer-description"
           value={description}
+          aria-invalid={Boolean(descriptionError)}
+          aria-describedby={descriptionError ? 'footer-description-error' : undefined}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
-          className={`${inputClass} resize-y`}
+          className={inputClass + ' resize-y' + (descriptionError ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
         />
+        {descriptionError && <p id="footer-description-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">متن زیر لوگو را وارد کنید.</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <label className={labelClass}>لینک‌های ناوبری</label>
         {links.map((link, index) => (
           <div key={index} className="flex gap-2">
+            <div className="min-w-0 flex-1">
             <input
+              id={'footer-link-label-' + index}
               value={link.label}
+              aria-invalid={attempted && !link.label.trim()}
+              aria-describedby={attempted && !link.label.trim() ? 'footer-link-label-error-' + index : undefined}
               onChange={(e) =>
                 setLinks((prev) =>
                   prev.map((l, i) => (i === index ? { ...l, label: e.target.value } : l))
                 )
               }
               placeholder="برچسب"
-              className={`${inputClass} sm:w-40`}
+              className={inputClass + ' sm:w-40' + (attempted && !link.label.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
             />
+            {attempted && !link.label.trim() && <p id={'footer-link-label-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">برچسب لینک را وارد کنید.</p>}
+            </div>
+            <div className="min-w-0 flex-1">
             <input
+              id={'footer-link-href-' + index}
               value={link.href}
+              aria-invalid={attempted && !link.href.trim()}
+              aria-describedby={attempted && !link.href.trim() ? 'footer-link-href-error-' + index : undefined}
               onChange={(e) =>
                 setLinks((prev) =>
                   prev.map((l, i) => (i === index ? { ...l, href: e.target.value } : l))
                 )
               }
               placeholder="#features"
-              className={inputClass}
+              className={inputClass + (attempted && !link.href.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
             />
+            {attempted && !link.href.trim() && <p id={'footer-link-href-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">آدرس لینک را وارد کنید.</p>}
+            </div>
             <button
               type="button"
               onClick={() => setLinks((prev) => prev.filter((_, i) => i !== index))}
@@ -151,16 +165,22 @@ function FooterSectionForm({ initialData, saving, onSave }: FooterSectionFormPro
                 </option>
               ))}
             </select>
+            <div className="min-w-0 flex-1">
             <input
+              id={'footer-social-href-' + index}
               value={social.href}
+              aria-invalid={attempted && !social.href.trim()}
+              aria-describedby={attempted && !social.href.trim() ? 'footer-social-href-error-' + index : undefined}
               onChange={(e) =>
                 setSocialLinks((prev) =>
                   prev.map((s, i) => (i === index ? { ...s, href: e.target.value } : s))
                 )
               }
               placeholder="https://..."
-              className={inputClass}
+              className={inputClass + (attempted && !social.href.trim() ? ' !border-danger-500 focus:!border-danger-500 focus:!ring-danger-50' : '')}
             />
+            {attempted && !social.href.trim() && <p id={'footer-social-href-error-' + index} role="alert" className="text-xs text-danger-600 dark:text-danger-400">آدرس شبکه اجتماعی را وارد کنید.</p>}
+            </div>
             <button
               type="button"
               onClick={() =>
