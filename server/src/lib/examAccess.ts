@@ -16,6 +16,7 @@ export type AccessibleExam = {
   allowReview: boolean;
   status: 'Draft' | 'Published';
   instructorId: string;
+  questionsRevision: number;
   groups: { id: string }[];
   _count: { attempts: number };
 };
@@ -65,6 +66,7 @@ const attemptExamSelect = {
   allowReview: true,
   status: true,
   instructorId: true,
+  questionsRevision: true,
 } satisfies Prisma.ExamSelect;
 
 type AttemptAccessibleExam = Prisma.ExamGetPayload<{
