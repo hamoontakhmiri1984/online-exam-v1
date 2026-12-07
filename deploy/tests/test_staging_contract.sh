@@ -24,6 +24,32 @@ for workflow_file in "$workflow_dir"/*.yml; do
   done < <(grep -E '^[[:space:]]*uses:[[:space:]]*actions/' "$workflow_file")
 done
 
+# Checkout must not leave the workflow token in the local Git config.
+for workflow_file in "$workflow_dir"/*.yml; do
+  awk '
+    /^[[:space:]]*-[[:space:]]+uses: actions\/checkout@/ {
+      if (in_checkout && !credentials_disabled) failed = 1
+      in_checkout = 1
+      credentials_disabled = 0
+      next
+    }
+    in_checkout && /^[[:space:]]*-[[:space:]]+/ {
+      if (!credentials_disabled) failed = 1
+      in_checkout = 0
+    }
+    in_checkout && /^[[:space:]]*persist-credentials:[[:space:]]*false[[:space:]]*(#.*)?$/ {
+      credentials_disabled = 1
+    }
+    END {
+      if (in_checkout && !credentials_disabled) failed = 1
+      exit failed
+    }
+  ' "$workflow_file" || {
+    echo "Checkout must set persist-credentials: false: $workflow_file" >&2
+    exit 1
+  }
+done
+
 base="ghcr.io/example/online-exam-v1"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
