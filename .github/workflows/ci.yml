@@ -75,6 +75,14 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
+      - name: Verify systemd operations units
+        run: >-
+          systemd-analyze verify
+          deploy/systemd/online-exam-backup.service
+          deploy/systemd/online-exam-backup.timer
+          deploy/systemd/online-exam-monitor.service
+          deploy/systemd/online-exam-monitor.timer
+
       - name: Test backup and alert failure handling
         run: python3 -m unittest discover -s deploy/tests -p 'test_*.py'
 
