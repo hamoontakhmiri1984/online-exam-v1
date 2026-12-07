@@ -51,6 +51,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Validate k6 scenario syntax
+        run: node --input-type=module --check < deploy/load-tests/exam-concurrency.js
+
       - uses: actions/setup-node@v6
         with:
           node-version: 22
