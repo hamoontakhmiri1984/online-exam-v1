@@ -86,8 +86,8 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
         name: 'دانشجو',
         onboardingCompleted: true,
       };
-    } else if (/^\\/exams\\/[^/]+$/.test(url.pathname)) {
     } else if (url.pathname.startsWith('/exams/') && url.pathname.split('/').filter(Boolean).length === 2) {
+      body = {
         id: examId,
         title: examId === 'exam-a' ? 'آزمون اول' : 'آزمون دوم',
         category: 'General',
