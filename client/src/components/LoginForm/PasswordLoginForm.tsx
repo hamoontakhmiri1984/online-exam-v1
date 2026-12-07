@@ -141,6 +141,8 @@ function PasswordLoginForm({
         value={password}
         onChange={handlePasswordChange}
         error={passwordError}
+        invalid={Boolean(passwordError)}
+        visualError={Boolean(serverError)}
         reserveErrorSpace
       />
 
