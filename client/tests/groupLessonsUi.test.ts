@@ -36,6 +36,8 @@ test('lesson form keeps link and upload flows, accessible field errors and safe 
   assert.match(form, /aria-invalid={videoInvalid}/);
   assert.match(form, /aria-describedby={videoInvalid \? 'session-video-error' : undefined}/);
   assert.match(form, /videoFormatInvalid/);
+  assert.match(form, /type="url"/);
+  assert.match(form, /لینک ویدیو معتبر نیست/);
   assert.match(form, /disabled={uploadBusy}/);
 });
 
