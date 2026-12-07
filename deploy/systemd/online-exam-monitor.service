@@ -1,6 +1,7 @@
 [Unit]
 Description=Online exam health, disk and backup freshness checks
-After=network-online.target
+After=docker.service network-online.target
+Wants=docker.service network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/online-exam/ops.env
