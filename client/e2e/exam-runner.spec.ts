@@ -173,6 +173,26 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     () => telemetryTypes['exam-a']?.filter((type) => type === 'FULLSCREEN_EXIT').length ?? 0,
   ).toBe(expectedFullscreenExitEvents);
 
+  // The tab remains visible, but the browser window loses focus.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(
+    () => telemetryTypes['exam-a']?.filter((type) => type === 'WINDOW_BLUR').length ?? 0,
+  ).toBeGreaterThan(0);
+
+  // Attempts to copy/paste the question page are blocked and logged.
+  const clipboardAllowed = await page.evaluate(() => {
+    const copyAllowed = document.dispatchEvent(new Event('copy', { cancelable: true }));
+    const pasteAllowed = document.dispatchEvent(new Event('paste', { cancelable: true }));
+    return { copyAllowed, pasteAllowed };
+  });
+  expect(clipboardAllowed).toEqual({ copyAllowed: false, pasteAllowed: false });
+  await expect.poll(
+    () => telemetryTypes['exam-a']?.filter((type) => type === 'COPY_ATTEMPT').length ?? 0,
+  ).toBeGreaterThan(0);
+  await expect.poll(
+    () => telemetryTypes['exam-a']?.filter((type) => type === 'PASTE_ATTEMPT').length ?? 0,
+  ).toBeGreaterThan(0);
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
@@ -180,11 +200,18 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
     });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => telemetryCounts['exam-a'] ?? 0).toBe(expectedFullscreenExitEvents + 1);
-  expect(telemetryTypes['exam-a']).toEqual([
-    ...Array.from({ length: expectedFullscreenExitEvents }, () => 'FULLSCREEN_EXIT'),
-    'TAB_HIDDEN',
-  ]);
+  await expect
+    .poll(
+      () =>
+        telemetryTypes['exam-a']?.filter((type) => type === 'TAB_HIDDEN').length ??
+        0,
+    )
+    .toBe(1);
+  expect(telemetryTypes['exam-a'].filter((type) => type === 'FULLSCREEN_EXIT')).toHaveLength(expectedFullscreenExitEvents);
+  expect(telemetryTypes['exam-a']).toContain('WINDOW_BLUR');
+  expect(telemetryTypes['exam-a']).toContain('COPY_ATTEMPT');
+  expect(telemetryTypes['exam-a']).toContain('PASTE_ATTEMPT');
+  expect(telemetryTypes['exam-a']).toContain('TAB_HIDDEN');
 
   await page.evaluate(() => {
     window.history.pushState({}, '', '/exams/exam-b/take');

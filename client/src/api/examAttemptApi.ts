@@ -42,6 +42,12 @@ export type ExamAttempt = {
   tabSwitches?: string[];
   fullscreenExitCount?: number;
   fullscreenExits?: string[];
+  windowBlurCount?: number;
+  windowBlurs?: string[];
+  copyAttemptCount?: number;
+  copyAttempts?: string[];
+  pasteAttemptCount?: number;
+  pasteAttempts?: string[];
 };
 
 // Narrow completed attempts for reports and averages.
@@ -107,7 +113,12 @@ export function finishAttempt(
 
 export function recordAttemptEvent(
   examId: string,
-  type: 'TAB_HIDDEN' | 'FULLSCREEN_EXIT',
+  type:
+    | 'TAB_HIDDEN'
+    | 'FULLSCREEN_EXIT'
+    | 'WINDOW_BLUR'
+    | 'COPY_ATTEMPT'
+    | 'PASTE_ATTEMPT',
 ): Promise<{ recorded: boolean }> {
   return apiRequest<{ recorded: boolean }>(`/exams/${examId}/attempts/events`, {
     method: 'POST',
@@ -127,6 +138,12 @@ export type ExamAttemptAudit = ExamAttempt & {
   tabSwitches: string[];
   fullscreenExitCount: number;
   fullscreenExits: string[];
+  windowBlurCount: number;
+  windowBlurs: string[];
+  copyAttemptCount: number;
+  copyAttempts: string[];
+  pasteAttemptCount: number;
+  pasteAttempts: string[];
 };
 
 export type ExamAttemptAuditPage = {

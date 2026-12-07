@@ -82,11 +82,29 @@ function useExamAutosave(
       }
     }
 
+    let blurTimer: number | undefined;
+    function handleWindowBlur() {
+      // Ignore a blur that accompanies a hidden tab; TAB_HIDDEN already records it.
+      // Delay one task so browsers can publish the updated visibility state first.
+      if (blurTimer !== undefined) window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        blurTimer = undefined;
+        if (document.visibilityState !== 'visible') return;
+        flushNow();
+        void recordAttemptEvent(examIdRef.current, 'WINDOW_BLUR').catch(
+          () => undefined,
+        );
+      }, 0);
+    }
+
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('online', flushNow);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('online', flushNow);
+      if (blurTimer !== undefined) window.clearTimeout(blurTimer);
     };
   }, [controller, hasStarted, isFinished]);
 

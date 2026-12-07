@@ -122,27 +122,42 @@ function ExamRunnerSession({ examId }: { examId: string }) {
   useEffect(() => {
     if (!hasStarted || isFinished) return;
 
+    function isEditableTarget(target: EventTarget | null) {
+      return (
+        target instanceof HTMLElement &&
+        Boolean(target.closest('input, textarea, [contenteditable="true"]'))
+      );
+    }
+
+    function recordClipboardAttempt(type: 'COPY_ATTEMPT' | 'PASTE_ATTEMPT') {
+      void recordAttemptEvent(currentExamId, type).catch(() => undefined);
+    }
+
     function blockClipboard(event: ClipboardEvent) {
+      // Text-entry controls remain usable; only the exam content is protected.
+      if (isEditableTarget(event.target)) return;
+
       event.preventDefault();
+      if (event.type === 'copy' || event.type === 'cut') {
+        recordClipboardAttempt('COPY_ATTEMPT');
+      } else if (event.type === 'paste') {
+        recordClipboardAttempt('PASTE_ATTEMPT');
+      }
     }
 
     function blockContextMenu(event: MouseEvent) {
+      if (isEditableTarget(event.target)) return;
       event.preventDefault();
     }
 
     function blockClipboardShortcuts(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey)) return;
-      if (!['c', 'x', 'v'].includes(event.key.toLowerCase())) return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest('input, textarea, [contenteditable="true"]')
-      ) {
-        return;
-      }
+      const key = event.key.toLowerCase();
+      if (!['c', 'x', 'v'].includes(key)) return;
+      if (isEditableTarget(event.target)) return;
 
       event.preventDefault();
+      recordClipboardAttempt(key === 'v' ? 'PASTE_ATTEMPT' : 'COPY_ATTEMPT');
     }
 
     function blockDrag(event: DragEvent) {

@@ -230,6 +230,32 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
     (
       await request(
         f.exam.id,
+        'attempts/events',
+        f.student.accessToken,
+        'POST',
+        { type: 'WINDOW_BLUR' },
+      )
+    ).status,
+    201,
+  );
+  for (const type of ['COPY_ATTEMPT', 'PASTE_ATTEMPT'] as const) {
+    assert.equal(
+      (
+        await request(
+          f.exam.id,
+          'attempts/events',
+          f.student.accessToken,
+          'POST',
+          { type },
+        )
+      ).status,
+      201,
+    );
+  }
+  assert.equal(
+    (
+      await request(
+        f.exam.id,
         'attempts/finish',
         f.student.accessToken,
         'POST',
@@ -247,6 +273,12 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
   assert.equal(instructorAttempts.body[0].tabSwitches.length, 1);
   assert.equal(instructorAttempts.body[0].fullscreenExitCount, 1);
   assert.equal(instructorAttempts.body[0].fullscreenExits.length, 1);
+  assert.equal(instructorAttempts.body[0].windowBlurCount, 1);
+  assert.equal(instructorAttempts.body[0].windowBlurs.length, 1);
+  assert.equal(instructorAttempts.body[0].copyAttemptCount, 1);
+  assert.equal(instructorAttempts.body[0].copyAttempts.length, 1);
+  assert.equal(instructorAttempts.body[0].pasteAttemptCount, 1);
+  assert.equal(instructorAttempts.body[0].pasteAttempts.length, 1);
   await hidden(); // Finishing early must not reveal answers to other candidates.
   await prisma.exam.update({
     where: { id: f.exam.id },
