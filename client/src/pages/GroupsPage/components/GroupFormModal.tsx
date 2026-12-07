@@ -69,6 +69,10 @@ function GroupFormModal({
   const selectedInstructor = instructors.find(
     (item) => item.id === instructorId,
   );
+  const nameError = Boolean(validationError && name.trim().length < 2);
+  const categoryError = Boolean(validationError && !category);
+  const instructorError = Boolean(validationError && isAdmin && !instructorId);
+  const hasInlineValidationError = nameError || categoryError || instructorError;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} medium label="فرم گروه آموزشی">
@@ -85,7 +89,7 @@ function GroupFormModal({
         </header>
 
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-          {validationError && (
+          {validationError && !hasInlineValidationError && (
             <p role="alert" className="form-inline-error">
               {validationError}
             </p>
@@ -106,7 +110,9 @@ function GroupFormModal({
                   instructorsLoading ||
                   instructors.length === 0
                 }
-                className="w-full"
+                className={instructorError ? 'w-full [&_.ui-select-trigger]:!border-rose-500' : 'w-full'}
+                aria-invalid={instructorError}
+                aria-describedby={instructorError ? 'group-instructor-error' : undefined}
               >
                 <option value="">
                   {instructorsLoading
@@ -131,6 +137,11 @@ function GroupFormModal({
                   گروه به نام مدرس انتخاب‌شده ساخته می‌شود.
                 </p>
               )}
+              {instructorError && (
+                <p id="group-instructor-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  مدرس مسئول گروه را انتخاب کنید.
+                </p>
+              )}
               {!instructorsLoading && instructors.length === 0 && (
                 <p className="mt-1 text-xs text-rose-600 dark:text-rose-300">
                   مدرس تأییدشده‌ای برای انتخاب وجود ندارد.
@@ -149,21 +160,34 @@ function GroupFormModal({
                 value={name}
                 required
                 minLength={2}
-                aria-invalid={!!validationError && name.trim().length < 2}
+                aria-invalid={nameError}
+                aria-describedby={nameError ? 'group-name-error' : undefined}
                 onChange={(event) => onNameChange(event.target.value)}
-                className={`${fieldClassName} ${validationError && name.trim().length < 2 ? '!border-rose-500' : ''}`}
+                className={nameError ? fieldClassName + ' !border-rose-500 focus:!ring-rose-100' : fieldClassName}
                 placeholder="مثلاً: ریاضی دهم - پاییز"
               />
+              {nameError && (
+                <p id="group-name-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  نام گروه باید حداقل دو حرف داشته باشد.
+                </p>
+              )}
             </div>
 
             <div
-              className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${validationError && !category ? '[&_select]:!border-rose-500' : ''}`}
+              className={`min-w-0 [&>div>label]:!text-xs [&>div>label]:!font-semibold [&>div>label]:!text-slate-600 dark:[&>div>label]:!text-slate-300 ${categoryError ? '[&_.ui-select-trigger]:!border-rose-500' : ''}`}
             >
               <CategorySelect
                 label="دسته‌بندی موضوعی"
                 value={category}
+                invalid={categoryError}
+                errorId="group-category-error"
                 onChange={(value) => onCategoryChange(value as Category)}
               />
+              {categoryError && (
+                <p id="group-category-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  دسته‌بندی را انتخاب کنید.
+                </p>
+              )}
             </div>
           </section>
 
