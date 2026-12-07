@@ -38,7 +38,7 @@ after(async () => {
 test('high-concurrency indexes are present, valid and match their intended definitions', async (t) => {
   if (!dbAvailable) return unavailable(t, 'PostgreSQL در دسترس نیست');
 
-  const indexes = await prisma.$queryRaw<IndexRow[]> `
+  const indexes = await prisma.$queryRaw<IndexRow[]>`
     SELECT
       index_class.relname AS "indexName",
       pg_get_indexdef(index_class.oid) AS "definition",
@@ -58,9 +58,7 @@ test('high-concurrency indexes are present, valid and match their intended defin
 
   const byName = new Map(indexes.map((index) => [index.indexName, index]));
   const expiryIndex = byName.get('exam_attempts_expiresAt_unfinished_idx');
-  const notificationIndex = byName.get(
-    'notifications_userId_createdAt_idx',
-  );
+  const notificationIndex = byName.get('notifications_userId_createdAt_idx');
 
   assert.ok(expiryIndex, 'partial expiry index must exist');
   assert.ok(notificationIndex, 'composite notification index must exist');
@@ -72,10 +70,7 @@ test('high-concurrency indexes are present, valid and match their intended defin
 
   assert.match(expiryIndex.definition, /\("expiresAt"\)/);
   assert.match(expiryIndex.predicate ?? '', /"finishedAt"\s+IS NULL/i);
-  assert.match(
-    notificationIndex.definition,
-    /\("userId", "createdAt"\)/,
-  );
+  assert.match(notificationIndex.definition, /\("userId", "createdAt"\)/);
 
   assert.equal(
     byName.has('notifications_userId_idx'),
