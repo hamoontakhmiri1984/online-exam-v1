@@ -32,6 +32,10 @@ dc up -d --wait postgres redis redis-replica
 # The replica is a read-only standby; it must actually follow the primary.
 dc exec -T redis-replica sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -q "^role:slave"'
 dc run --rm migrate
+# Rebuild the indexes concurrently in this disposable database to exercise
+# the same standalone preparation path used by staging before migrations.
+dc exec -T postgres psql -U examuser -d examdb -v ON_ERROR_STOP=1 -c 'DROP INDEX IF EXISTS "notifications_userId_createdAt_idx"; DROP INDEX IF EXISTS "exam_attempts_expiresAt_unfinished_idx";'
+dc run --rm --entrypoint node migrate scripts/prepare-concurrency-indexes.cjs
 dc up -d --wait --wait-timeout 180 api web
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" https://localhost/api/health | grep -q '"status":"ok"'
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" https://localhost/ | grep -q '<div id="root">'

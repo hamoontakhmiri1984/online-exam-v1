@@ -10,6 +10,7 @@ name=online-exam-staging
 backup=online-exam-staging-previous
 # Infrastructure is external to this container; localhost refers to the Linux host.
 docker pull "$image"
+docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$image" node scripts/prepare-concurrency-indexes.cjs
 docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$image" npx prisma migrate deploy
 if docker container inspect "$backup" >/dev/null 2>&1; then docker rm -f "$backup" >/dev/null; fi
 had_previous=false

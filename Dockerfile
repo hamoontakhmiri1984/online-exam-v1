@@ -22,6 +22,7 @@ COPY --from=build /app/server/package.json ./server/package.json
 COPY --from=build /app/client/package.json ./client/package.json
 COPY --from=build /app/server/dist ./server/dist
 COPY --from=build /app/server/prisma ./server/prisma
+COPY --from=build /app/server/scripts/prepare-concurrency-indexes.cjs ./server/scripts/prepare-concurrency-indexes.cjs
 USER node
 WORKDIR /app/server
 EXPOSE 4000

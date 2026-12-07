@@ -5,6 +5,25 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+// The production script must build large indexes outside Prisma's migration
+// transaction and only then run migrate deploy.
+const stagingScript = fs.readFileSync(
+  path.resolve(__dirname, '../../deploy/staging.sh'),
+  'utf8',
+);
+const prepareIndexPosition = stagingScript.indexOf(
+  'prepare-concurrency-indexes.cjs',
+);
+const migratePosition = stagingScript.indexOf('npx prisma migrate deploy');
+assert.ok(
+  prepareIndexPosition >= 0,
+  'staging must prebuild concurrent indexes',
+);
+assert.ok(
+  migratePosition > prepareIndexPosition,
+  'index prebuild must run before Prisma migrations',
+);
+
 for (const scenario of ['success', 'migration-failure', 'health-failure']) {
   test(`staging deployment: ${scenario}`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-deploy-'));
@@ -27,7 +46,7 @@ let names = JSON.parse(fs.readFileSync(stateFile));
 fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\n');
 let status = 0;
 if (args[0] === 'container') status = names.includes(args.at(-1)) ? 0 : 1;
-if (args[0] === 'run' && args.includes('--rm')) status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
+if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
 if (args[0] === 'run' && args.includes('-d')) names.push('online-exam-staging');
 if (args[0] === 'rename') names = names.map(n => n === args[1] ? args[2] : n);
 if (args[0] === 'rm') names = names.filter(n => n !== args.at(-1));
