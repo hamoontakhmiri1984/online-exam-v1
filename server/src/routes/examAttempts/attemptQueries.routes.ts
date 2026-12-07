@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
-import { loadAccessibleExam } from '../../lib/examAccess';
+import { loadAccessibleExamForAttempt } from '../../lib/examAccess';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
@@ -18,7 +18,7 @@ router.get(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       role,
@@ -73,7 +73,7 @@ router.get(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       role,
@@ -118,7 +118,7 @@ router.get(
   requireRole('Student'),
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const { exam, allowed } = await loadAccessibleExam(
+    const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
       'Student',
