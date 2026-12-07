@@ -44,7 +44,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
         <div>
           <h2 className="font-bold text-gray-900 dark:text-white">گزارش تلاش‌های آزمون</h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            وضعیت شرکت‌کنندگان و تعداد دفعات خروج از تب آزمون
+            وضعیت شرکت‌کنندگان و رویدادهای رفتاری ثبت‌شده هنگام آزمون
           </p>
         </div>
         <button
@@ -73,7 +73,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-right text-sm">
+            <table className="w-full min-w-[900px] text-right text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
                   <th className="px-3 py-3 font-medium">دانشجو</th>
@@ -81,6 +81,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
                   <th className="px-3 py-3 font-medium">نمره</th>
                   <th className="px-3 py-3 font-medium">خروج از تب</th>
                   <th className="px-3 py-3 font-medium">خروج از تمام‌صفحه</th>
+                  <th className="px-3 py-3 font-medium">از دست‌رفتن فوکوس پنجره</th>
                   <th className="px-3 py-3 font-medium">شروع</th>
                 </tr>
               </thead>
@@ -122,6 +123,18 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
                         </p>
                       )}
                     </td>
+                    <td className="px-3 py-3">
+                      <span className={attempt.windowBlurCount > 0
+                        ? 'font-semibold text-amber-700 dark:text-amber-400'
+                        : 'text-gray-500 dark:text-gray-400'}>
+                        {attempt.windowBlurCount.toLocaleString('fa-IR')} بار
+                      </span>
+                      {attempt.windowBlurCount > 0 && attempt.windowBlurs.length > 0 && (
+                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          آخرین مورد: {formatDate(attempt.windowBlurs[attempt.windowBlurs.length - 1])}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-3 py-3 text-gray-500 dark:text-gray-400">
                       {formatDate(attempt.startedAt)}
                     </td>
@@ -157,7 +170,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
         </>
       )}
       <p className="mt-3 text-xs text-gray-400">
-        این گزارش نشانهٔ رفتاری است؛ خروج از تب به‌تنهایی اثبات تقلب نیست.
+        این گزارش فقط نشانهٔ رفتاری است؛ از دست‌رفتن فوکوس، خروج از تب یا تمام‌صفحه به‌تنهایی اثبات تقلب نیست.
       </p>
     </section>
   );
