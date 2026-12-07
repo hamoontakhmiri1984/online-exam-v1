@@ -15,11 +15,13 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v7
+
       - name: Require successful CI for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs | any(.conclusion == "success")' | grep -qx true
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=completed" --jq '.workflow_runs | any(.conclusion == "success")' | grep -qx true
+
       - name: Validate deployment configuration
         env:
           STAGING_HOST: ${{ vars.STAGING_HOST }}
@@ -30,25 +32,45 @@ jobs:
           test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
           [[ "$STAGING_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
           [[ "$STAGING_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
-      - name: Build and publish immutable image
+
+      - name: Build and publish immutable API and web images
+        id: publish_images
         env:
           GH_TOKEN: ${{ github.token }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.STAGING_GOOGLE_CLIENT_ID }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          api_image="ghcr.io/${GITHUB_REPOSITORY,,}-api:$GITHUB_SHA"
+          web_image="ghcr.io/${GITHUB_REPOSITORY,,}-web:$GITHUB_SHA"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker build --tag "$image" .
-          docker push "$image"
-          echo "DEPLOY_IMAGE=$image" >> "$GITHUB_ENV"
-      - name: Deploy and verify health
+
+          docker build --file Dockerfile --tag "$api_image" .
+          docker build --file deploy/Web.Dockerfile --build-arg "VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID" --tag "$web_image" .
+
+          docker push "$api_image"
+          docker push "$web_image"
+
+          echo "api_image=$api_image" >> "$GITHUB_OUTPUT"
+          echo "web_image=$web_image" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy API and web from the same commit
         env:
           STAGING_HOST: ${{ vars.STAGING_HOST }}
           STAGING_USER: ${{ vars.STAGING_USER }}
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          STAGING_API_IMAGE: ${{ steps.publish_images.outputs.api_image }}
+          STAGING_WEB_IMAGE: ${{ steps.publish_images.outputs.web_image }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           trap 'rm -f ~/.ssh/id_ed25519' EXIT
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" "bash -s -- '$DEPLOY_IMAGE'" < deploy/staging.sh
+
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" "bash -s -- '$STAGING_API_IMAGE' '$STAGING_WEB_IMAGE'" < deploy/staging.sh
+
+      - name: Verify the public staging endpoint
+        env:
+          STAGING_HOST: ${{ vars.STAGING_HOST }}
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 5 --retry-max-time 90 --max-time 10 "https://$STAGING_HOST/api/health"
