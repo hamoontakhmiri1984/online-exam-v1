@@ -77,6 +77,35 @@ def backup():
         pending.replace(state / "backup-success")
 
 
+def disk_space_failures(state):
+    failures = []
+    paths = [("Operations state", state)]
+    try:
+        result = subprocess.run(
+            ["docker", "info", "--format", "{{.DockerRootDir}}"],
+            check=True, capture_output=True, text=True, timeout=15)
+        docker_root_value = result.stdout.strip()
+        if not docker_root_value:
+            raise RuntimeError("Docker storage path unavailable")
+        docker_root = Path(docker_root_value)
+        if not docker_root.is_dir():
+            raise RuntimeError("Docker storage path unavailable")
+        paths.append(("Docker data", docker_root))
+    except (OSError, subprocess.SubprocessError, RuntimeError):
+        failures.append("Docker storage path could not be checked")
+
+    low_space = False
+    for label, path in paths:
+        try:
+            if shutil.disk_usage(path).free < 2 * 1024**3:
+                low_space = True
+        except OSError:
+            failures.append(f"{label} disk space could not be checked")
+    if low_space:
+        failures.append("Operations state or Docker data filesystem below 2 GiB")
+    return failures
+
+
 def monitor():
     url = required("HEALTH_URL")
     if not url.startswith("https://"):
@@ -96,8 +125,7 @@ def monitor():
             failures.append("No successful backup in the last 30 hours")
     except (OSError, ValueError):
         failures.append("No successful backup recorded")
-    if shutil.disk_usage(state).free < 2 * 1024**3:
-        failures.append("Host disk space below 2 GiB")
+    failures.extend(disk_space_failures(state))
     previous = state / "alert-state.json"
     try:
         last = json.loads(previous.read_text())
