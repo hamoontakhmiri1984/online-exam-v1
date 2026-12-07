@@ -22,6 +22,7 @@ assert.ok(
   migratePosition > prepareIndexPosition,
   'index prebuild must run before Prisma migrations',
 );
+// Nginx and the mounted TLS pair must be valid before any database migration.
 const nginxConfigCheckPosition = stagingScript.indexOf('--entrypoint nginx');
 assert.ok(
   nginxConfigCheckPosition >= 0 && nginxConfigCheckPosition < prepareIndexPosition,
