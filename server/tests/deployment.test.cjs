@@ -45,10 +45,7 @@ for (const scenario of [
       scenario === 'web-health-failure' || scenario === 'split-success'
         ? ['online-exam-staging-api', 'online-exam-staging-web']
         : ['online-exam-staging'];
-    fs.writeFileSync(
-      path.join(dir, 'server.env'),
-      'NODE_ENV=production\n',
-    );
+    fs.writeFileSync(path.join(dir, 'server.env'), 'NODE_ENV=production\n');
     fs.writeFileSync(
       path.join(dir, 'state.json'),
       JSON.stringify(initialNames),
