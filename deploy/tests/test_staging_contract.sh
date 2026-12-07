@@ -9,6 +9,10 @@ grep -Fq '.workflow_runs | length == 1' "$workflow"
 grep -Fq '.[0].head_sha == env.GITHUB_SHA' "$workflow"
 grep -Fq '.[0].status == "completed"' "$workflow"
 grep -Fq '.[0].conclusion == "success"' "$workflow"
+grep -Fq 'push_image_and_get_digest "$api_image"' "$workflow"
+grep -Fq 'push_image_and_get_digest "$web_image"' "$workflow"
+grep -Fq 'api_image_with_digest="${api_image}@${api_digest}"' "$workflow"
+grep -Fq 'web_image_with_digest="${web_image}@${web_digest}"' "$workflow"
 
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
@@ -52,19 +56,34 @@ done
 
 base="ghcr.io/example/online-exam-v1"
 
-bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
+api_digest="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+web_digest="sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+api_image="$base-api:$sha@$api_digest"
+web_image="$base-web:$sha@$web_digest"
 
-if bash "$script" --validate-images "$base-api:$sha" "$base-web:ffffffffffffffffffffffffffffffffffffffff" >/dev/null 2>&1; then
-  echo "Expected mismatched image SHAs to be rejected" >&2
+bash "$script" --validate-images "$api_image" "$web_image" >/dev/null
+
+if bash "$script" --validate-images "$api_image" "$base-web:ffffffffffffffffffffffffffffffffffffffff@$web_digest" >/dev/null 2>&1; then
+  echo "Expected mismatched image commit SHAs to be rejected" >&2
   exit 1
 fi
 
-if bash "$script" --validate-images "$base-api:latest" "$base-web:latest" >/dev/null 2>&1; then
+if bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null 2>&1; then
+  echo "Expected tag-only image references without digests to be rejected" >&2
+  exit 1
+fi
+
+if bash "$script" --validate-images "$base-api:latest@$api_digest" "$base-web:latest@$web_digest" >/dev/null 2>&1; then
   echo "Expected mutable image tags to be rejected" >&2
   exit 1
 fi
 
-if bash "$script" --validate-images "ghcr.io/example/another-api:$sha" "$base-web:$sha" >/dev/null 2>&1; then
+if bash "$script" --validate-images "$base-api:$sha@sha256:bad" "$web_image" >/dev/null 2>&1; then
+  echo "Expected malformed image digests to be rejected" >&2
+  exit 1
+fi
+
+if bash "$script" --validate-images "ghcr.io/example/another-api:$sha@$api_digest" "$web_image" >/dev/null 2>&1; then
   echo "Expected images from different repositories to be rejected" >&2
   exit 1
 fi
