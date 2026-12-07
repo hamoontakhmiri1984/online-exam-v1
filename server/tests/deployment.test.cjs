@@ -25,7 +25,8 @@ assert.ok(
 // Nginx and the mounted TLS pair must be valid before any database migration.
 const nginxConfigCheckPosition = stagingScript.indexOf('--entrypoint nginx');
 assert.ok(
-  nginxConfigCheckPosition >= 0 && nginxConfigCheckPosition < prepareIndexPosition,
+  nginxConfigCheckPosition >= 0 &&
+    nginxConfigCheckPosition < prepareIndexPosition,
   'the nginx config and mounted TLS pair must be checked before migrations',
 );
 
