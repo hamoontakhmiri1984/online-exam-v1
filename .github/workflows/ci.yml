@@ -121,6 +121,12 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: "TEMP: print exact Prettier diff"
+        run: |
+          npx prettier --write scripts/prepare-concurrency-indexes.cjs tests/deployment.test.cjs tests/performanceIndexes.integration.test.ts
+          git --no-pager diff -- scripts/prepare-concurrency-indexes.cjs tests/deployment.test.cjs tests/performanceIndexes.integration.test.ts
+        working-directory: server
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
