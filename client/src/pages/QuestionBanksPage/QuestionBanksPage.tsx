@@ -26,6 +26,7 @@ export default function QuestionBanksPage() {
   const [editing, setEditing] = useState<QuestionBank | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; category?: string }>({});
   const [deleteTarget, setDeleteTarget] = useState<QuestionBank | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -35,11 +36,13 @@ export default function QuestionBanksPage() {
     setEditing(null);
     setForm(blank());
     setFormError('');
+    setFieldErrors({});
   }
   function create() {
     setEditing(null);
     setForm(blank());
     setFormError('');
+    setFieldErrors({});
     clearError();
     setFormOpen(true);
   }
@@ -47,17 +50,19 @@ export default function QuestionBanksPage() {
     setEditing(bank);
     setForm({ name: bank.name, category: bank.category });
     setFormError('');
+    setFieldErrors({});
     clearError();
     setFormOpen(true);
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
-    const input = { name: form.name.trim(), category: form.category };
-    if (input.name.length < 2 || !input.category) {
-      setFormError('نام بانک باید حداقل دو حرف داشته باشد و دسته‌بندی انتخاب شود.');
-      return;
-    }
+    const input = { name: form.name.trim(), category: form.category.trim() };
+    const errors: { name?: string; category?: string } = {};
+    if (input.name.length < 2) errors.name = 'نام بانک باید حداقل دو حرف داشته باشد.';
+    if (!input.category) errors.category = 'دسته‌بندی را انتخاب کنید.';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setFormError('');
     setSaving(true);
     try {
@@ -73,6 +78,7 @@ export default function QuestionBanksPage() {
     setEditing(null);
     setForm(blank());
     setFormError('');
+    setFieldErrors({});
   }
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -152,14 +158,41 @@ export default function QuestionBanksPage() {
             <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">برای مرتب‌سازی سؤال‌ها، نام واضح و دسته‌بندی مشخص انتخاب کنید.</p>
           </div>
           <form onSubmit={submit} className="space-y-4">
-            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">نام بانک
-              <input value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))} required minLength={2} maxLength={160} placeholder="مثلاً ریاضی دهم ـ فصل اول" className="mt-2 min-h-11 w-full rounded-xl border border-violet-200 bg-white px-4 text-sm outline-none focus:border-violet-400 dark:border-violet-400/25 dark:bg-slate-800 dark:text-white"/>
+            <label htmlFor="question-bank-name" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">نام بانک
+              <input
+                id="question-bank-name"
+                value={form.name}
+                onChange={e => {
+                  setForm(v => ({ ...v, name: e.target.value }));
+                  if (fieldErrors.name) setFieldErrors(previous => ({ ...previous, name: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? 'question-bank-name-error' : undefined}
+                required
+                minLength={2}
+                maxLength={160}
+                placeholder="مثلاً ریاضی دهم ـ فصل اول"
+                className={`mt-2 min-h-11 w-full rounded-xl border bg-white px-4 text-sm outline-none focus:border-violet-400 dark:bg-slate-800 dark:text-white ${fieldErrors.name ? 'border-rose-500 focus:ring-rose-100 dark:border-rose-400' : 'border-violet-200 dark:border-violet-400/25'}`}
+              />
+              {fieldErrors.name && <p id="question-bank-name-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-300">{fieldErrors.name}</p>}
             </label>
-            <CategorySelect label="دسته‌بندی" value={form.category} onChange={category => setForm(v => ({ ...v, category }))}/>
+            <div>
+              <CategorySelect
+                label="دسته‌بندی"
+                value={form.category}
+                invalid={Boolean(fieldErrors.category)}
+                errorId="question-bank-category-error"
+                onChange={category => {
+                  setForm(v => ({ ...v, category }));
+                  if (fieldErrors.category) setFieldErrors(previous => ({ ...previous, category: undefined }));
+                }}
+              />
+              {fieldErrors.category && <p id="question-bank-category-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-300">{fieldErrors.category}</p>}
+            </div>
             {formError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-200">{formError}</p>}
             <div className="ui-equal-actions pt-2">
               <button type="button" onClick={closeForm} disabled={saving} className="min-h-11 flex-1 rounded-xl border border-violet-200 px-4 text-sm font-semibold text-brand-ink dark:border-violet-400/25">انصراف</button>
-              <button type="submit" disabled={saving || form.name.trim().length < 2 || !form.category} className="ui-primary-gradient min-h-11 flex-1 rounded-xl px-4 text-sm font-bold disabled:opacity-40">{saving ? 'در حال ثبت…' : editing ? 'ذخیره تغییرات' : 'ایجاد بانک'}</button>
+              <button type="submit" disabled={saving} className="ui-primary-gradient min-h-11 flex-1 rounded-xl px-4 text-sm font-bold disabled:opacity-40">{saving ? 'در حال ثبت…' : editing ? 'ذخیره تغییرات' : 'ایجاد بانک'}</button>
             </div>
           </form>
         </div>
