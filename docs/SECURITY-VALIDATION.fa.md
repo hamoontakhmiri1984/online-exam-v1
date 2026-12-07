@@ -21,3 +21,10 @@
 
 ## دریافت MinIO
 ایمیج قبلی quay.io در تست نصب با خطای unauthorized مواجه شد. Compose اکنون MinIO و mc را از release ثابت مخازن رسمی می‌سازد؛ اولین نصب به دانلود Go modules و زمان build بیشتری نیاز دارد. مبنای سرور: RELEASE.2025-10-15T17-29-55Z و ابزار: RELEASE.2025-08-13T08-35-41Z. مجوز upstream از نوع AGPL-3.0 است؛ منابع https://github.com/minio/minio و https://github.com/minio/mc هستند. این سرویس محلی با حذف capabilityها و منع ارتقای دسترسی اجرا می‌شود؛ دادهٔ volume قبلی نگه داشته می‌شود.
+
+## حداقل دسترسی GitHub Actions و محافظت main
+
+- Workflow اصلی CI فقط به `contents: read` نیاز دارد؛ برای build و تست، توکن با مجوز نوشتن لازم نیست.
+- Workflow استقرار staging فقط `contents: read`، `actions: read` و `packages: write` دارد؛ مجوز نوشتن package صرفاً برای انتشار image در GHCR است.
+- پیش از استقرار، workflow باید آخرین اجرای `push` روی `main` را برای همان SHA پیدا کند و فقط در صورت اتمام موفق همان اجرا ادامه دهد. وجود یک اجرای موفق قدیمی‌تر کافی نیست؛ اجرای جدیدترِ درحال اجرا یا ناموفق باید انتشار را متوقف کند.
+- در تنظیمات GitHub، برای شاخهٔ `main` یک Branch protection rule یا Ruleset فعال کنید: ادغام فقط از طریق Pull Request، الزام موفقیت checkهای `build-and-test`، `container-build`، `local-compose-smoke` و `production-compose-smoke`، ممنوعیت force-push و حذف شاخه. وضعیت این تنظیمات در رابط GitHub قابل مدیریت است و صرفاً با تغییر فایل workflow فعال نمی‌شود.
