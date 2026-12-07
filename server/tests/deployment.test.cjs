@@ -49,7 +49,10 @@ for (const scenario of [
       path.join(dir, 'server.env'),
       'NODE_ENV=production\n',
     );
-    fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify(initialNames));
+    fs.writeFileSync(
+      path.join(dir, 'state.json'),
+      JSON.stringify(initialNames),
+    );
     fs.writeFileSync(path.join(dir, 'sleep'), '#!/bin/sh\nexit 0\n', {
       mode: 0o755,
     });
@@ -69,7 +72,8 @@ if (args[0] === 'container' && args[1] === 'inspect') {
   status = names.includes(args.at(-1)) ? 0 : 1;
 }
 if (args[0] === 'run' && args.includes('migrate') && args.includes('deploy')) {
-  status = process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
+  status =
+    process.env.TEST_DEPLOY_SCENARIO === 'migration-failure' ? 1 : 0;
 }
 if (args[0] === 'run' && args.includes('-d')) {
   const nameIndex = args.indexOf('--name');
@@ -78,7 +82,9 @@ if (args[0] === 'run' && args.includes('-d')) {
   }
 }
 if (args[0] === 'rename') {
-  names = names.map((name) => name === args[1] ? args[2] : name);
+  names = names.map((name) =>
+    name === args[1] ? args[2] : name,
+  );
 }
 if (args[0] === 'rm') {
   names = names.filter((name) => name !== args.at(-1));
@@ -100,7 +106,9 @@ if (args[0] === 'inspect') {
 if (args[0] === 'ps') {
   const filter = args.find((value) => value.startsWith('name='));
   if (filter) {
-    for (const name of names.filter((value) => value.includes(filter.slice(5)))) {
+    for (const name of names.filter((value) =>
+      value.includes(filter.slice(5)),
+    )) {
       console.log(name);
     }
   }
