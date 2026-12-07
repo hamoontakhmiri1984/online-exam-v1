@@ -62,9 +62,9 @@ jobs:
           STAGING_WEB_IMAGE: ${{ steps.publish-images.outputs.web_image }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           trap 'rm -f ~/.ssh/id_ed25519' EXIT
 
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" "bash -s -- '$STAGING_API_IMAGE' '$STAGING_WEB_IMAGE'" < deploy/staging.sh

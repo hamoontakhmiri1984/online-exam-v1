@@ -20,7 +20,7 @@ Workflow از مسیر Actions → Deploy staging و روی شاخهٔ `main` ب
 ## آماده‌سازی میزبان
 
 پیش‌نیازها:
-- Linux با Docker Engine، Bash و `flock`.
+- Linux با Docker Engine نسخهٔ 20.10 یا جدیدتر، Bash و `flock`.
 - فایل محیط API در `/opt/online-exam/server.env` با تنظیمات معتبر دیتابیس، Redis، S3 و سرویس‌های موردنیاز.
 - فایل‌های TLS در `/opt/online-exam/tls/fullchain.pem` و `/opt/online-exam/tls/privkey.pem`.
 - پورت‌های عمومی 80 و 443 برای کانتینر Web آزاد باشند.
@@ -58,7 +58,15 @@ docker start online-exam-staging-web
 docker inspect --format '{{.State.Health.Status}}' online-exam-staging-web
 ```
 
-در نخستین rollout از اسکریپت قدیمی که فقط کانتینر `online-exam-staging` داشت، backup فقط API قبلی است و Web قبلی وجود ندارد. برای بازگشت به همان توپولوژی قدیمی، کانتینرهای جدید را متوقف و حذف کنید، backup API را به نام `online-exam-staging` برگردانید و آن را start کنید؛ در این حالت فرانت‌اند جداگانه‌ای rollback نمی‌شود. پس از اولین deploy موفق دو‌سرویسی، rollbackهای بعدی شامل هر دو کانتینر خواهند بود.
+در نخستین rollout از اسکریپت قدیمی که فقط کانتینر `online-exam-staging` داشت، backup فقط API قبلی است و Web قبلی وجود ندارد. برای بازگشت به همان توپولوژی قدیمی، پس از انتخاب suffix چاپ‌شده در workflow اجرا کنید:
+
+```bash
+docker rm -f online-exam-staging-web online-exam-staging-api
+docker rename online-exam-staging-api-rollback-<suffix> online-exam-staging
+docker start online-exam-staging
+```
+
+در این حالت فرانت‌اند جداگانه‌ای rollback نمی‌شود. پس از اولین deploy موفق دو‌سرویسی، rollbackهای بعدی شامل هر دو کانتینر خواهند بود.
 
 ## آنچه این workflow اثبات نمی‌کند
 

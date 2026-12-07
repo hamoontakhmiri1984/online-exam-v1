@@ -148,9 +148,9 @@ if [[ -n "$previous_api_name" ]]; then
 fi
 
 # Keep the existing host-network API setup so server.env can continue using host-local services.
+new_api_started=true
 docker run -d --name "$api_container" --restart unless-stopped --network host \
   --env-file "$DEPLOY_ENV_FILE" "$api_image" >/dev/null
-new_api_started=true
 wait_healthy() {
   local name="$1"
   local health state
@@ -181,6 +181,7 @@ wait_healthy "$api_container"
 
 # The web container is bridged to the host API via Docker's host-gateway alias.
 # Only the reverse proxy publishes public ports; the host firewall must block external access to TCP/4000.
+new_web_started=true
 docker run -d --name "$web_container" --restart unless-stopped \
   --read-only --tmpfs /tmp:uid=101,gid=101,mode=1770,size=64m \
   --cap-drop ALL --security-opt no-new-privileges \
@@ -189,7 +190,6 @@ docker run -d --name "$web_container" --restart unless-stopped \
   --publish 80:8080 --publish 443:8443 \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
   "$web_image" >/dev/null
-new_web_started=true
 wait_healthy "$web_container"
 
 trap - ERR
@@ -198,7 +198,7 @@ trap - ERR
 # after the new API and web containers have both passed their Docker health checks.
 if [[ "$api_backup_created" == "true" && "$web_backup_created" == "true" ]]; then
   while IFS= read -r old; do
-    [[ -z "$old" || "$old" == "$backup_api" ]] || docker rm "$old" >/dev/null
+    [[ -z "$old" || "$old" == "$backup_api" ]] || docker rm "$old" >/dev/null 2>&1 || true
   done < <(docker ps -a --filter "name=${api_container}-rollback-" --format '{{.Names}}')
   while IFS= read -r old; do
     [[ -z "$old" || "$old" == "$backup_web" ]] || docker rm "$old" >/dev/null
