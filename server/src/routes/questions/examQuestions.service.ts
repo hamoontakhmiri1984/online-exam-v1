@@ -1,19 +1,15 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
 import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
+import {
+  getExamQuestionSnapshot,
+  invalidateExamQuestionSnapshot,
+  type ExamQuestionSnapshot,
+} from '../../lib/examQuestionSnapshot';
 import type { Role } from '../../lib/jwt';
 
-export type ExamQuestionRecord = {
-  id: string;
-  examId: string;
-  questionId: string | null;
-  order: number;
-  textSnapshot: string;
-  optionsSnapshot: string[];
-  correctIndexSnapshot: number;
-};
+export type ExamQuestionRecord = ExamQuestionSnapshot;
 
 export type ExamQuestionInput = {
   text: string;
@@ -43,7 +39,8 @@ export function serializeExamQuestion(question: ExamQuestionRecord) {
   };
 }
 
-// Questions become immutable once an attempt starts because grading uses these records.
+// Questions become immutable once an attempt starts because grading uses these
+// records.
 export function assertExamQuestionsEditable(exam: {
   _count: { attempts: number };
 }): void {
@@ -52,6 +49,20 @@ export function assertExamQuestionsEditable(exam: {
       'این آزمون قبلاً توسط دانشجو شروع شده - سوال‌هاش قابل تغییر نیستن',
     );
   }
+}
+
+async function incrementQuestionRevision(
+  tx: Prisma.TransactionClient,
+  examId: string,
+): Promise<number> {
+  const rows = await tx.$queryRaw<{ questionsRevision: number }[]>`
+    UPDATE "exams"
+    SET "questionsRevision" = "questionsRevision" + 1
+    WHERE "id" = ${examId}
+    RETURNING "questionsRevision"
+  `;
+  if (rows.length === 0) throw notFound('آزمون یافت نشد');
+  return rows[0].questionsRevision - 1;
 }
 
 const MAX_ORDER_ATTEMPTS = 3;
@@ -66,7 +77,7 @@ export async function withNextOrder<T>(
 ): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await withExamWriteLock(
+      const { value, previousRevision } = await withExamWriteLock(
         examId,
         async (tx, { attemptCount }) => {
           assertExamQuestionsEditable({ _count: { attempts: attemptCount } });
@@ -75,11 +86,18 @@ export async function withNextOrder<T>(
             where: { examId },
             _max: { order: true },
           });
+          const value = await run(tx, (_max.order ?? -1) + 1);
+          const previousRevision = await incrementQuestionRevision(tx, examId);
 
-          return run(tx, (_max.order ?? -1) + 1);
+          return { value, previousRevision };
         },
         { beforeExamLock },
       );
+
+      // The version bump committed with the question writes. DEL only reclaims
+      // the previous key; readers already use the newly committed revision.
+      await invalidateExamQuestionSnapshot(examId, previousRevision);
+      return value;
     } catch (err) {
       const isOrderConflict =
         err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -96,15 +114,9 @@ export async function withNextOrder<T>(
 
 export async function getExamQuestions(
   examId: string,
+  questionsRevision: number,
 ): Promise<ExamQuestionRecord[]> {
-  return prisma.examQuestion.findMany({
-    where: {
-      examId,
-    },
-    orderBy: {
-      order: 'asc',
-    },
-  });
+  return getExamQuestionSnapshot(examId, questionsRevision);
 }
 
 export async function createExamQuestion(
@@ -163,53 +175,68 @@ export async function updateExamQuestion(
   questionId: string,
   input: ExamQuestionInput,
 ): Promise<ExamQuestionRecord> {
-  return withExamWriteLock(examId, async (tx, { attemptCount }) => {
-    assertExamQuestionsEditable({ _count: { attempts: attemptCount } });
+  const { question, previousRevision } = await withExamWriteLock(
+    examId,
+    async (tx, { attemptCount }) => {
+      assertExamQuestionsEditable({ _count: { attempts: attemptCount } });
 
-    const question = await tx.examQuestion.findUnique({
-      where: {
-        id: questionId,
-      },
-    });
+      const existing = await tx.examQuestion.findUnique({
+        where: {
+          id: questionId,
+        },
+      });
 
-    if (!question || question.examId !== examId) {
-      throw notFound('سوال یافت نشد');
-    }
+      if (!existing || existing.examId !== examId) {
+        throw notFound('سوال یافت نشد');
+      }
 
-    return tx.examQuestion.update({
-      where: {
-        id: questionId,
-      },
-      data: {
-        textSnapshot: input.text,
-        optionsSnapshot: input.options,
-        correctIndexSnapshot: input.correctOptionIndex,
-      },
-    });
-  });
+      const question = await tx.examQuestion.update({
+        where: {
+          id: questionId,
+        },
+        data: {
+          textSnapshot: input.text,
+          optionsSnapshot: input.options,
+          correctIndexSnapshot: input.correctOptionIndex,
+        },
+      });
+      const previousRevision = await incrementQuestionRevision(tx, examId);
+
+      return { question, previousRevision };
+    },
+  );
+
+  await invalidateExamQuestionSnapshot(examId, previousRevision);
+  return question;
 }
 
 export async function deleteExamQuestion(
   examId: string,
   questionId: string,
 ): Promise<void> {
-  await withExamWriteLock(examId, async (tx, { attemptCount }) => {
-    assertExamQuestionsEditable({ _count: { attempts: attemptCount } });
+  const previousRevision = await withExamWriteLock(
+    examId,
+    async (tx, { attemptCount }) => {
+      assertExamQuestionsEditable({ _count: { attempts: attemptCount } });
 
-    const question = await tx.examQuestion.findUnique({
-      where: {
-        id: questionId,
-      },
-    });
+      const question = await tx.examQuestion.findUnique({
+        where: {
+          id: questionId,
+        },
+      });
 
-    if (!question || question.examId !== examId) {
-      throw notFound('سوال یافت نشد');
-    }
+      if (!question || question.examId !== examId) {
+        throw notFound('سوال یافت نشد');
+      }
 
-    await tx.examQuestion.delete({
-      where: {
-        id: questionId,
-      },
-    });
-  });
+      await tx.examQuestion.delete({
+        where: {
+          id: questionId,
+        },
+      });
+      return incrementQuestionRevision(tx, examId);
+    },
+  );
+
+  await invalidateExamQuestionSnapshot(examId, previousRevision);
 }

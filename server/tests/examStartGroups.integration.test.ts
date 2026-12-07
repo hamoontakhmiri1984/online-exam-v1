@@ -114,6 +114,7 @@ test('attempt access loader: narrow fields and original access rules', async (t)
       'durationMinutes',
       'id',
       'instructorId',
+      'questionsRevision',
       'scheduledAt',
       'status',
     ]);

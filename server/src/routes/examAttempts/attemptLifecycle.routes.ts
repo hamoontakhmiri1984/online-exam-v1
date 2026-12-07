@@ -237,6 +237,7 @@ router.post(
     const { won, attempt } = await finalizeAttempt({
       attemptId: existing.id,
       examId: exam.id,
+      questionsRevision: exam.questionsRevision,
       shuffleSeed: existing.shuffleSeed,
       answers,
       finishedAt,
