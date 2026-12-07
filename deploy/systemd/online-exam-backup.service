@@ -1,7 +1,7 @@
 [Unit]
 Description=Encrypted online exam database backup
 After=docker.service network-online.target
-Wants=network-online.target
+Wants=docker.service network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/online-exam/ops.env
