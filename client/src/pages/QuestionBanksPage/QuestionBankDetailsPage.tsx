@@ -1,6 +1,6 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import ListPagination from '../../components/ListPagination/ListPagination';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, LibraryBig } from 'lucide-react';
 
@@ -17,6 +17,7 @@ import ConfirmDeleteModal from '../../components/Modal/ConfirmDeleteModal';
 import BankQuestionList from './components/BankQuestionList';
 
 import { getQuestionBankById, type BankQuestion, type BankQuestionInput, type QuestionBank } from '../../api/questionBankApi';
+import { validateQuestionFields, type QuestionFieldErrors } from '../../utils/questionFieldValidation';
 
 const EMPTY_OPTIONS = ['', ''];
 
@@ -49,6 +50,7 @@ function QuestionBankDetailsPage() {
   });
 
   const [form, setForm] = useState<BankQuestionInput>(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState<QuestionFieldErrors | null>(null);
 
   const [editing, setEditing] = useState<BankQuestion | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -65,19 +67,10 @@ function QuestionBankDetailsPage() {
     return () => { active = false; };
   }, [bankId]);
 
-  const canSubmit = useMemo(() => {
-    return (
-      form.text.trim().length > 0 &&
-      form.options.length >= 2 &&
-      form.options.every((option) => option.trim().length > 0) &&
-      form.correctOptionIndex >= 0 &&
-      form.correctOptionIndex < form.options.length
-    );
-  }, [form]);
-
   function resetForm() {
     setFormOpen(false);
     setEditing(null);
+    setFieldErrors(null);
 
     setForm({
       ...EMPTY_FORM,
@@ -88,6 +81,7 @@ function QuestionBankDetailsPage() {
   function startEdit(question: BankQuestion) {
     setFormOpen(true);
     setEditing(question);
+    setFieldErrors(null);
 
     setForm({
       text: question.text,
@@ -97,40 +91,50 @@ function QuestionBankDetailsPage() {
     });
   }
 
+  function updateText(value: string) {
+    setForm((current) => ({ ...current, text: value }));
+    if (fieldErrors) setFieldErrors(validateQuestionFields(value, form.options));
+  }
+
   function updateOption(index: number, value: string) {
-    setForm((current) => ({
-      ...current,
-      options: current.options.map((option, optionIndex) =>
-        optionIndex === index ? value : option
-      ),
-    }));
+    const nextOptions = form.options.map((option, optionIndex) =>
+      optionIndex === index ? value : option
+    );
+    setForm((current) => ({ ...current, options: nextOptions }));
+    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
   }
 
   function addOption() {
-    setForm(current => current.options.length >= 6
-      ? current
-      : { ...current, options: [...current.options, ''] });
+    if (form.options.length >= 6) return;
+    const nextOptions = [...form.options, ''];
+    setForm(current => ({ ...current, options: nextOptions }));
+    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
   }
 
   function removeOption(index: number) {
-    setForm(current => {
-      if (current.options.length <= 2) return current;
-      return {
-        ...current,
-        options: current.options.filter((_, i) => i !== index),
-        correctOptionIndex: current.correctOptionIndex === index
-          ? 0
-          : current.correctOptionIndex > index
-            ? current.correctOptionIndex - 1
-            : current.correctOptionIndex,
-      };
-    });
+    if (form.options.length <= 2) return;
+    const nextOptions = form.options.filter((_, i) => i !== index);
+    setForm(current => ({
+      ...current,
+      options: nextOptions,
+      correctOptionIndex: current.correctOptionIndex === index
+        ? 0
+        : current.correctOptionIndex > index
+          ? current.correctOptionIndex - 1
+          : current.correctOptionIndex,
+    }));
+    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
-    if (!canSubmit) return;
+    const invalidFields = validateQuestionFields(form.text, form.options);
+    if (invalidFields) {
+      setFieldErrors(invalidFields);
+      return;
+    }
+    setFieldErrors(null);
 
     const input: BankQuestionInput = {
       text: form.text.trim(),
@@ -197,8 +201,8 @@ function QuestionBankDetailsPage() {
           isEditing={editing !== null}
           saving={saving}
           error={error ?? ''}
-          canSubmit={canSubmit}
-          onTextChange={(text) => setForm((current) => ({ ...current, text }))}
+          fieldErrors={fieldErrors}
+          onTextChange={updateText}
           onOptionChange={updateOption}
           onAddOption={addOption}
           onRemoveOption={removeOption}
