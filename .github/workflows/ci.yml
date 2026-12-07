@@ -121,7 +121,7 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: TEMP: print exact Prettier diff
+      - name: "TEMP: print exact Prettier diff"
         run: |
           npx prettier --write tests/localSetup.test.cjs
           git --no-pager diff -- tests/localSetup.test.cjs
