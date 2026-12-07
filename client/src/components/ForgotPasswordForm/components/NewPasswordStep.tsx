@@ -3,8 +3,10 @@ import PasswordField from '../../PasswordField/PasswordField';
 
 type Props = {
   newPassword: string;
+  newPasswordError?: string;
   onNewPasswordChange: (value: string) => void;
   confirmPassword: string;
+  confirmPasswordError?: string;
   onConfirmPasswordChange: (value: string) => void;
   loading: boolean;
   onSubmit: (event: React.FormEvent) => void;
@@ -12,14 +14,16 @@ type Props = {
 
 function NewPasswordStep({
   newPassword,
+  newPasswordError,
   onNewPasswordChange,
   confirmPassword,
+  confirmPasswordError,
   onConfirmPasswordChange,
   loading,
   onSubmit,
 }: Props) {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <PasswordField
         disabled={loading}
         floatingLabel
@@ -28,9 +32,11 @@ function NewPasswordStep({
         name="new-password"
         autoComplete="new-password"
         autoFocus
-        placeholder="حداقل ۱۰ کاراکتر، ترکیبی از حرف و عدد"
+        placeholder="حداقل ۶ کاراکتر، ترکیبی از حرف و عدد"
         value={newPassword}
-        onChange={(e) => onNewPasswordChange(e.target.value)}
+        onChange={(event) => onNewPasswordChange(event.target.value)}
+        error={newPasswordError}
+        reserveErrorSpace
         showStrength
       />
       <PasswordField
@@ -38,16 +44,13 @@ function NewPasswordStep({
         floatingLabel
         label="تکرار رمز عبور جدید"
         id="forgot-confirm-password"
-        name="new-password"
+        name="confirm-new-password"
         autoComplete="new-password"
         placeholder="دوباره وارد کن"
         value={confirmPassword}
-        onChange={(e) => onConfirmPasswordChange(e.target.value)}
-        error={
-          confirmPassword && confirmPassword !== newPassword
-            ? 'با رمز عبور بالا یکسان نیست'
-            : undefined
-        }
+        onChange={(event) => onConfirmPasswordChange(event.target.value)}
+        error={confirmPasswordError}
+        reserveErrorSpace
       />
       <Button type="submit" disabled={loading}>
         {loading ? 'در حال ثبت...' : 'تغییر رمز عبور'}
