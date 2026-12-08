@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type QuestionType } from '@prisma/client';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
 import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
@@ -15,7 +15,17 @@ export type ExamQuestionInput = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  type?: QuestionType;
+  correctOptionIndexes?: number[];
 };
+
+function questionTypeSnapshot(input: ExamQuestionInput) {
+  return {
+    typeSnapshot: input.type ?? 'SINGLE',
+    correctOptionIndexesSnapshot:
+      input.correctOptionIndexes ?? [input.correctOptionIndex],
+  };
+}
 
 export async function loadExamOrThrow(
   examId: string,
@@ -36,6 +46,8 @@ export function serializeExamQuestion(question: ExamQuestionRecord) {
     text: question.textSnapshot,
     options: question.optionsSnapshot,
     correctOptionIndex: question.correctIndexSnapshot,
+    type: question.typeSnapshot,
+    correctOptionIndexes: question.correctOptionIndexesSnapshot,
   };
 }
 
@@ -134,6 +146,7 @@ export async function createExamQuestion(
           textSnapshot: input.text,
           optionsSnapshot: input.options,
           correctIndexSnapshot: input.correctOptionIndex,
+          ...questionTypeSnapshot(input),
         },
       }),
     beforeExamLock,
@@ -159,6 +172,7 @@ export async function createExamQuestionsBulk(
               textSnapshot: question.text,
               optionsSnapshot: question.options,
               correctIndexSnapshot: question.correctOptionIndex,
+              ...questionTypeSnapshot(question),
             },
           }),
         );
