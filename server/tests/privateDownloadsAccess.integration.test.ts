@@ -14,6 +14,7 @@ import type { Role } from '../src/lib/jwt';
 import handouts from '../src/routes/handouts/handouts.routes';
 import lessonSessions from '../src/routes/lessonSessions/lessonSessions.routes';
 import { errorHandler } from '../src/middleware/errorHandler';
+import { env } from '../src/config/env';
 import { unavailable } from './helpers/serviceGuard';
 
 type Actor = { id: string; role: Role; accessToken: string };
@@ -221,6 +222,10 @@ test('private handout, lesson video, and attachment signed URLs enforce the role
       );
       assert.equal(typeof result.body?.url, 'string');
       assert.match(result.body.url, /^https?:\/\//);
+      assert.equal(
+        new URL(result.body.url).searchParams.get('X-Amz-Expires'),
+        String(env.SIGNED_URL_EXPIRES_IN),
+      );
     }
   }
 
