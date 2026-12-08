@@ -98,7 +98,7 @@ export default function ExamAttemptAuditPanel({ examId }: { examId: string }) {
                     </td>
                     <td className="px-3 py-3 text-gray-600 dark:text-gray-300">
                       {attempt.finishedAt
-                        ? `${attempt.correctCount.toLocaleString('fa-IR')} از ${attempt.totalQuestions.toLocaleString('fa-IR')}`
+                        ? `${attempt.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} امتیاز از ${attempt.totalQuestions.toLocaleString('fa-IR')} (${attempt.correctCount.toLocaleString('fa-IR')} پاسخ کاملاً صحیح)`
                         : '—'}
                     </td>
                     <td className="px-3 py-3">
