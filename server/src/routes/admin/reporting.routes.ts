@@ -131,7 +131,16 @@ router.get(
       }),
       prisma.examAttempt.count({ where }),
     ]);
-    res.json(pagedResult(items, total, paging));
+    res.json(
+      pagedResult(
+        items.map((item) => ({
+          ...item,
+          earnedScore: item.earnedScore.toNumber(),
+        })),
+        total,
+        paging,
+      ),
+    );
   }),
 );
 router.get(
