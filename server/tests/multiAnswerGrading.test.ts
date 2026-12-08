@@ -25,3 +25,119 @@ test('calculateCorrectCount keeps legacy single answers compatible', () => {
   assert.equal(calculateCorrectCount(questions, { single: 1 }), 1);
   assert.equal(calculateCorrectCount(questions, { single: [1] }), 0);
 });
+
+
+const multiQuestion = {
+  id: 'multi',
+  optionsSnapshot: ['A', 'B', 'C', 'D', 'E'],
+  correctIndexSnapshot: 0,
+  typeSnapshot: 'MULTI' as const,
+  correctOptionIndexesSnapshot: [0, 2],
+};
+
+const singleQuestion = {
+  id: 'single',
+  optionsSnapshot: ['A', 'B'],
+  correctIndexSnapshot: 0,
+  typeSnapshot: 'SINGLE' as const,
+};
+
+test('ALL_OR_NOTHING awards only the exact multi-answer set', () => {
+  assert.equal(
+    calculateEarnedScore(
+      [multiQuestion],
+      { multi: [0, 2] },
+      null,
+      { multiAnswerScoring: 'ALL_OR_NOTHING' },
+    ),
+    1,
+  );
+  assert.equal(
+    calculateEarnedScore(
+      [multiQuestion],
+      { multi: [0] },
+      null,
+      { multiAnswerScoring: 'ALL_OR_NOTHING' },
+    ),
+    0,
+  );
+});
+
+test('PARTIAL_CREDIT awards proportional credit and ignores extra wrong options', () => {
+  assert.equal(
+    calculateEarnedScore(
+      [multiQuestion],
+      { multi: [0, 1] },
+      null,
+      { multiAnswerScoring: 'PARTIAL_CREDIT', negativeMarkingPenalty: 0.25 },
+    ),
+    0.5,
+  );
+});
+
+test('PARTIAL_CREDIT applies global negative marking only when no correct option was selected', () => {
+  assert.equal(
+    calculateEarnedScore(
+      [singleQuestion, multiQuestion],
+      { single: 0, multi: [1] },
+      null,
+      { multiAnswerScoring: 'PARTIAL_CREDIT', negativeMarkingPenalty: 0.25 },
+    ),
+    0.75,
+  );
+});
+
+test('PARTIAL_WITH_PENALTY deducts wrong selections without applying global penalty twice', () => {
+  const score = calculateEarnedScore(
+    [multiQuestion],
+    { multi: [0, 1] },
+    null,
+    {
+      multiAnswerScoring: 'PARTIAL_WITH_PENALTY',
+      negativeMarkingPenalty: 1,
+    },
+  );
+  assert.equal(score, 1 / 6);
+});
+
+test('single-choice wrong answers are penalized while unanswered questions are not', () => {
+  assert.equal(
+    calculateEarnedScore(
+      [singleQuestion, singleQuestion],
+      { single: 1 },
+      null,
+      { negativeMarkingPenalty: 0.25 },
+    ),
+    0,
+  );
+  assert.equal(
+    calculateEarnedScore(
+      [{ ...singleQuestion, id: 'correct' }, { ...singleQuestion, id: 'blank' }],
+      { correct: 0 },
+      null,
+      { negativeMarkingPenalty: 1 },
+    ),
+    1,
+  );
+});
+
+test('earned score is clamped at zero and keeps fractional precision', () => {
+  assert.equal(
+    calculateEarnedScore(
+      [singleQuestion],
+      { single: 1 },
+      null,
+      { negativeMarkingPenalty: 1 },
+    ),
+    0,
+  );
+  assert.equal(
+    calculateEarnedScore(
+      [multiQuestion],
+      { multi: [0] },
+      null,
+      { multiAnswerScoring: 'PARTIAL_CREDIT' },
+    ),
+    0.5,
+  );
+});
