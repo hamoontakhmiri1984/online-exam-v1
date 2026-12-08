@@ -29,7 +29,7 @@ router.get(
         >(Prisma.sql`
       SELECT COUNT(*) FILTER (WHERE a."startedAt" >= ${start} AND a."startedAt" <= ${end})::int AS started,
         COUNT(*) FILTER (WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end})::int AS completed,
-        AVG(100.0 * a."correctCount" / NULLIF(a."totalQuestions", 0)) FILTER (WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end})::float AS average
+        AVG(100.0 * a."earnedScore" / NULLIF(a."totalQuestions", 0)) FILTER (WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end})::float AS average
       FROM exam_attempts a JOIN exams e ON e.id = a."examId"
       WHERE (a."startedAt" >= ${start} OR a."finishedAt" >= ${start}) ${examScope}`),
         prisma.payment.aggregate({
@@ -120,6 +120,7 @@ router.get(
           id: true,
           finishedAt: true,
           correctCount: true,
+          earnedScore: true,
           totalQuestions: true,
           endedByTimeout: true,
           student: { select: identity },
