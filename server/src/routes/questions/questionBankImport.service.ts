@@ -1,13 +1,17 @@
+import type { Question } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { notFound } from '../../lib/errors';
 import { withNextOrder } from './examQuestions.service';
 
-type BankQuestionRecord = {
-  id: string;
-  text: string;
-  options: string[];
-  correctOptionIndex: number;
-};
+type BankQuestionRecord = Pick<
+  Question,
+  | 'id'
+  | 'text'
+  | 'options'
+  | 'correctOptionIndex'
+  | 'correctOptionIndexes'
+  | 'type'
+>;
 
 export type ImportedExamQuestion = {
   id: string;
@@ -17,6 +21,8 @@ export type ImportedExamQuestion = {
   textSnapshot: string;
   optionsSnapshot: string[];
   correctIndexSnapshot: number;
+  typeSnapshot: Question['type'];
+  correctOptionIndexesSnapshot: number[];
 };
 
 // Foreign and missing questions both return not found to avoid disclosing ownership.
@@ -25,14 +31,14 @@ export async function importBankQuestionsToExam(
   questionIds: string[],
   ownerId?: string,
 ): Promise<ImportedExamQuestion[]> {
-  const questions = (await prisma.question.findMany({
+  const questions = await prisma.question.findMany({
     where: {
       id: {
         in: questionIds,
       },
       ...(ownerId ? { bank: { instructorId: ownerId } } : {}),
     },
-  })) as BankQuestionRecord[];
+  });
 
   if (questions.length !== questionIds.length) {
     throw notFound('یک یا چند سوال بانک پیدا نشد');
@@ -65,6 +71,11 @@ export async function importBankQuestionsToExam(
             textSnapshot: question.text,
             optionsSnapshot: question.options,
             correctIndexSnapshot: question.correctOptionIndex,
+            typeSnapshot: question.type,
+            correctOptionIndexesSnapshot:
+              question.correctOptionIndexes.length > 0
+                ? question.correctOptionIndexes
+                : [question.correctOptionIndex],
           },
         }),
       );
