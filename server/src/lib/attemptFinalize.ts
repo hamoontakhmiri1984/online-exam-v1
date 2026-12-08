@@ -238,6 +238,7 @@ export async function notifyInstructorsAboutFinish(attempt: {
   examId: string;
   studentId: string;
   correctCount: number;
+  earnedScore: { toNumber(): number };
   totalQuestions: number;
 }): Promise<void> {
   const [student, exam] = await Promise.all([
@@ -258,7 +259,7 @@ export async function notifyInstructorsAboutFinish(attempt: {
     instructorIds.map((instructorId) =>
       notifyUser(
         instructorId,
-        `${studentName} آزمون «${exam.title}» رو با نمره‌ی ${attempt.correctCount} از ${attempt.totalQuestions} تموم کرد`,
+        `${studentName} آزمون «${exam.title}» رو با نمره‌ی ${attempt.earnedScore.toNumber().toLocaleString('fa-IR', { maximumFractionDigits: 2 })} از ${attempt.totalQuestions} تموم کرد (${attempt.correctCount} پاسخ کاملاً صحیح)`,
         'award',
       ),
     ),
