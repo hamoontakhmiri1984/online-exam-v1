@@ -14,6 +14,13 @@ const migration = fs.readFileSync(
   ),
   'utf8',
 );
+const negativeMarkingMigration = fs.readFileSync(
+  path.resolve(
+    __dirname,
+    '../prisma/migrations/20261208143000_add_negative_marking_policy/migration.sql',
+  ),
+  'utf8',
+);
 
 function modelFields(name) {
   const marker = `model ${name} {`;
@@ -52,4 +59,24 @@ test('question type migration adds typed fields and backfills legacy answers', (
       'ADD COLUMN "multiAnswerScoring" "MultiAnswerScoring" NOT NULL DEFAULT \'ALL_OR_NOTHING\'',
     ),
   );
+});
+
+
+test('negative marking migration adds a bounded, disabled-by-default exam policy', () => {
+  const exam = modelFields('Exam');
+  assert.match(
+    exam,
+    /negativeMarkingPenalty\\s+Decimal\\s+@default\\(0\\)\\s+@db\\.Decimal\\(5,\\s*4\\)/,
+  );
+  assert.ok(
+    negativeMarkingMigration.includes(
+      'ADD COLUMN "negativeMarkingPenalty" DECIMAL(5, 4) NOT NULL DEFAULT 0',
+    ),
+  );
+  assert.ok(
+    negativeMarkingMigration.includes(
+      'CONSTRAINT "exams_negativeMarkingPenalty_range_check"',
+    ),
+  );
+  assert.ok(negativeMarkingMigration.includes('BETWEEN 0 AND 1'));
 });
