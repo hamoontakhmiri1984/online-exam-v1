@@ -45,7 +45,7 @@ def notify(message):
             raise RuntimeError("Alert delivery failed")
 
 
-def write_json_atomic(path, value):
+def write_text_atomic(path, value):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -53,14 +53,22 @@ def write_json_atomic(path, value):
             prefix=f".{path.name}.", suffix=".tmp", delete=False,
         ) as handle:
             temporary = Path(handle.name)
-            json.dump(value, handle)
-            handle.write("\n")
+            handle.write(value)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def write_json_atomic(path, value):
+    write_text_atomic(path, json.dumps(value) + "\n")
 
 
 def backup():
@@ -90,10 +98,8 @@ def backup():
             subprocess.run(["aws", "s3", "cp", str(encrypted), destination + "/" + encrypted.name,
                             "--only-show-errors"], check=True, timeout=3600,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        # Marker changes only after confirmed off-host upload.
-        pending = state / "backup-success.tmp"
-        pending.write_text(str(time.time()))
-        pending.replace(state / "backup-success")
+        # Marker changes only after confirmed off-host upload; fsync file and directory.
+        write_text_atomic(state / "backup-success", str(time.time()) + "\n")
 
 
 def disk_space_failures(state):
@@ -139,7 +145,11 @@ def monitor():
     except Exception:
         failures.append("API health check failed")
     try:
-        age = time.time() - float((state / "backup-success").read_text())
+        backup_timestamp = float((state / "backup-success").read_text())
+        now = time.time()
+        if not math.isfinite(backup_timestamp) or backup_timestamp < 0:
+            raise ValueError("Invalid backup timestamp")
+        age = now - backup_timestamp
         if age < 0 or age > 30 * 3600:
             failures.append("No successful backup in the last 30 hours")
     except (OSError, ValueError):
