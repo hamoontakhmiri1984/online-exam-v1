@@ -90,7 +90,11 @@ function ExamReviewPage() {
   const canReview =
     exam.allowReview &&
     questions.length > 0 &&
-    questions.every((q) => typeof q.correctOptionIndex === 'number');
+    questions.every((q) =>
+      q.type === 'MULTI'
+        ? Array.isArray(q.correctOptionIndexes) && q.correctOptionIndexes.length > 0
+        : typeof q.correctOptionIndex === 'number',
+    );
 
   if (!canReview) {
     // allowReview alone does not release answers before the shared exam window and grace period end.
@@ -107,7 +111,7 @@ function ExamReviewPage() {
   }
 
   const percent = Math.round(
-    (attempt.correctCount / (attempt.totalQuestions || 1)) * 100
+    (attempt.earnedScore / (attempt.totalQuestions || 1)) * 100
   );
 
   return (
@@ -121,8 +125,9 @@ function ExamReviewPage() {
               {exam.title}
             </h1>
             <p className="mt-1 text-sm text-gray-400">
-              {attempt.correctCount.toLocaleString('fa-IR')} از{' '}
-              {attempt.totalQuestions.toLocaleString('fa-IR')} پاسخ درست
+              {attempt.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} امتیاز از{' '}
+              {attempt.totalQuestions.toLocaleString('fa-IR')} امتیاز ممکن ·{' '}
+              {attempt.correctCount.toLocaleString('fa-IR')} پاسخ کاملاً صحیح
             </p>
           </div>
           <span className="rounded-full bg-brand-500/10 px-4 py-1.5 text-sm font-bold text-brand-ink dark:bg-brand-500/15">
@@ -132,10 +137,29 @@ function ExamReviewPage() {
 
         <div className="flex flex-col gap-4">
           {questions.map((question, index) => {
-            const selectedIndex = attempt.answers?.[question.id];
-            const correctIndex = question.correctOptionIndex;
-            const wasAnswered = selectedIndex !== undefined;
-            const wasCorrect = wasAnswered && selectedIndex === correctIndex;
+            const answer = attempt.answers?.[question.id];
+            const selectedIndexes = Array.isArray(answer)
+              ? answer
+              : typeof answer === 'number'
+                ? [answer]
+                : [];
+            const correctIndexes = new Set(
+              question.type === 'MULTI'
+                ? question.correctOptionIndexes ?? [question.correctOptionIndex]
+                : [question.correctOptionIndex],
+            );
+            const correctSelectedCount = selectedIndexes.filter((selected) =>
+              correctIndexes.has(selected),
+            ).length;
+            const wasAnswered = selectedIndexes.length > 0;
+            const wasCorrect =
+              wasAnswered &&
+              selectedIndexes.length === correctIndexes.size &&
+              correctSelectedCount === correctIndexes.size;
+            const wasPartial =
+              !wasCorrect &&
+              correctSelectedCount > 0 &&
+              exam.multiAnswerScoring !== 'ALL_OR_NOTHING';
 
             return (
               <div
@@ -161,8 +185,8 @@ function ExamReviewPage() {
 
                 <div className="flex flex-col gap-2">
                   {question.options.map((option, optIndex) => {
-                    const isCorrectOption = optIndex === correctIndex;
-                    const isSelectedOption = optIndex === selectedIndex;
+                    const isCorrectOption = correctIndexes.has(optIndex);
+                    const isSelectedOption = selectedIndexes.includes(optIndex);
 
                     let classes =
                       'border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200';
