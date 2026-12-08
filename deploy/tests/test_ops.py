@@ -100,6 +100,40 @@ class OperationsTests(unittest.TestCase):
         self.assertIn("Docker storage path could not be checked", failures)
         self.assertEqual(disk_usage.call_count, 1)
 
+    @patch.object(ops, "disk_space_failures", return_value=[])
+    @patch.object(ops, "notify")
+    @patch.object(ops.urllib.request, "urlopen")
+    def test_non_finite_backup_timestamp_is_rejected(self, request, notify, disk_check):
+        request.return_value = self.response({"status": "ok"})
+        (self.state / "backup-success").write_text("nan")
+
+        self.assertFalse(ops.monitor())
+        notify.assert_called_once_with("Online exam: No successful backup recorded")
+
+    def test_backup_success_marker_write_is_atomic_and_preserves_previous_value(self):
+        marker = self.state / "backup-success"
+        marker.write_text("123")
+        dump = MagicMock()
+        dump.wait.return_value = 0
+        dump.poll.return_value = 0
+
+        def run(args, **kwargs):
+            if args[0] == "age":
+                Path(args[-1]).write_bytes(b"encrypted")
+                return subprocess.CompletedProcess(args, 0)
+            if args[:3] == ["aws", "s3", "cp"]:
+                return subprocess.CompletedProcess(args, 0)
+            raise AssertionError(f"Unexpected subprocess: {args}")
+
+        with patch.object(ops.subprocess, "Popen", return_value=dump), \\
+             patch.object(ops.subprocess, "run", side_effect=run), \\
+             patch.object(ops.os, "replace", side_effect=OSError("disk error")):
+            with self.assertRaises(OSError):
+                ops.backup()
+
+        self.assertEqual(marker.read_text(), "123")
+        self.assertEqual(list(self.state.glob(".backup-success.*.tmp")), [])
+
     def test_backup_service_timeout_covers_sequential_stage_limits(self):
         unit = (
             Path(__file__).parents[1] / "systemd" / "online-exam-backup.service"
