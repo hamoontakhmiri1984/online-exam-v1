@@ -103,7 +103,7 @@ function IntroScreen({
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
               {exam.negativeMarkingPenalty > 0
-                ? `ضریب نمره منفی عمومی ${(exam.negativeMarkingPenalty * 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })٪ است و برای پاسخ اشتباه در سؤال‌های تک‌پاسخی و درست‌وغلط اعمال می‌شود.${exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY' ? ' در سؤال چندپاسخی، کسر گزینه‌های غلط با فرمول اختصاصی بالا محاسبه می‌شود و این ضریب دوباره اعمال نمی‌شود.' : exam.multiAnswerScoring === 'PARTIAL_CREDIT' ? ' در سؤال چندپاسخیِ نمره نسبی، این جریمه فقط وقتی اعمال می‌شود که هیچ گزینه درستی انتخاب نشده باشد.' : ' در سؤال چندپاسخیِ تمام‌یا‌هیچ، پاسخ ناقص یا نادقیق نیز مشمول این جریمه است.'} سؤال بدون پاسخ جریمه ندارد.`
+                ? `ضریب نمره منفی عمومی ${(exam.negativeMarkingPenalty * 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })}٪ است و برای پاسخ اشتباه در سؤال‌های تک‌پاسخی و درست‌وغلط اعمال می‌شود.${exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY' ? ' در سؤال چندپاسخی، کسر گزینه‌های غلط با فرمول اختصاصی بالا محاسبه می‌شود و این ضریب دوباره اعمال نمی‌شود.' : exam.multiAnswerScoring === 'PARTIAL_CREDIT' ? ' در سؤال چندپاسخیِ نمره نسبی، این جریمه فقط وقتی اعمال می‌شود که هیچ گزینه درستی انتخاب نشده باشد.' : ' در سؤال چندپاسخیِ تمام‌یا‌هیچ، پاسخ ناقص یا نادقیق نیز مشمول این جریمه است.'} سؤال بدون پاسخ جریمه ندارد.`
                 : exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY'
                   ? 'نمره منفی عمومی برای سؤال‌های تک‌پاسخی و درست‌وغلط خاموش است؛ اما کسر گزینه‌های غلط در سؤال چندپاسخی طبق فرمول اختصاصی بالا همچنان انجام می‌شود.'
                   : exam.multiAnswerScoring === 'PARTIAL_CREDIT'
