@@ -98,7 +98,14 @@ for (const member of members) {
       await expect(navigation.getByRole('link', { name: member.primaryNavigation, exact: true })).toBeVisible();
       await expect(navigation.getByRole('link', { name: 'مدرس‌ها', exact: true })).toHaveCount(0);
       await expect(navigation.getByRole('link', { name: 'مدیریت آموزشی', exact: true })).toHaveCount(0);
-      await expect(page.getByText(member.statistic, { exact: true })).toBeVisible();
+      await expect(
+        page.locator('.glass-unified-stat').filter({ hasText: member.statistic }),
+      ).toBeVisible();
+      const recentExamsRegion = page.getByRole('region', {
+        name: 'جدول آزمون‌های اخیر',
+      });
+      await expect(recentExamsRegion).toBeVisible();
+      await expect(recentExamsRegion).toHaveAttribute('tabindex', '0');
 
       if (member.role === 'Student') {
         await expect(page.getByRole('textbox', { name: 'کد عضویت گروه' })).toBeVisible();
