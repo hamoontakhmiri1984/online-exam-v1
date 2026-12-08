@@ -113,152 +113,145 @@ async function request(path: string, token?: string) {
   return { status: response.status, body };
 }
 
-test(
-  'private handout, lesson video, and attachment signed URLs enforce the role and approved-membership matrix',
-  async (t) => {
-    if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
+test('private handout, lesson video, and attachment signed URLs enforce the role and approved-membership matrix', async (t) => {
+  if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
 
-    const [owner, otherInstructor, student, pendingStudent, outsider, admin] =
-      await Promise.all([
-        actor('Instructor'),
-        actor('Instructor'),
-        actor('Student'),
-        actor('Student'),
-        actor('Student'),
-        actor('SuperAdmin'),
-      ]);
+  const [owner, otherInstructor, student, pendingStudent, outsider, admin] =
+    await Promise.all([
+      actor('Instructor'),
+      actor('Instructor'),
+      actor('Student'),
+      actor('Student'),
+      actor('Student'),
+      actor('SuperAdmin'),
+    ]);
 
-    const approvedGroup = await group(
-      owner.id,
-      'approved-content-group',
-      'Approved',
-      student.id,
-    );
-    const pendingGroup = await group(
-      owner.id,
-      'pending-content-group',
-      'Pending',
-      pendingStudent.id,
-    );
+  const approvedGroup = await group(
+    owner.id,
+    'approved-content-group',
+    'Approved',
+    student.id,
+  );
+  const pendingGroup = await group(
+    owner.id,
+    'pending-content-group',
+    'Pending',
+    pendingStudent.id,
+  );
 
-    const approvedHandout = await prisma.handout.create({
-      data: {
-        title: 'Private approved handout',
-        category: approvedGroup.category,
-        groupId: approvedGroup.id,
-        instructorId: owner.id,
-        fileName: 'approved.pdf',
-        fileUrl: 'lesson-attachments/' + owner.id + '/approved.pdf',
-        fileSize: 128,
-      },
-    });
-    handoutIds.push(approvedHandout.id);
+  const approvedHandout = await prisma.handout.create({
+    data: {
+      title: 'Private approved handout',
+      category: approvedGroup.category,
+      groupId: approvedGroup.id,
+      instructorId: owner.id,
+      fileName: 'approved.pdf',
+      fileUrl: 'lesson-attachments/' + owner.id + '/approved.pdf',
+      fileSize: 128,
+    },
+  });
+  handoutIds.push(approvedHandout.id);
 
-    const pendingHandout = await prisma.handout.create({
-      data: {
-        title: 'Private pending handout',
-        category: pendingGroup.category,
-        groupId: pendingGroup.id,
-        instructorId: owner.id,
-        fileName: 'pending.pdf',
-        fileUrl: 'lesson-attachments/' + owner.id + '/pending.pdf',
-        fileSize: 128,
-      },
-    });
-    handoutIds.push(pendingHandout.id);
+  const pendingHandout = await prisma.handout.create({
+    data: {
+      title: 'Private pending handout',
+      category: pendingGroup.category,
+      groupId: pendingGroup.id,
+      instructorId: owner.id,
+      fileName: 'pending.pdf',
+      fileUrl: 'lesson-attachments/' + owner.id + '/pending.pdf',
+      fileSize: 128,
+    },
+  });
+  handoutIds.push(pendingHandout.id);
 
-    const approvedSession = await prisma.lessonSession.create({
-      data: {
-        category: approvedGroup.category,
-        title: 'Private approved lesson',
-        description: 'Access-control fixture',
-        videoType: 'UPLOAD',
-        videoFileName: 'lesson.mp4',
-        videoObjectUrl: 'lesson-videos/' + owner.id + '/lesson.mp4',
-        groups: { connect: { id: approvedGroup.id } },
-        attachments: {
-          create: {
-            fileName: 'slides.pdf',
-            fileUrl: 'lesson-attachments/' + owner.id + '/slides.pdf',
-            fileSize: 256,
-          },
+  const approvedSession = await prisma.lessonSession.create({
+    data: {
+      category: approvedGroup.category,
+      title: 'Private approved lesson',
+      description: 'Access-control fixture',
+      videoType: 'UPLOAD',
+      videoFileName: 'lesson.mp4',
+      videoObjectUrl: 'lesson-videos/' + owner.id + '/lesson.mp4',
+      groups: { connect: { id: approvedGroup.id } },
+      attachments: {
+        create: {
+          fileName: 'slides.pdf',
+          fileUrl: 'lesson-attachments/' + owner.id + '/slides.pdf',
+          fileSize: 256,
         },
       },
-      include: { attachments: true },
-    });
-    lessonSessionIds.push(approvedSession.id);
-    const attachmentId = approvedSession.attachments[0].id;
+    },
+    include: { attachments: true },
+  });
+  lessonSessionIds.push(approvedSession.id);
+  const attachmentId = approvedSession.attachments[0].id;
 
-    const pendingSession = await prisma.lessonSession.create({
-      data: {
-        category: pendingGroup.category,
-        title: 'Private pending lesson',
-        description: 'Pending membership must not grant access',
-        videoType: 'UPLOAD',
-        videoFileName: 'pending.mp4',
-        videoObjectUrl: 'lesson-videos/' + owner.id + '/pending.mp4',
-        groups: { connect: { id: pendingGroup.id } },
-      },
-    });
-    lessonSessionIds.push(pendingSession.id);
+  const pendingSession = await prisma.lessonSession.create({
+    data: {
+      category: pendingGroup.category,
+      title: 'Private pending lesson',
+      description: 'Pending membership must not grant access',
+      videoType: 'UPLOAD',
+      videoFileName: 'pending.mp4',
+      videoObjectUrl: 'lesson-videos/' + owner.id + '/pending.mp4',
+      groups: { connect: { id: pendingGroup.id } },
+    },
+  });
+  lessonSessionIds.push(pendingSession.id);
 
-    const handoutUrl = (id: string) => '/handouts/' + id + '/signed-url';
-    const videoUrl = (id: string) =>
-      '/lesson-sessions/' + id + '/video/signed-url';
-    const attachmentUrl = (id: string) =>
-      '/lesson-sessions/attachments/' + id + '/signed-url';
+  const handoutUrl = (id: string) => '/handouts/' + id + '/signed-url';
+  const videoUrl = (id: string) =>
+    '/lesson-sessions/' + id + '/video/signed-url';
+  const attachmentUrl = (id: string) =>
+    '/lesson-sessions/attachments/' + id + '/signed-url';
 
-    // These SDK-generated URLs are signed locally; no S3 request is sent.
-    for (const path of [
-      handoutUrl(approvedHandout.id),
-      videoUrl(approvedSession.id),
-      attachmentUrl(attachmentId),
-    ]) {
-      for (const permitted of [student, owner, admin]) {
-        const result = await request(path, permitted.accessToken);
-        assert.equal(
-          result.status,
-          200,
-          permitted.role + ' should access ' + path,
-        );
-        assert.equal(typeof result.body?.url, 'string');
-        assert.match(result.body.url, /^https?:\/\//);
-      }
+  // These SDK-generated URLs are signed locally; no S3 request is sent.
+  for (const path of [
+    handoutUrl(approvedHandout.id),
+    videoUrl(approvedSession.id),
+    attachmentUrl(attachmentId),
+  ]) {
+    for (const permitted of [student, owner, admin]) {
+      const result = await request(path, permitted.accessToken);
+      assert.equal(
+        result.status,
+        200,
+        permitted.role + ' should access ' + path,
+      );
+      assert.equal(typeof result.body?.url, 'string');
+      assert.match(result.body.url, /^https?:\/\//);
     }
+  }
 
-    // Pending membership is never sufficient, even when the object exists.
-    for (const path of [
-      handoutUrl(pendingHandout.id),
-      videoUrl(pendingSession.id),
-    ]) {
-      const result = await request(path, pendingStudent.accessToken);
-      assert.equal(result.status, 403, 'pending member must be denied ' + path);
-    }
+  // Pending membership is never sufficient, even when the object exists.
+  for (const path of [
+    handoutUrl(pendingHandout.id),
+    videoUrl(pendingSession.id),
+  ]) {
+    const result = await request(path, pendingStudent.accessToken);
+    assert.equal(result.status, 403, 'pending member must be denied ' + path);
+  }
 
-    // No membership and unrelated instructors cannot retrieve any private URL.
-    for (const path of [
-      handoutUrl(approvedHandout.id),
-      videoUrl(approvedSession.id),
-      attachmentUrl(attachmentId),
-    ]) {
-      for (const denied of [outsider, pendingStudent, otherInstructor]) {
-        const result = await request(path, denied.accessToken);
-        assert.equal(
-          result.status,
-          403,
-          denied.role + ' must be denied ' + path,
-        );
-        assert.equal(result.body?.url, undefined);
-      }
+  // No membership and unrelated instructors cannot retrieve any private URL.
+  for (const path of [
+    handoutUrl(approvedHandout.id),
+    videoUrl(approvedSession.id),
+    attachmentUrl(attachmentId),
+  ]) {
+    for (const denied of [outsider, pendingStudent, otherInstructor]) {
+      const result = await request(path, denied.accessToken);
+      assert.equal(result.status, 403, denied.role + ' must be denied ' + path);
+      assert.equal(result.body?.url, undefined);
     }
+  }
 
-    // Anonymous requests must not reach private-download handlers.
-    for (const path of [
-      handoutUrl(approvedHandout.id),
-      videoUrl(approvedSession.id),
-      attachmentUrl(attachmentId),
-    ]) {
-      assert.equal((await request(path)).status, 401);
-    }
-  },
-);
+  // Anonymous requests must not reach private-download handlers.
+  for (const path of [
+    handoutUrl(approvedHandout.id),
+    videoUrl(approvedSession.id),
+    attachmentUrl(attachmentId),
+  ]) {
+    assert.equal((await request(path)).status, 401);
+  }
+});
