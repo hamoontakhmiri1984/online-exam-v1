@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import {
   createExamSchema,
@@ -64,7 +65,7 @@ test('legacy update payloads may omit the scoring fields', () => {
 
 test('create endpoint persists the validated scoring policy and penalty', () => {
   const source = readFileSync(
-    new URL('../src/routes/exams/exams.routes.ts', import.meta.url),
+    resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
     'utf8',
   );
   assert.match(source, /multiAnswerScoring:\s*parsed\.data\.multiAnswerScoring/);
@@ -73,7 +74,7 @@ test('create endpoint persists the validated scoring policy and penalty', () => 
 
 test('update endpoint protects scoring settings after the first attempt under the exam lock', () => {
   const source = readFileSync(
-    new URL('../src/routes/exams/exams.service.ts', import.meta.url),
+    resolve(__dirname, '../src/routes/exams/exams.service.ts'),
     'utf8',
   );
   assert.match(source, /data\.multiAnswerScoring\s*\?\?\s*existing\.multiAnswerScoring/);
