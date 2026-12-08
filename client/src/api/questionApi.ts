@@ -8,6 +8,7 @@ export type Question = {
   options: string[];
   // Student responses omit the correct answer.
   correctOptionIndex: number;
+  correctOptionIndexes?: number[];
   type?: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
 };
 
