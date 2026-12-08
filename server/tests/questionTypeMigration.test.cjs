@@ -21,6 +21,13 @@ const negativeMarkingMigration = fs.readFileSync(
   ),
   'utf8',
 );
+const earnedScoreMigration = fs.readFileSync(
+  path.resolve(
+    __dirname,
+    '../prisma/migrations/20261208150000_add_attempt_earned_score/migration.sql',
+  ),
+  'utf8',
+);
 
 function modelFields(name) {
   const marker = `model ${name} {`;
@@ -79,4 +86,24 @@ test('negative marking migration adds a bounded, disabled-by-default exam policy
     ),
   );
   assert.ok(negativeMarkingMigration.includes('BETWEEN 0 AND 1'));
+});
+
+
+test('earned score migration preserves historical results and uses exact decimal storage', () => {
+  const attempt = modelFields('ExamAttempt');
+  assert.match(
+    attempt,
+    /earnedScore\s+Decimal\s+@default\(0\)\s+@db\.Decimal\(12,\s*8\)/,
+  );
+  assert.ok(
+    earnedScoreMigration.includes(
+      'ADD COLUMN "earnedScore" DECIMAL(12, 8) NOT NULL DEFAULT 0',
+    ),
+  );
+  assert.ok(
+    earnedScoreMigration.includes(
+      'SET "earnedScore" = "correctCount"::DECIMAL(12, 8)',
+    ),
+  );
+  assert.ok(earnedScoreMigration.includes('WHERE "finishedAt" IS NOT NULL'));
 });
