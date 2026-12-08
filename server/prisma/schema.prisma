@@ -69,6 +69,12 @@ enum QuestionDifficulty {
   Hard
 }
 
+enum QuestionType {
+  SINGLE
+  MULTI
+  TRUE_FALSE
+}
+
 enum ExamStatus {
   Draft
   Published
@@ -307,14 +313,16 @@ model QuestionBank {
 }
 
 model Question {
-  id                 String             @id @default(cuid())
-  text               String
-  options            String[]
-  correctOptionIndex Int
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  bankId             String
-  difficulty         QuestionDifficulty @default(Medium)
+  id                   String             @id @default(cuid())
+  text                 String
+  options              String[]
+  correctOptionIndex   Int
+  correctOptionIndexes Int[]              @default([])
+  type                 QuestionType       @default(SINGLE)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  bankId               String
+  difficulty           QuestionDifficulty @default(Medium)
 
   bank          QuestionBank   @relation(fields: [bankId], references: [id], onDelete: Cascade)
   practiceQuestions PracticeQuestion[]
@@ -327,14 +335,16 @@ model Question {
 
 // Exam snapshots survive deletion of the source question or bank.
 model ExamQuestion {
-  id                   String   @id @default(cuid())
-  examId               String
-  questionId           String?
-  order                Int
-  textSnapshot         String
-  optionsSnapshot      String[]
-  correctIndexSnapshot Int
-  createdAt            DateTime @default(now())
+  id                          String       @id @default(cuid())
+  examId                      String
+  questionId                  String?
+  order                       Int
+  textSnapshot                String
+  optionsSnapshot             String[]
+  typeSnapshot                QuestionType @default(SINGLE)
+  correctIndexSnapshot        Int
+  correctOptionIndexesSnapshot Int[]       @default([])
+  createdAt                   DateTime     @default(now())
 
   exam     Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
   question Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
