@@ -183,6 +183,7 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       'id',
       'options',
       'text',
+      'type',
     ]);
   };
   await hidden();
@@ -299,6 +300,69 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
     undefined,
   );
 });
+test('student receives question type before review and all correct indexes only after the answer key is released', async (t) => {
+  if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
+  const f = await fixture();
+  const question = await prisma.examQuestion.create({
+    data: {
+      examId: f.exam.id,
+      order: 1,
+      textSnapshot: 'Select all correct options',
+      optionsSnapshot: ['A', 'B', 'C'],
+      typeSnapshot: 'MULTI',
+      correctIndexSnapshot: 2,
+      correctOptionIndexesSnapshot: [0, 2],
+    },
+  });
+  const startedAt = new Date();
+  const attempt = await prisma.examAttempt.create({
+    data: {
+      examId: f.exam.id,
+      studentId: f.student.id,
+      answers: {},
+      correctCount: 0,
+      totalQuestions: 2,
+      startedAt,
+      expiresAt: new Date(startedAt.getTime() + 30 * 60_000),
+      shuffleSeed: 'multi-answer-release-test',
+    },
+  });
+
+  const hidden = await request(f.exam.id, 'questions', f.student.accessToken);
+  assert.equal(hidden.status, 200);
+  const hiddenQuestion = hidden.body.find(
+    (item: { id: string }) => item.id === question.id,
+  );
+  assert.equal(hiddenQuestion.type, 'MULTI');
+  assert.equal('correctOptionIndex' in hiddenQuestion, false);
+  assert.equal('correctOptionIndexes' in hiddenQuestion, false);
+
+  await prisma.examAttempt.update({
+    where: { id: attempt.id },
+    data: { finishedAt: new Date() },
+  });
+  await prisma.exam.update({
+    where: { id: f.exam.id },
+    data: { scheduledAt: new Date(Date.now() - 60 * 60_000) },
+  });
+
+  const released = await request(f.exam.id, 'questions', f.student.accessToken);
+  const releasedQuestion = released.body.find(
+    (item: { id: string }) => item.id === question.id,
+  );
+  assert.equal(releasedQuestion.type, 'MULTI');
+  assert.equal(
+    releasedQuestion.options[releasedQuestion.correctOptionIndex],
+    'C',
+  );
+  assert.deepEqual(
+    releasedQuestion.correctOptionIndexes
+      .map((index: number) => releasedQuestion.options[index])
+      .sort(),
+    ['A', 'C'],
+  );
+});
+
 test('server refuses a second exam browser while allowing the original browser to resume', async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
   const f = await fixture();
