@@ -40,13 +40,16 @@ test('question type migration adds typed fields and backfills legacy answers', (
   assert.ok(snapshot.includes('typeSnapshot'));
 
   const exam = modelFields('Exam');
-  assert.ok(exam.includes('multiAnswerScoring MultiAnswerScoring'));
+  assert.match(exam, /multiAnswerScoring\\s+MultiAnswerScoring/);
   assert.ok(exam.includes('@default(ALL_OR_NOTHING)'));
 
   assert.ok(migration.includes('CREATE TYPE "QuestionType"'));
   assert.ok(migration.includes('ARRAY["correctOptionIndex"]'));
   assert.ok(migration.includes('ARRAY["correctIndexSnapshot"]'));
   assert.ok(migration.includes('CREATE TYPE "MultiAnswerScoring"'));
-  assert.ok(migration.includes(
-    'ADD COLUMN "multiAnswerScoring" "MultiAnswerScoring" NOT NULL DEFAULT \'ALL_OR_NOTHING\''));
+  assert.ok(
+    migration.includes(
+      'ADD COLUMN "multiAnswerScoring" "MultiAnswerScoring" NOT NULL DEFAULT \'ALL_OR_NOTHING\'',
+    ),
+  );
 });
