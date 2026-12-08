@@ -6,6 +6,7 @@ import {
   Ban,
   ListChecks,
   ShieldAlert,
+  Calculator,
 } from 'lucide-react';
 import AppLayout from '../../../components/AppLayout/AppLayout';
 import Modal from '../../../components/Modal/Modal';
@@ -87,6 +88,25 @@ function IntroScreen({
           </div>
 
           {notStarted && <div className="mb-6"><ScheduledExamCountdown scheduledAt={exam.date} /></div>}
+
+          <section aria-labelledby="exam-scoring-title" className="mb-6 rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-400/20 dark:bg-violet-500/[0.07]">
+            <div className="mb-2 flex items-center gap-2 text-sm font-bold text-violet-900 dark:text-violet-200">
+              <Calculator size={17} />
+              <h3 id="exam-scoring-title">قوانین نمره‌دهی این آزمون</h3>
+            </div>
+            <p className="text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {exam.multiAnswerScoring === 'PARTIAL_CREDIT'
+                ? 'سؤال‌های چندپاسخی نمره نسبی دارند؛ انتخاب گزینه‌های درست امتیاز می‌گیرد و گزینه‌های غلط جریمه جداگانه ندارند.'
+                : exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY'
+                  ? 'سؤال‌های چندپاسخی نمره نسبی دارند و انتخاب گزینه‌های غلط از امتیاز همان سؤال کم می‌کند.'
+                  : 'در سؤال‌های چندپاسخی فقط انتخاب دقیق همه گزینه‌های درست و کنارگذاشتن گزینه‌های غلط، امتیاز کامل دارد.'}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {exam.negativeMarkingPenalty > 0
+                ? `نمره منفی فعال است: هر پاسخ اشتباه به میزان ${(exam.negativeMarkingPenalty * 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })}٪ از امتیاز سؤال جریمه دارد. سؤال بدون پاسخ جریمه نمی‌شود.`
+                : 'نمره منفی پاسخ اشتباه غیرفعال است.'}
+            </p>
+          </section>
 
           <ul className="mb-8 flex flex-col gap-3">
             <li className="flex items-start gap-2.5 text-sm text-gray-600 dark:text-gray-300">
