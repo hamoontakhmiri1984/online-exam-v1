@@ -48,6 +48,33 @@ test('Google is optional in development and production', () => {
   assert.equal(parse(base).GOOGLE_CLIENT_ID, '');
   assert.equal(parse(prod).GOOGLE_CLIENT_ID, '');
 });
+test('signed URL expiry defaults to five minutes and accepts the SigV4 limits', () => {
+  assert.equal(parse(base).SIGNED_URL_EXPIRES_IN, 300);
+  for (const [value, expected] of [
+    ['1', 1],
+    ['300', 300],
+    ['604800', 604800],
+  ]) {
+    assert.equal(
+      parse({ ...base, SIGNED_URL_EXPIRES_IN: value }).SIGNED_URL_EXPIRES_IN,
+      expected,
+    );
+  }
+});
+
+for (const SIGNED_URL_EXPIRES_IN of [
+  '',
+  '0',
+  '-1',
+  '1.5',
+  '300seconds',
+  '604801',
+  '999999999999999999999999999999',
+]) {
+  test(`rejects invalid signed URL expiry ${SIGNED_URL_EXPIRES_IN}`, () => {
+    assert.throws(() => parse({ ...base, SIGNED_URL_EXPIRES_IN }));
+  });
+}
 for (const CLIENT_URL of [
   'http://example.com',
   'https://localhost',
