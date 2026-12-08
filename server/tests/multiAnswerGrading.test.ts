@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCorrectCount, sanitizeAnswers } from '../src/lib/attemptFinalize';
+import {
+  calculateCorrectCount,
+  calculateEarnedScore,
+  sanitizeAnswers,
+} from '../src/lib/attemptFinalize';
 
 test('sanitizeAnswers preserves valid multi-select arrays and drops invalid values', () => {
   assert.deepEqual(
@@ -97,7 +101,7 @@ test('PARTIAL_WITH_PENALTY deducts wrong selections without applying global pena
       negativeMarkingPenalty: 1,
     },
   );
-  assert.equal(score, 1 / 6);
+  assert.equal(score, 0.16666667);
 });
 
 test('single-choice wrong answers are penalized while unanswered questions are not', () => {
