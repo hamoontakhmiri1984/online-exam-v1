@@ -125,11 +125,11 @@ class OperationsTests(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0)
             raise AssertionError(f"Unexpected subprocess: {args}")
 
-        with patch.object(ops.subprocess, "Popen", return_value=dump), \\
-             patch.object(ops.subprocess, "run", side_effect=run), \\
-             patch.object(ops.os, "replace", side_effect=OSError("disk error")):
-            with self.assertRaises(OSError):
-                ops.backup()
+        with patch.object(ops.subprocess, "Popen", return_value=dump):
+            with patch.object(ops.subprocess, "run", side_effect=run):
+                with patch.object(ops.os, "replace", side_effect=OSError("disk error")):
+                    with self.assertRaises(OSError):
+                        ops.backup()
 
         self.assertEqual(marker.read_text(), "123")
         self.assertEqual(list(self.state.glob(".backup-success.*.tmp")), [])
