@@ -4,7 +4,7 @@ A bilingual (Persian-first) exam-management application with a React/Vite client
 
 ## Requirements
 
-- Node.js 22 and npm
+- Node.js 26 and npm
 - Docker Engine with Docker Compose
 - PostgreSQL 16, Redis 7, and MinIO (started by the local Compose file)
 - `ffmpeg` / `ffprobe` for supported media processing

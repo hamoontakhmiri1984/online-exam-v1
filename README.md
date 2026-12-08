@@ -18,7 +18,7 @@
 | بخش | فناوری | مسئولیت |
 |---|---|---|
 | رابط کاربری | React 19، TypeScript، Vite، Tailwind CSS 4 | پنل‌های مدیر، مدرس و دانشجو |
-| API | Node.js 22، Express | احراز هویت، مجوزها و منطق آزمون |
+| API | Node.js 26، Express | احراز هویت، مجوزها و منطق آزمون |
 | پایگاه داده | PostgreSQL، Prisma | داده‌های رابطه‌ای و migrationها |
 | هماهنگی و نشست | Redis | نشست‌ها، rate limiting و lease تلاش فعال |
 | ذخیره‌سازی فایل | MinIO | فایل‌های بارگذاری‌شده |
@@ -47,7 +47,7 @@ React/Vite + Express/Prisma + PostgreSQL، Redis و MinIO.
 
 📖 [راهنمای روزمرهٔ راه‌اندازی Docker، Redis، سرور و کلاینت + رفع خطاها](docs/CODESPACE-START.fa.md)
 
-- Node.js 22، Docker Compose و ffprobe (بسته ffmpeg) لازم‌اند.
+- Node.js 26، Docker Compose و ffprobe (بسته ffmpeg) لازم‌اند.
 - `node scripts/setup-local.cjs` تنظیمات محلی و رمزهای تصادفی مستقل را می‌سازد؛ تنظیمات موجود دیتابیس و فضای ذخیره حفظ می‌شوند. رمز Redis در تنظیم سرور و Compose هماهنگ می‌شود.
 - پورت‌های دیتابیس، Redis و MinIO فقط روی loopback میزبان منتشر می‌شوند؛ در Codespaces آن‌ها را Public نکنید.
 - در Codespaces درخواست‌های API و Socket.IO از طریق Vite روی پورت 5173 به سرور محلی پورت 4000 پروکسی می‌شوند؛ در نتیجه نیازی نیست مرورگر مستقیماً به URL فورواردشدهٔ پورت 4000 وصل شود. مقادیر localhost در client/.env را نگه دارید. CORS و endpointهای نشست در حالت development فقط origin دقیق Codespace فعال را می‌پذیرند. Redis و PostgreSQL داخلی می‌مانند و پورت‌های آن‌ها را عمومی نکنید.

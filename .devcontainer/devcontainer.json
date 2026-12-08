@@ -1,5 +1,5 @@
 {
-  "name": "Online Exam (Node 22 + Docker)",
+  "name": "Online Exam (Node 26 + Docker)",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:4": {
@@ -7,6 +7,11 @@
       "moby": true,
       "installDockerBuildx": true,
       "dockerDashComposeVersion": "latest"
+    },
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "26",
+      "npmVersion": "none",
+      "pnpmVersion": "none"
     }
   },
   "forwardPorts": [
