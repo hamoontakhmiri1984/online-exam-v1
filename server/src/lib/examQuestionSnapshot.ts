@@ -11,12 +11,14 @@ export type ExamQuestionSnapshot = Pick<
   | 'order'
   | 'textSnapshot'
   | 'optionsSnapshot'
+  | 'typeSnapshot'
   | 'correctIndexSnapshot'
+  | 'correctOptionIndexesSnapshot'
 >;
 
 const CACHE_TTL_SECONDS = 20 * 60;
 const cacheKey = (examId: string, revision: number) =>
-  `exam:questions:v1:${examId}:${revision}`;
+  `exam:questions:v2:${examId}:${revision}`;
 
 const inFlight = new Map<string, Promise<ExamQuestionSnapshot[]>>();
 let cacheWarningReported = false;
@@ -50,7 +52,14 @@ function parseCachedQuestions(
         typeof row.textSnapshot === 'string' &&
         Array.isArray(row.optionsSnapshot) &&
         row.optionsSnapshot.every((option) => typeof option === 'string') &&
-        Number.isInteger(row.correctIndexSnapshot)
+        (row.typeSnapshot === 'SINGLE' ||
+          row.typeSnapshot === 'MULTI' ||
+          row.typeSnapshot === 'TRUE_FALSE') &&
+        Number.isInteger(row.correctIndexSnapshot) &&
+        Array.isArray(row.correctOptionIndexesSnapshot) &&
+        row.correctOptionIndexesSnapshot.every((index) =>
+          Number.isInteger(index),
+        )
       );
     });
 
@@ -98,7 +107,9 @@ export async function getExamQuestionSnapshot(
         order: true,
         textSnapshot: true,
         optionsSnapshot: true,
+        typeSnapshot: true,
         correctIndexSnapshot: true,
+        correctOptionIndexesSnapshot: true,
       },
     });
 
