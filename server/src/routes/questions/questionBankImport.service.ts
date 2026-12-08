@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import type { QuestionType } from '@prisma/client';
 import { notFound } from '../../lib/errors';
 import { withNextOrder } from './examQuestions.service';
 
@@ -7,6 +8,8 @@ type BankQuestionRecord = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes: number[];
+  type: QuestionType;
 };
 
 export type ImportedExamQuestion = {
@@ -16,7 +19,9 @@ export type ImportedExamQuestion = {
   order: number;
   textSnapshot: string;
   optionsSnapshot: string[];
+  typeSnapshot: QuestionType;
   correctIndexSnapshot: number;
+  correctOptionIndexesSnapshot: number[];
 };
 
 // Foreign and missing questions both return not found to avoid disclosing ownership.
@@ -64,7 +69,12 @@ export async function importBankQuestionsToExam(
             order: startOrder + index,
             textSnapshot: question.text,
             optionsSnapshot: question.options,
+            typeSnapshot: question.type,
             correctIndexSnapshot: question.correctOptionIndex,
+            correctOptionIndexesSnapshot:
+              question.correctOptionIndexes.length > 0
+                ? question.correctOptionIndexes
+                : [question.correctOptionIndex],
           },
         }),
       );
