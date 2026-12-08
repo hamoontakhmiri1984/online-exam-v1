@@ -243,7 +243,11 @@ test(
     ]) {
       for (const denied of [outsider, pendingStudent, otherInstructor]) {
         const result = await request(path, denied.accessToken);
-        assert.equal(result.status, 403, denied.role + ' must be denied ' + path);
+        assert.equal(
+          result.status,
+          403,
+          denied.role + ' must be denied ' + path,
+        );
         assert.equal(result.body?.url, undefined);
       }
     }
