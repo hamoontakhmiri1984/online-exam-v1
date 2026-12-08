@@ -117,7 +117,13 @@ test('every successful question write increments revision atomically', async (t)
   assert.deepEqual(bulk[1].correctOptionIndexesSnapshot, [1]);
   assert.equal(await revision(ctx.exam.id), 2);
 
-  await updateExamQuestion(ctx.exam.id, first.id, input('updated'));
+  const updated = await updateExamQuestion(ctx.exam.id, first.id, {
+    ...input('updated'),
+    type: 'MULTI',
+    correctOptionIndexes: [0],
+  });
+  assert.equal(updated.typeSnapshot, 'MULTI');
+  assert.deepEqual(updated.correctOptionIndexesSnapshot, [0]);
   assert.equal(await revision(ctx.exam.id), 3);
 
   await deleteExamQuestion(ctx.exam.id, bulk[0].id);
