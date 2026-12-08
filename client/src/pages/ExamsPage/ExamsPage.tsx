@@ -306,6 +306,10 @@ function ExamsPage() {
         onDurationChange={form.setDurationMinutes}
         allowReview={form.allowReview}
         onAllowReviewChange={() => form.setAllowReview((prev) => !prev)}
+        multiAnswerScoring={form.multiAnswerScoring}
+        onMultiAnswerScoringChange={form.setMultiAnswerScoring}
+        negativeMarkingPenalty={form.negativeMarkingPenalty}
+        onNegativeMarkingPenaltyChange={form.setNegativeMarkingPenalty}
         availableGroups={availableGroups}
         groupIds={form.groupIds}
         validationError={form.validationError}
