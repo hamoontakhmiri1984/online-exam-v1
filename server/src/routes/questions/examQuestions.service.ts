@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { QuestionType } from '@prisma/client';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
 import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
@@ -15,7 +16,18 @@ export type ExamQuestionInput = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  type?: QuestionType;
+  correctOptionIndexes?: number[];
 };
+
+function snapshotAnswerFields(input: ExamQuestionInput) {
+  return {
+    typeSnapshot: input.type ?? 'SINGLE',
+    correctIndexSnapshot: input.correctOptionIndex,
+    correctOptionIndexesSnapshot:
+      input.correctOptionIndexes ?? [input.correctOptionIndex],
+  };
+}
 
 export async function loadExamOrThrow(
   examId: string,
@@ -35,7 +47,9 @@ export function serializeExamQuestion(question: ExamQuestionRecord) {
     questionId: question.questionId,
     text: question.textSnapshot,
     options: question.optionsSnapshot,
+    type: question.typeSnapshot,
     correctOptionIndex: question.correctIndexSnapshot,
+    correctOptionIndexes: question.correctOptionIndexesSnapshot,
   };
 }
 
@@ -133,7 +147,7 @@ export async function createExamQuestion(
           order,
           textSnapshot: input.text,
           optionsSnapshot: input.options,
-          correctIndexSnapshot: input.correctOptionIndex,
+          ...snapshotAnswerFields(input),
         },
       }),
     beforeExamLock,
@@ -158,7 +172,7 @@ export async function createExamQuestionsBulk(
               order: startOrder + index,
               textSnapshot: question.text,
               optionsSnapshot: question.options,
-              correctIndexSnapshot: question.correctOptionIndex,
+              ...snapshotAnswerFields(question),
             },
           }),
         );
@@ -197,7 +211,7 @@ export async function updateExamQuestion(
         data: {
           textSnapshot: input.text,
           optionsSnapshot: input.options,
-          correctIndexSnapshot: input.correctOptionIndex,
+          ...snapshotAnswerFields(input),
         },
       });
       const previousRevision = await incrementQuestionRevision(tx, examId);
