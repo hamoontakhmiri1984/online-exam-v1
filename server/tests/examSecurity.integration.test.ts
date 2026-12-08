@@ -300,6 +300,41 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
     undefined,
   );
 });
+test('HTTP bank import response includes typed answer keys in the created snapshot', async (t) => {
+  if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
+  const f = await fixture();
+  const bank = await prisma.questionBank.create({
+    data: {
+      name: 'typed-bank-import',
+      category: 'test',
+      instructorId: f.teacher.id,
+    },
+  });
+  const sourceQuestion = await prisma.question.create({
+    data: {
+      bankId: bank.id,
+      text: 'Select all correct options',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+    },
+  });
+
+  const response = await request(
+    f.exam.id,
+    'questions/from-bank',
+    f.teacher.accessToken,
+    'POST',
+    { questionIds: [sourceQuestion.id] },
+  );
+
+  assert.equal(response.status, 201);
+  assert.equal(response.body[0].type, 'MULTI');
+  assert.equal(response.body[0].correctOptionIndex, 0);
+  assert.deepEqual(response.body[0].correctOptionIndexes, [0, 2]);
+});
+
 test('student receives question type before review and all correct indexes only after the answer key is released', async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
   const f = await fixture();
