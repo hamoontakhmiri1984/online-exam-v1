@@ -36,26 +36,42 @@ test('all supported multi-answer scoring policies are accepted', () => {
     });
     assert.equal(parsed.success, true);
   }
-});
-
-test('negative marking accepts only finite values from zero to one at four-decimal precision', () => {
-  for (const invalid of [-0.0001, 1.0001, Number.NaN, Number.POSITIVE_INFINITY, 0.33333]) {
-    assert.equal(
-      createExamSchema.safeParse({
-        ...validExam,
-        negativeMarkingPenalty: invalid,
-      }).success,
-      false,
-    );
-  }
   assert.equal(
     createExamSchema.safeParse({
       ...validExam,
-      negativeMarkingPenalty: 1,
+      multiAnswerScoring: 'UNSUPPORTED',
     }).success,
-    true,
+    false,
   );
 });
+
+test(
+  'negative marking accepts only finite values from zero to one at four-decimal precision',
+  () => {
+    for (const invalid of [
+      -0.0001,
+      1.0001,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      0.33333,
+    ]) {
+      assert.equal(
+        createExamSchema.safeParse({
+          ...validExam,
+          negativeMarkingPenalty: invalid,
+        }).success,
+        false,
+      );
+    }
+    assert.equal(
+      createExamSchema.safeParse({
+        ...validExam,
+        negativeMarkingPenalty: 1,
+      }).success,
+      true,
+    );
+  },
+);
 
 test('legacy update payloads may omit the scoring fields', () => {
   const parsed = updateExamSchema.parse(validExam);
@@ -68,17 +84,38 @@ test('create endpoint persists the validated scoring policy and penalty', () => 
     resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
     'utf8',
   );
-  assert.match(source, /multiAnswerScoring:\s*parsed\.data\.multiAnswerScoring/);
-  assert.match(source, /negativeMarkingPenalty:\s*new Prisma\.Decimal\(/);
+  assert.match(
+    source,
+    /multiAnswerScoring:\s*parsed\.data\.multiAnswerScoring/,
+  );
+  assert.match(
+    source,
+    /negativeMarkingPenalty:\s*new Prisma\.Decimal\(/,
+  );
 });
 
-test('update endpoint protects scoring settings after the first attempt under the exam lock', () => {
-  const source = readFileSync(
-    resolve(__dirname, '../src/routes/exams/exams.service.ts'),
-    'utf8',
-  );
-  assert.match(source, /data\.multiAnswerScoring\s*\?\?\s*existing\.multiAnswerScoring/);
-  assert.match(source, /data\.negativeMarkingPenalty\s*\?\?\s*existing\.negativeMarkingPenalty/);
-  assert.equal((source.match(/assertScoringSettingsEditable\(/g) ?? []).length, 3);
-  assert.match(source, /return withExamWriteLock\([\s\S]*assertScoringSettingsEditable\(/);
-});
+test(
+  'update endpoint protects scoring settings after the first attempt under the exam lock',
+  () => {
+    const source = readFileSync(
+      resolve(__dirname, '../src/routes/exams/exams.service.ts'),
+      'utf8',
+    );
+    assert.match(
+      source,
+      /data\.multiAnswerScoring\s*\?\?\s*existing\.multiAnswerScoring/,
+    );
+    assert.match(
+      source,
+      /data\.negativeMarkingPenalty\s*\?\?\s*existing\.negativeMarkingPenalty/,
+    );
+    assert.equal(
+      (source.match(/assertScoringSettingsEditable\(/g) ?? []).length,
+      3,
+    );
+    assert.match(
+      source,
+      /return withExamWriteLock\([\s\S]*assertScoringSettingsEditable\(/,
+    );
+  },
+);
