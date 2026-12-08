@@ -1,5 +1,6 @@
 import { periodicTask } from './periodicTask';
 import { logEvent } from './logger';
+import { Prisma } from '@prisma/client';
 import type { ExamAttempt } from '@prisma/client';
 import { prisma } from './prisma';
 import { notifyUser } from './notifications';
@@ -193,6 +194,8 @@ export async function finalizeAttempt(input: {
   shuffleSeed?: string | null;
   finishedAt: Date;
   endedByTimeout: boolean;
+  multiAnswerScoring: MultiAnswerScoringMode;
+  negativeMarkingPenalty: number;
 }): Promise<{ won: boolean; attempt: ExamAttempt }> {
   const questions = await getExamQuestionSnapshot(
     input.examId,
@@ -203,12 +206,22 @@ export async function finalizeAttempt(input: {
     input.answers,
     input.shuffleSeed,
   );
+  const earnedScore = calculateEarnedScore(
+    questions,
+    input.answers,
+    input.shuffleSeed,
+    {
+      multiAnswerScoring: input.multiAnswerScoring,
+      negativeMarkingPenalty: input.negativeMarkingPenalty,
+    },
+  );
 
   const { count } = await prisma.examAttempt.updateMany({
     where: { id: input.attemptId, finishedAt: null },
     data: {
       answers: input.answers,
       correctCount,
+      earnedScore: new Prisma.Decimal(earnedScore),
       totalQuestions: questions.length,
       finishedAt: input.finishedAt,
       endedByTimeout: input.endedByTimeout,
@@ -280,24 +293,31 @@ export async function finalizeExpiredAttempts(
   // Fetch one revision per affected exam; all attempts for an exam share its
   // immutable question snapshot after the first attempt begins.
   const examIds = [...new Set(stale.map((attempt) => attempt.examId))];
-  const revisions = await prisma.exam.findMany({
+  const examSettings = await prisma.exam.findMany({
     where: { id: { in: examIds } },
-    select: { id: true, questionsRevision: true },
+    select: {
+      id: true,
+      questionsRevision: true,
+      multiAnswerScoring: true,
+      negativeMarkingPenalty: true,
+    },
   });
-  const revisionByExamId = new Map(
-    revisions.map((exam) => [exam.id, exam.questionsRevision]),
+  const settingsByExamId = new Map(
+    examSettings.map((exam) => [exam.id, exam]),
   );
 
   let finalized = 0;
   for (const a of stale) {
-    const questionsRevision = revisionByExamId.get(a.examId);
-    if (questionsRevision === undefined) {
-      throw new Error('Missing exam question revision for expired attempt');
+    const exam = settingsByExamId.get(a.examId);
+    if (!exam) {
+      throw new Error('Missing exam scoring settings for expired attempt');
     }
     const { won, attempt } = await finalizeAttempt({
       attemptId: a.id,
       examId: a.examId,
-      questionsRevision,
+      questionsRevision: exam.questionsRevision,
+      multiAnswerScoring: exam.multiAnswerScoring,
+      negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
       shuffleSeed: a.shuffleSeed,
       answers: sanitizeAnswers(a.answers),
       finishedAt: a.expiresAt,
