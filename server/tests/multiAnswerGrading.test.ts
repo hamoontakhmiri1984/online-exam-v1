@@ -103,12 +103,15 @@ test('PARTIAL_WITH_PENALTY deducts wrong selections without applying global pena
 test('single-choice wrong answers are penalized while unanswered questions are not', () => {
   assert.equal(
     calculateEarnedScore(
-      [singleQuestion, singleQuestion],
-      { single: 1 },
+      [
+        { ...singleQuestion, id: 'correct' },
+        { ...singleQuestion, id: 'wrong' },
+      ],
+      { correct: 0, wrong: 1 },
       null,
       { negativeMarkingPenalty: 0.25 },
     ),
-    0,
+    0.75,
   );
   assert.equal(
     calculateEarnedScore(
