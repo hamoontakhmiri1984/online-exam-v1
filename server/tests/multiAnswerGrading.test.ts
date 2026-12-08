@@ -5,6 +5,7 @@ import {
   calculateEarnedScore,
   sanitizeAnswers,
 } from '../src/lib/attemptFinalize';
+import { getOptionOrder } from '../src/lib/examShuffle';
 
 test('sanitizeAnswers preserves valid multi-select arrays and drops invalid values', () => {
   assert.deepEqual(
@@ -64,6 +65,21 @@ test('ALL_OR_NOTHING awards only the exact multi-answer set', () => {
       { multiAnswerScoring: 'ALL_OR_NOTHING' },
     ),
     0,
+  );
+});
+
+test('multi-answer scoring maps shuffled display indexes back to the immutable answer key', () => {
+  const seed = 'scoring-shuffle-seed';
+  const order = getOptionOrder(multiQuestion.optionsSnapshot.length, seed, multiQuestion.id);
+  const displayedCorrectIndexes = [order.indexOf(0), order.indexOf(2)];
+  assert.equal(
+    calculateEarnedScore(
+      [multiQuestion],
+      { multi: displayedCorrectIndexes },
+      seed,
+      { multiAnswerScoring: 'ALL_OR_NOTHING' },
+    ),
+    1,
   );
 });
 
