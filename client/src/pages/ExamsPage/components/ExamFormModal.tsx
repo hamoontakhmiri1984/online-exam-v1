@@ -288,7 +288,7 @@ function ExamFormModal({
             </button>
           </section>
 
-          <section className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 dark:border-violet-400/15 dark:bg-violet-500/[0.05]">
+          <section className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/70 p-3 dark:border-violet-400/15 dark:bg-violet-500/10">
             <div>
               <label htmlFor="multi-answer-scoring" className={labelClassName}>روش نمره‌دهی سؤال‌های چندپاسخی</label>
               <select id="multi-answer-scoring" value={multiAnswerScoring} onChange={(event) => onMultiAnswerScoringChange(event.target.value as MultiAnswerScoring)} className={fieldClassName}>

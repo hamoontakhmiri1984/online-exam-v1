@@ -89,7 +89,7 @@ function IntroScreen({
 
           {notStarted && <div className="mb-6"><ScheduledExamCountdown scheduledAt={exam.date} /></div>}
 
-          <section aria-labelledby="exam-scoring-title" className="mb-6 rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-400/20 dark:bg-violet-500/[0.07]">
+          <section aria-labelledby="exam-scoring-title" className="mb-6 rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-400/20 dark:bg-violet-500/10">
             <div className="mb-2 flex items-center gap-2 text-sm font-bold text-violet-900 dark:text-violet-200">
               <Calculator size={17} />
               <h3 id="exam-scoring-title">قوانین نمره‌دهی این آزمون</h3>

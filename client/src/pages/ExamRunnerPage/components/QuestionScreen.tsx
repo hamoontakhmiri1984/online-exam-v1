@@ -82,7 +82,7 @@ function QuestionScreen({
           <h2 className="mb-6 text-lg font-bold text-gray-900 dark:text-white">
             {currentQuestion?.text}
             {currentQuestion?.type === 'MULTI' && (
-              <span className="mt-2 block text-xs font-medium text-brand-700 dark:text-brand-300">این سؤال چندپاسخی است؛ می‌توانید بیش از یک گزینه انتخاب کنید.</span>
+              <span className="mt-2 block text-xs font-medium text-brand-ink dark:text-brand-300">این سؤال چندپاسخی است؛ می‌توانید بیش از یک گزینه انتخاب کنید.</span>
             )}
           </h2>
 
