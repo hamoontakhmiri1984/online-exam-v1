@@ -148,10 +148,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Diagnose canonical Prettier output for private-download test
-        run: |
-          npm exec --workspace=server -- prettier --write tests/privateDownloadsAccess.integration.test.ts
-          git diff --unified=3 -- server/tests/privateDownloadsAccess.integration.test.ts
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
