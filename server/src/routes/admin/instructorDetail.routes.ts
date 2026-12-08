@@ -334,6 +334,7 @@ router.get(
         select: {
           id: true,
           correctCount: true,
+          earnedScore: true,
           totalQuestions: true,
           startedAt: true,
           finishedAt: true,
