@@ -212,6 +212,7 @@ export async function updateExamQuestion(
           textSnapshot: input.text,
           optionsSnapshot: input.options,
           correctIndexSnapshot: input.correctOptionIndex,
+          ...questionTypeSnapshot(input),
         },
       });
       const previousRevision = await incrementQuestionRevision(tx, examId);
