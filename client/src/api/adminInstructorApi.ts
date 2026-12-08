@@ -33,6 +33,7 @@ export type ContentItem = {
   options?: string[];
   correctOptionIndex?: number;
   correctCount?: number;
+  earnedScore?: number;
   totalQuestions?: number;
   finishedAt?: string | null;
   exam?: { id: string; title: string };
