@@ -75,6 +75,12 @@ enum QuestionType {
   TRUE_FALSE
 }
 
+enum MultiAnswerScoring {
+  ALL_OR_NOTHING
+  PARTIAL_CREDIT
+  PARTIAL_WITH_PENALTY
+}
+
 enum ExamStatus {
   Draft
   Published
@@ -279,8 +285,9 @@ model Exam {
   category        String
   scheduledAt     DateTime
   durationMinutes Int
-  allowReview     Boolean    @default(true)
-  status          ExamStatus @default(Draft)
+  allowReview         Boolean            @default(true)
+  multiAnswerScoring  MultiAnswerScoring @default(ALL_OR_NOTHING)
+  status              ExamStatus         @default(Draft)
   // Ownership is independent of group membership.
   instructorId String
   createdAt        DateTime @default(now())
