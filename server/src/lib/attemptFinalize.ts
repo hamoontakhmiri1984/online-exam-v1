@@ -48,10 +48,14 @@ export function calculateCorrectCount(
     const answer = answers[question.id];
     if (question.typeSnapshot === 'MULTI') {
       if (!Array.isArray(answer)) return false;
-      const selected = answer
-        .map((displayIndex) => optionOrder[displayIndex])
-        .filter((index): index is number => Number.isInteger(index))
-        .sort((a, b) => a - b);
+      const mapped = answer.map((displayIndex) => optionOrder[displayIndex]);
+      if (
+        mapped.some((index) => !Number.isInteger(index)) ||
+        new Set(mapped).size !== mapped.length
+      ) {
+        return false;
+      }
+      const selected = mapped.sort((a, b) => a - b);
       const correct = [
         ...(question.correctOptionIndexesSnapshot?.length
           ? question.correctOptionIndexesSnapshot
