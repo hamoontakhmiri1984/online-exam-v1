@@ -57,14 +57,18 @@ jobs:
           persist-credentials: false
 
       - name: Validate k6 scenario syntax
-        run: node --input-type=module --check < deploy/load-tests/exam-concurrency.js
+        run: |
+          node --input-type=module --check < deploy/load-tests/exam-concurrency.js
+          node --input-type=module --check < deploy/load-tests/exam-sustained.js
 
       - name: Validate staging deployment contract
         run: |
           bash -n deploy/staging.sh
           bash -n deploy/tests/test_staging_contract.sh
+          bash -n deploy/tests/smoke.sh
           bash deploy/tests/test_staging_contract.sh
           git check-ignore -q deploy/load-tests/student-tokens.local.json
+          git check-ignore -q deploy/load-tests/student-session-tokens.local.json
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

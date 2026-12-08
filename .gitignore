@@ -40,3 +40,4 @@ __pycache__/
 
 # Local k6 test credentials; never commit them.
 /deploy/load-tests/student-tokens.local.json
+/deploy/load-tests/student-session-tokens.local.json
