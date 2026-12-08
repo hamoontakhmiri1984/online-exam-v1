@@ -240,6 +240,8 @@ router.post(
       questionsRevision: exam.questionsRevision,
       shuffleSeed: existing.shuffleSeed,
       answers,
+      multiAnswerScoring: exam.multiAnswerScoring,
+      negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
       finishedAt,
       endedByTimeout,
     });
