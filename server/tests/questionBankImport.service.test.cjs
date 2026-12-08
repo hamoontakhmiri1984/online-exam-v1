@@ -52,7 +52,10 @@ function loadImportService(questions) {
     },
     { filename },
   );
-  return { importBankQuestionsToExam: module.exports.importBankQuestionsToExam, created };
+  return {
+    importBankQuestionsToExam: module.exports.importBankQuestionsToExam,
+    created,
+  };
 }
 
 test('bank import copies MULTI and SINGLE answer keys into ordered exam snapshots', async () => {
@@ -75,7 +78,10 @@ test('bank import copies MULTI and SINGLE answer keys into ordered exam snapshot
     },
   ];
   const service = loadImportService(questions);
-  const rows = await service.importBankQuestionsToExam('exam-1', ['multi', 'single']);
+  const rows = await service.importBankQuestionsToExam('exam-1', [
+    'multi',
+    'single',
+  ]);
 
   assert.equal(rows[0].questionId, 'multi');
   assert.equal(rows[0].order, 5);
@@ -87,7 +93,9 @@ test('bank import copies MULTI and SINGLE answer keys into ordered exam snapshot
   assert.deepEqual(Array.from(rows[1].correctOptionIndexesSnapshot), [1]);
 });
 
-test('bank import falls back to the legacy correct index when the new array is empty', async () => {
+test(
+  'bank import falls back to the legacy correct index when the new array is empty',
+  async () => {
   const service = loadImportService([
     {
       id: 'legacy',
@@ -100,5 +108,6 @@ test('bank import falls back to the legacy correct index when the new array is e
   ]);
   const rows = await service.importBankQuestionsToExam('exam-1', ['legacy']);
 
-  assert.deepEqual(Array.from(rows[0].correctOptionIndexesSnapshot), [1]);
-});
+    assert.deepEqual(Array.from(rows[0].correctOptionIndexesSnapshot), [1]);
+  },
+);
