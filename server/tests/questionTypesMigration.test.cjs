@@ -16,7 +16,10 @@ const migration = fs.readFileSync(
 );
 
 test('question type schema is additive and keeps legacy answer columns', () => {
-  assert.match(schema, /enum QuestionType\s*\{\s*SINGLE\s+MULTI\s+TRUE_FALSE\s*\}/);
+  assert.match(
+    schema,
+    /enum QuestionType\s*\{\s*SINGLE\s+MULTI\s+TRUE_FALSE\s*\}/,
+  );
   assert.match(schema, /correctOptionIndex\s+Int\b/);
   assert.match(schema, /correctOptionIndexes\s+Int\[\]\s+@default\(\[\]\)/);
   assert.match(schema, /type\s+QuestionType\s+@default\(SINGLE\)/);
