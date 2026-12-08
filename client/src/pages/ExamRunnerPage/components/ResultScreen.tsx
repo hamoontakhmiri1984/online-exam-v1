@@ -55,14 +55,17 @@ function ResultScreen({
           <>
             <div className="mb-6 text-5xl font-extrabold text-brand-ink">
               {Math.round(
-                (attempt.correctCount / (attempt.totalQuestions || 1)) * 100
+                (attempt.earnedScore / (attempt.totalQuestions || 1)) * 100
               ).toLocaleString('fa-IR')}
               ٪
             </div>
 
-            <p className="mb-8 text-sm text-gray-500 dark:text-gray-400">
-              {attempt.correctCount.toLocaleString('fa-IR')} پاسخ درست از{' '}
-              {attempt.totalQuestions.toLocaleString('fa-IR')} سوال
+            <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
+              {attempt.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} امتیاز از{' '}
+              {attempt.totalQuestions.toLocaleString('fa-IR')} امتیاز ممکن
+            </p>
+            <p className="mb-8 text-xs text-gray-400 dark:text-gray-500">
+              {attempt.correctCount.toLocaleString('fa-IR')} پاسخ کاملاً صحیح
             </p>
           </>
         ) : null}
