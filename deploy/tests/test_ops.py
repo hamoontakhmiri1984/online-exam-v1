@@ -123,6 +123,33 @@ class OperationsTests(unittest.TestCase):
                 self.assertIn("docker.service", directives.get("After", []))
                 self.assertIn("docker.service", directives.get("Wants", []))
 
+    @patch.object(ops, "disk_space_failures", return_value=[])
+    @patch.object(ops, "notify")
+    @patch.object(ops.urllib.request, "urlopen")
+    def test_corrupt_alert_state_does_not_suppress_alert(self, request, notify, disk_check):
+        request.return_value = self.response({"status": "error"})
+        (self.state / "backup-success").write_text(str(time.time()))
+        previous = self.state / "alert-state.json"
+        previous.write_text("[]")  # Valid JSON, but not the object the monitor expects.
+
+        self.assertFalse(ops.monitor())
+        notify.assert_called_once_with("Online exam: API health check failed")
+        saved = json.loads(previous.read_text())
+        self.assertEqual(saved["message"], "API health check failed")
+        self.assertIsInstance(saved["sent"], (int, float))
+        self.assertEqual(list(self.state.glob(".alert-state.json.*.tmp")), [])
+
+    def test_alert_state_write_keeps_previous_file_when_atomic_replace_fails(self):
+        previous = self.state / "alert-state.json"
+        previous.write_text('{"message":"previous","sent":123}')
+
+        with patch.object(ops.os, "replace", side_effect=OSError("disk error")):
+            with self.assertRaises(OSError):
+                ops.write_json_atomic(previous, {"message": "new", "sent": 456})
+
+        self.assertEqual(json.loads(previous.read_text()), {"message": "previous", "sent": 123})
+        self.assertEqual(list(self.state.glob(".alert-state.json.*.tmp")), [])
+
     def test_dump_failure_never_uploads_or_marks_success(self):
         dump = MagicMock()
         dump.wait.return_value = 1
