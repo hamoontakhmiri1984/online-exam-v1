@@ -14,7 +14,7 @@ interface QuestionScreenProps {
   currentQuestion: Question | null;
   currentIndex: number;
   isLastQuestion: boolean;
-  answers: Record<string, number>;
+  answers: Record<string, number | number[]>;
   timeLeft: number;
   saveStatus: AutosaveStatus;
   onRetrySave: () => void;
@@ -81,17 +81,23 @@ function QuestionScreen({
         <div className="mb-6 rounded-2xl bg-white p-6 shadow-sm dark:bg-gray-900">
           <h2 className="mb-6 text-lg font-bold text-gray-900 dark:text-white">
             {currentQuestion?.text}
+            {currentQuestion?.type === 'MULTI' && (
+              <span className="mt-2 block text-xs font-medium text-brand-700 dark:text-brand-300">این سؤال چندپاسخی است؛ می‌توانید بیش از یک گزینه انتخاب کنید.</span>
+            )}
           </h2>
 
           <div className="flex flex-col gap-3">
             {currentQuestion?.options.map((option, index) => {
-              const isSelected = answers[currentQuestion.id] === index;
+              const answer = answers[currentQuestion.id];
+              const isSelected = Array.isArray(answer) ? answer.includes(index) : answer === index;
+              const isMulti = currentQuestion.type === 'MULTI';
 
               return (
                 <button
                   key={index}
                   onClick={() => onSelectAnswer(index)}
                   aria-pressed={isSelected}
+                  aria-label={isMulti ? 'انتخاب چندگانه گزینه' : undefined}
                   className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-right text-sm transition ${
                     isSelected
                       ? 'border-brand-500 bg-brand-50 text-brand-ink dark:bg-brand-950/40'
@@ -99,7 +105,7 @@ function QuestionScreen({
                   }`}
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center ${isMulti ? 'rounded-md' : 'rounded-full'} border-2 ${
                       isSelected
                         ? 'border-brand-500 bg-brand-500'
                         : 'border-gray-300 dark:border-gray-600'
