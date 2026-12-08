@@ -24,6 +24,7 @@ export type ReportAttempt = {
   id: string;
   finishedAt: string;
   correctCount: number;
+  earnedScore: number;
   totalQuestions: number;
   student: Person;
   exam: { id: string; title: string; instructor: Person | null };
