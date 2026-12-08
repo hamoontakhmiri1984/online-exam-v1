@@ -206,7 +206,10 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
     await request(f.exam.id, 'questions', f.student.accessToken)
   ).body[0];
   const answers = {
-    [f.question.id]: displayedQuestion.options.indexOf('B'),
+    [f.question.id]: [
+      displayedQuestion.options.indexOf('A'),
+      displayedQuestion.options.indexOf('B'),
+    ],
   };
   assert.equal(
     (
@@ -376,10 +379,13 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
     await request(f.exam.id, 'attempts/start', token, 'POST', {});
     const displayedQuestion = (await request(f.exam.id, 'questions', token))
       .body[0];
-    const correctDisplayedIndex = displayedQuestion.options.indexOf('B');
-    const finalAnswers = { [f.question.id]: correctDisplayedIndex };
+    const correctDisplayedIndexes = [
+      displayedQuestion.options.indexOf('A'),
+      displayedQuestion.options.indexOf('B'),
+    ];
+    const finalAnswers = { [f.question.id]: correctDisplayedIndexes };
     const staleAnswers = {
-      [f.question.id]: correctDisplayedIndex === 0 ? 1 : 0,
+      [f.question.id]: [correctDisplayedIndexes[0]],
     };
     assert.equal(
       (
