@@ -9,35 +9,17 @@ import { loadAccessibleExam } from '../../lib/examAccess';
 
 import { addBankQuestionsToExamSchema } from '../../validation/questionSchemas';
 
-import { assertExamQuestionsEditable } from './examQuestions.service';
+import {
+  assertExamQuestionsEditable,
+  serializeExamQuestion,
+} from './examQuestions.service';
 import { importBankQuestionsToExam } from './questionBankImport.service';
-
-type ImportedExamQuestion = {
-  id: string;
-  examId: string;
-  questionId: string | null;
-  order: number;
-  textSnapshot: string;
-  optionsSnapshot: string[];
-  correctIndexSnapshot: number;
-};
 
 const router = Router({
   mergeParams: true,
 });
 
 router.use(requireAuth);
-
-function serializeQuestion(question: ImportedExamQuestion) {
-  return {
-    id: question.id,
-    examId: question.examId,
-    questionId: question.questionId,
-    text: question.textSnapshot,
-    options: question.optionsSnapshot,
-    correctOptionIndex: question.correctIndexSnapshot,
-  };
-}
 
 router.post(
   '/from-bank',
@@ -69,13 +51,13 @@ router.post(
 
     // Bank imports retain source identity and do not consume the question quota twice.
 
-    const questions = (await importBankQuestionsToExam(
+    const questions = await importBankQuestionsToExam(
       exam.id,
       parsed.data.questionIds,
       role === 'Instructor' ? sub : undefined,
-    )) as ImportedExamQuestion[];
+    );
 
-    return res.status(201).json(questions.map(serializeQuestion));
+    return res.status(201).json(questions.map(serializeExamQuestion));
   }),
 );
 
