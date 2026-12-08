@@ -1,5 +1,4 @@
-import { Prisma } from '@prisma/client';
-import type { QuestionType } from '@prisma/client';
+import { Prisma, type QuestionType } from '@prisma/client';
 import { conflict, forbidden, notFound } from '../../lib/errors';
 import { withExamWriteLock } from '../../lib/examLock';
 import { loadAccessibleExam, type AccessibleExam } from '../../lib/examAccess';
