@@ -24,7 +24,12 @@ function RecentExamsTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label="جدول آزمون‌های اخیر"
+        tabIndex={0}
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+      >
         <table className="w-full min-w-150 text-right text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-gray-500 dark:border-gray-800 dark:text-gray-400">
