@@ -173,7 +173,12 @@ function ExamReviewPage() {
                   {wasCorrect ? (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-success-600 dark:text-success-500">
                       <CheckCircle2 size={14} />
-                      درست
+                      کاملاً درست
+                    </span>
+                  ) : wasPartial ? (
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent-600 dark:text-accent-400">
+                      <CheckCircle2 size={14} />
+                      پاسخ ناقص
                     </span>
                   ) : (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-danger-600 dark:text-danger-400">
