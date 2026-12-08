@@ -6,6 +6,7 @@ import CategorySelect from '../../../components/CategorySelect/CategorySelect';
 import PersianDatePicker from '../../../components/PersianDatePicker/PersianDatePicker';
 import TimePicker from '../../../components/TimePicker/TimePicker';
 import type { Group } from '../../../api/groupApi';
+import type { MultiAnswerScoring } from '../../../api/examApi';
 
 type ExamFormModalProps = {
   isOpen: boolean;
@@ -23,6 +24,10 @@ type ExamFormModalProps = {
   onDurationChange: (value: number) => void;
   allowReview: boolean;
   onAllowReviewChange: () => void;
+  multiAnswerScoring: MultiAnswerScoring;
+  onMultiAnswerScoringChange: (value: MultiAnswerScoring) => void;
+  negativeMarkingPenalty: number;
+  onNegativeMarkingPenaltyChange: (value: number) => void;
   availableGroups: Group[];
   groupIds: string[];
   validationError?: string | null;
@@ -54,6 +59,10 @@ function ExamFormModal({
   onDurationChange,
   allowReview,
   onAllowReviewChange,
+  multiAnswerScoring,
+  onMultiAnswerScoringChange,
+  negativeMarkingPenalty,
+  onNegativeMarkingPenaltyChange,
   availableGroups,
   groupIds,
   validationError,
@@ -277,6 +286,31 @@ function ExamFormModal({
                 className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${allowReview ? 'left-[22px]' : 'left-0.5'}`}
               />
             </button>
+          </section>
+
+          <section className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 dark:border-violet-400/15 dark:bg-violet-500/[0.05]">
+            <div>
+              <label htmlFor="multi-answer-scoring" className={labelClassName}>روش نمره‌دهی سؤال‌های چندپاسخی</label>
+              <select id="multi-answer-scoring" value={multiAnswerScoring} onChange={(event) => onMultiAnswerScoringChange(event.target.value as MultiAnswerScoring)} className={fieldClassName}>
+                <option value="ALL_OR_NOTHING">همه یا هیچ</option>
+                <option value="PARTIAL_CREDIT">نمره نسبی، بدون جریمه</option>
+                <option value="PARTIAL_WITH_PENALTY">نمره نسبی همراه جریمه گزینه غلط</option>
+              </select>
+              <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {multiAnswerScoring === 'ALL_OR_NOTHING' ? 'فقط انتخاب دقیق همه گزینه‌های درست امتیاز کامل دارد.' : multiAnswerScoring === 'PARTIAL_CREDIT' ? 'گزینه‌های درست امتیاز نسبی می‌گیرند؛ گزینه غلط جریمه ندارد.' : 'گزینه‌های درست امتیاز نسبی دارند و انتخاب گزینه غلط از امتیاز کم می‌کند.'}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="negative-marking" className={labelClassName}>ضریب جریمه پاسخ اشتباه</label>
+              <select id="negative-marking" value={negativeMarkingPenalty} onChange={(event) => onNegativeMarkingPenaltyChange(Number(event.target.value))} className={fieldClassName}>
+                <option value={0}>بدون نمره منفی</option>
+                <option value={0.25}>یک‌چهارم امتیاز سؤال</option>
+                <option value={0.3333}>یک‌سوم امتیاز سؤال</option>
+                <option value={0.5}>نصف امتیاز سؤال</option>
+                <option value={1}>کل امتیاز سؤال</option>
+              </select>
+              <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">پاسخ بدون انتخاب جریمه ندارد؛ مقدار جریمه فقط برای پاسخ اشتباه است.</p>
+            </div>
           </section>
 
           <section className="min-w-0">
