@@ -66,6 +66,8 @@ const attemptExamSelect = {
   scheduledAt: true,
   durationMinutes: true,
   allowReview: true,
+  multiAnswerScoring: true,
+  negativeMarkingPenalty: true,
   status: true,
   instructorId: true,
   questionsRevision: true,
