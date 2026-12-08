@@ -4,6 +4,7 @@ export function serializeAttempt(a: {
   studentId: string;
   answers: unknown;
   correctCount: number;
+  earnedScore: { toNumber(): number };
   totalQuestions: number;
   startedAt: Date;
   finishedAt: Date | null;
@@ -18,6 +19,7 @@ export function serializeAttempt(a: {
     answers: a.answers,
     answersRevision: a.answersRevision,
     correctCount: a.correctCount,
+    earnedScore: a.earnedScore.toNumber(),
     totalQuestions: a.totalQuestions,
     startedAt: a.startedAt.toISOString(),
     finishedAt: a.finishedAt ? a.finishedAt.toISOString() : null,
