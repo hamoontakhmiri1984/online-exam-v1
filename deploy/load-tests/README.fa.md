@@ -48,11 +48,9 @@ k6 run \
 ```json
 [
   {
-    "accessToken": "ACCESS_TOKEN_FOR_STUDENT_1",
     "refreshToken": "REFRESH_TOKEN_FOR_STUDENT_1"
   },
   {
-    "accessToken": "ACCESS_TOKEN_FOR_STUDENT_2",
     "refreshToken": "REFRESH_TOKEN_FOR_STUDENT_2"
   }
 ]
