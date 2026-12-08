@@ -113,7 +113,9 @@ async function request(path: string, token?: string) {
   return { status: response.status, body };
 }
 
-test('private handout, lesson video, and attachment signed URLs enforce the role and approved-membership matrix', async (t) => {
+test(
+  'private handout, lesson video, and attachment signed URLs enforce the role and approved-membership matrix',
+  async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
 
   const [owner, otherInstructor, student, pendingStudent, outsider, admin] =
@@ -201,7 +203,8 @@ test('private handout, lesson video, and attachment signed URLs enforce the role
   lessonSessionIds.push(pendingSession.id);
 
   const handoutUrl = (id: string) => '/handouts/' + id + '/signed-url';
-  const videoUrl = (id: string) => '/lesson-sessions/' + id + '/video/signed-url';
+  const videoUrl = (id: string) =>
+    '/lesson-sessions/' + id + '/video/signed-url';
   const attachmentUrl = (id: string) =>
     '/lesson-sessions/attachments/' + id + '/signed-url';
 
@@ -213,7 +216,11 @@ test('private handout, lesson video, and attachment signed URLs enforce the role
   ]) {
     for (const permitted of [student, owner, admin]) {
       const result = await request(path, permitted.accessToken);
-      assert.equal(result.status, 200, permitted.role + ' should access ' + path);
+      assert.equal(
+        result.status,
+        200,
+        permitted.role + ' should access ' + path,
+      );
       assert.equal(typeof result.body?.url, 'string');
       assert.match(result.body.url, /^https?:\/\//);
     }
