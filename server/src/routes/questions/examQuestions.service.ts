@@ -21,11 +21,13 @@ export type ExamQuestionInput = {
 };
 
 function snapshotAnswerFields(input: ExamQuestionInput) {
+  const correctOptionIndexesSnapshot =
+    input.correctOptionIndexes ?? [input.correctOptionIndex];
+
   return {
     typeSnapshot: input.type ?? 'SINGLE',
     correctIndexSnapshot: input.correctOptionIndex,
-    correctOptionIndexesSnapshot:
-      input.correctOptionIndexes ?? [input.correctOptionIndex],
+    correctOptionIndexesSnapshot,
   };
 }
 
