@@ -163,6 +163,7 @@ test('Postgres reporting: scoped averages, zero-day series, latest subscription,
     assert.equal(page.total, 2);
     assert.equal(page.items.length, 1);
     assert.equal(page.items[0].exam.instructor.id, owner.id);
+    assert.equal(typeof page.items[0].earnedScore, 'number');
     assert.equal('passwordHash' in page.items[0].student, false);
     const paymentPage = await (
       await request(`/payments?days=7&instructorId=${owner.id}`)
