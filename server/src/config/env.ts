@@ -50,8 +50,10 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
   SIGNED_URL_EXPIRES_IN: z
     .string()
-    .default('300')
-    .transform((v) => parseInt(v, 10)),
+    .regex(/^[0-9]+$/, 'SIGNED_URL_EXPIRES_IN must be integer seconds')
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(604800))
+    .default('300'),
 
   // Public origin for blog/CMS assets; private lesson files use signed URLs.
   S3_PUBLIC_BASE_URL: z.string().default(''),
