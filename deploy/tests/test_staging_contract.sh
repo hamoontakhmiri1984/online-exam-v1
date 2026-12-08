@@ -50,6 +50,12 @@ for workflow_file in "$workflow_dir"/*.yml; do
   }
 done
 
+# Keep the runtime and the full CI test environment on the same supported Node LTS.
+grep -Fq 'FROM node:26-bookworm-slim AS build' "$(cd "$(dirname "$0")/../.." && pwd)/Dockerfile"
+grep -Fq 'FROM node:26-bookworm-slim' "$(cd "$(dirname "$0")/../.." && pwd)/Dockerfile"
+grep -Fq 'FROM node:26-bookworm-slim AS build' "$(cd "$(dirname "$0")/../.." && pwd)/deploy/Web.Dockerfile"
+[[ "$(grep -c 'node-version: 26' "$ci")" -eq 2 ]]
+
 base="ghcr.io/example/online-exam-v1"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
