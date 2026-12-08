@@ -47,7 +47,7 @@ test('question type migration adds typed fields and backfills legacy answers', (
   assert.ok(snapshot.includes('typeSnapshot'));
 
   const exam = modelFields('Exam');
-  assert.match(exam, /multiAnswerScoring\\s+MultiAnswerScoring/);
+  assert.match(exam, /multiAnswerScoring\s+MultiAnswerScoring/);
   assert.ok(exam.includes('@default(ALL_OR_NOTHING)'));
 
   assert.ok(migration.includes('CREATE TYPE "QuestionType"'));
@@ -66,7 +66,7 @@ test('negative marking migration adds a bounded, disabled-by-default exam policy
   const exam = modelFields('Exam');
   assert.match(
     exam,
-    /negativeMarkingPenalty\\s+Decimal\\s+@default\\(0\\)\\s+@db\\.Decimal\\(5,\\s*4\\)/,
+    /negativeMarkingPenalty\s+Decimal\s+@default\(0\)\s+@db\.Decimal\(5,\s*4\)/,
   );
   assert.ok(
     negativeMarkingMigration.includes(
