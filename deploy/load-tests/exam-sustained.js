@@ -56,10 +56,9 @@ try {
 }
 if (!Array.isArray(studentSessions) || studentSessions.length < targetVUs ||
     studentSessions.slice(0, targetVUs).some(session =>
-      !session || typeof session.accessToken !== 'string' || !session.accessToken.trim() ||
-      typeof session.refreshToken !== 'string' || !session.refreshToken.trim())) {
+      !session || typeof session.refreshToken !== 'string' || !session.refreshToken.trim())) {
   throw new Error('The token file must contain at least ' + targetVUs +
-    ' objects with non-empty accessToken and refreshToken values.');
+    ' objects with a non-empty refreshToken value.');
 }
 
 const flowFailures = new Rate('sustained_exam_flow_failures');
