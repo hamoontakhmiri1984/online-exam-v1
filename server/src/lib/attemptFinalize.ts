@@ -9,7 +9,8 @@ import { getExamQuestionSnapshot } from './examQuestionSnapshot';
 
 export { FINISH_GRACE_MS };
 
-export type AnswersMap = Record<string, number>;
+export type AnswerValue = number | number[];
+export type AnswersMap = Record<string, AnswerValue>;
 
 export function sanitizeAnswers(raw: unknown): AnswersMap {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -17,6 +18,11 @@ export function sanitizeAnswers(raw: unknown): AnswersMap {
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
       out[key] = value;
+    } else if (Array.isArray(value)) {
+      const indexes = [...new Set(value)];
+      if (indexes.every((index) => Number.isInteger(index) && index >= 0)) {
+        out[key] = indexes;
+      }
     }
   }
   return out;
@@ -27,6 +33,8 @@ export function calculateCorrectCount(
     id: string;
     optionsSnapshot: { length: number };
     correctIndexSnapshot: number;
+    typeSnapshot?: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
+    correctOptionIndexesSnapshot?: number[];
   }>,
   answers: AnswersMap,
   shuffleSeed?: string | null,
@@ -37,7 +45,25 @@ export function calculateCorrectCount(
       shuffleSeed,
       question.id,
     );
-    const selectedOriginalIndex = optionOrder[answers[question.id]];
+    const answer = answers[question.id];
+    if (question.typeSnapshot === 'MULTI') {
+      if (!Array.isArray(answer)) return false;
+      const selected = answer
+        .map((displayIndex) => optionOrder[displayIndex])
+        .filter((index): index is number => Number.isInteger(index))
+        .sort((a, b) => a - b);
+      const correct = [
+        ...(question.correctOptionIndexesSnapshot?.length
+          ? question.correctOptionIndexesSnapshot
+          : [question.correctIndexSnapshot]),
+      ].sort((a, b) => a - b);
+      return (
+        selected.length === correct.length &&
+        selected.every((index, position) => index === correct[position])
+      );
+    }
+    if (typeof answer !== 'number') return false;
+    const selectedOriginalIndex = optionOrder[answer];
     return selectedOriginalIndex === question.correctIndexSnapshot;
   }).length;
 }
