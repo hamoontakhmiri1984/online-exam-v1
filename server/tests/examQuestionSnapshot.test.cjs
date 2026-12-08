@@ -149,7 +149,8 @@ test('legacy cached snapshots receive safe single-answer defaults', async () => 
   const rows = await cache.getExamQuestionSnapshot('exam-legacy', 3);
   assert.equal(rows[0].textSnapshot, 'legacy cache');
   assert.equal(rows[0].typeSnapshot, 'SINGLE');
-  assert.deepEqual(rows[0].correctOptionIndexesSnapshot, [1]);
+  assert.equal(rows[0].correctOptionIndexesSnapshot.length, 1);
+  assert.equal(rows[0].correctOptionIndexesSnapshot[0], 1);
   assert.equal(databaseReads, 0);
   assert.equal(redis.values.has(key), true);
 });
