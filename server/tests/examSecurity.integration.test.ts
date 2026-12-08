@@ -109,6 +109,8 @@ async function fixture() {
       textSnapshot: 'Question',
       optionsSnapshot: ['A', 'B'],
       correctIndexSnapshot: 1,
+      typeSnapshot: 'MULTI',
+      correctOptionIndexesSnapshot: [0, 1],
     },
   });
   return { teacher, student, exam, question };
@@ -183,7 +185,11 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       'id',
       'options',
       'text',
+      'type',
     ]);
+    assert.equal(r.body[0].type, 'MULTI');
+    assert.equal('correctOptionIndex' in r.body[0], false);
+    assert.equal('correctOptionIndexes' in r.body[0], false);
   };
   await hidden();
   assert.equal(
@@ -287,7 +293,14 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
   const released = (
     await request(f.exam.id, 'questions', f.student.accessToken)
   ).body[0];
+  assert.equal(released.type, 'MULTI');
   assert.equal(released.options[released.correctOptionIndex], 'B');
+  assert.deepEqual(
+    released.correctOptionIndexes
+      .map((index: number) => released.options[index])
+      .sort(),
+    ['A', 'B'],
+  );
   await prisma.exam.update({
     where: { id: f.exam.id },
     data: { allowReview: false },
