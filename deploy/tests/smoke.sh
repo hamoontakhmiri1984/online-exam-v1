@@ -93,7 +93,7 @@ test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -X POST -o /dev/null -w 
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/headers" -X POST -H 'Origin: https://exam.ci-domain.ir' https://localhost:${SMOKE_HTTPS_PORT}/api/auth/logout > /dev/null
 grep -qi 'Path=/api/auth' "$test_root/headers"
 grep -qi 'Strict-Transport-Security:' "$test_root/headers"
-curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" 'https://localhost:${SMOKE_HTTPS_PORT}/socket.io/?EIO=4&transport=polling' | grep -q '"sid"'
+curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" "https://localhost:${SMOKE_HTTPS_PORT}/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
 # No service except web may publish a port.
 python3 - <<'PY'
 import json, os, subprocess
