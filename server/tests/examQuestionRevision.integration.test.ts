@@ -10,6 +10,7 @@ import {
   deleteExamQuestion,
   updateExamQuestion,
 } from '../src/routes/questions/examQuestions.service';
+import { importBankQuestionsToExam } from '../src/routes/questions/questionBankImport.service';
 import { unavailable } from './helpers/serviceGuard';
 
 let dbAvailable = false;
@@ -93,7 +94,13 @@ test('every successful question write increments revision atomically', async (t)
   assert.equal(await revision(ctx.exam.id), 0);
   const originalUpdatedAt = ctx.exam.updatedAt;
 
-  const first = await createExamQuestion(ctx.exam.id, input('first'));
+  const first = await createExamQuestion(ctx.exam.id, {
+    ...input('first'),
+    type: 'MULTI',
+    correctOptionIndexes: [0, 1],
+  });
+  assert.equal(first.typeSnapshot, 'MULTI');
+  assert.deepEqual(first.correctOptionIndexesSnapshot, [0, 1]);
   assert.equal(await revision(ctx.exam.id), 1);
   const afterQuestionWrite = await prisma.exam.findUniqueOrThrow({
     where: { id: ctx.exam.id },
@@ -109,13 +116,54 @@ test('every successful question write increments revision atomically', async (t)
     input('third'),
   ]);
   assert.equal(bulk.length, 2);
+  assert.equal(bulk[0].typeSnapshot, 'SINGLE');
+  assert.deepEqual(bulk[0].correctOptionIndexesSnapshot, [1]);
   assert.equal(await revision(ctx.exam.id), 2);
 
-  await updateExamQuestion(ctx.exam.id, first.id, input('updated'));
+  const updated = await updateExamQuestion(ctx.exam.id, first.id, {
+    ...input('updated'),
+    type: 'TRUE_FALSE',
+    correctOptionIndexes: [1],
+  });
+  assert.equal(updated.typeSnapshot, 'TRUE_FALSE');
+  assert.deepEqual(updated.correctOptionIndexesSnapshot, [1]);
   assert.equal(await revision(ctx.exam.id), 3);
 
   await deleteExamQuestion(ctx.exam.id, bulk[0].id);
   assert.equal(await revision(ctx.exam.id), 4);
+});
+
+test('bank import copies source question type and all correct option indexes into exam snapshots', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'PostgreSQL در دسترس نیست');
+  const ctx = await fixture();
+  const bank = await prisma.questionBank.create({
+    data: {
+      name: 'typed-question-bank',
+      category: 'test',
+      instructorId: ctx.instructor.id,
+    },
+  });
+  const sourceQuestion = await prisma.question.create({
+    data: {
+      bankId: bank.id,
+      text: 'choose all correct answers',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+    },
+  });
+
+  const [snapshot] = await importBankQuestionsToExam(
+    ctx.exam.id,
+    [sourceQuestion.id],
+    ctx.instructor.id,
+  );
+
+  assert.equal(snapshot.typeSnapshot, 'MULTI');
+  assert.equal(snapshot.correctIndexSnapshot, 0);
+  assert.deepEqual(snapshot.correctOptionIndexesSnapshot, [0, 2]);
+  assert.deepEqual(snapshot.optionsSnapshot, ['A', 'B', 'C']);
 });
 
 test('question edits remain blocked after the first attempt and do not advance revision', async (t) => {
