@@ -10,17 +10,12 @@ import { loadAccessibleExam } from '../../lib/examAccess';
 import { addBankQuestionsToExamSchema } from '../../validation/questionSchemas';
 
 import { assertExamQuestionsEditable } from './examQuestions.service';
-import { importBankQuestionsToExam } from './questionBankImport.service';
+import {
+  importBankQuestionsToExam,
+  type ImportedExamQuestion,
+} from './questionBankImport.service';
 
-type ImportedExamQuestion = {
-  id: string;
-  examId: string;
-  questionId: string | null;
-  order: number;
-  textSnapshot: string;
-  optionsSnapshot: string[];
-  correctIndexSnapshot: number;
-};
+
 
 const router = Router({
   mergeParams: true,
@@ -36,6 +31,8 @@ function serializeQuestion(question: ImportedExamQuestion) {
     text: question.textSnapshot,
     options: question.optionsSnapshot,
     correctOptionIndex: question.correctIndexSnapshot,
+    type: question.typeSnapshot,
+    correctOptionIndexes: question.correctOptionIndexesSnapshot,
   };
 }
 
