@@ -373,6 +373,7 @@ model ExamAttempt {
   answersRevision Int      @default(0)
   correctCount   Int
   totalQuestions Int
+  earnedScore    Decimal   @default(0) @db.Decimal(12, 8)
   startedAt      DateTime
   // Null means the attempt is active.
   finishedAt     DateTime?
