@@ -15,8 +15,6 @@ import {
   type ImportedExamQuestion,
 } from './questionBankImport.service';
 
-
-
 const router = Router({
   mergeParams: true,
 });
@@ -66,11 +64,11 @@ router.post(
 
     // Bank imports retain source identity and do not consume the question quota twice.
 
-    const questions = (await importBankQuestionsToExam(
+    const questions = await importBankQuestionsToExam(
       exam.id,
       parsed.data.questionIds,
       role === 'Instructor' ? sub : undefined,
-    )) as ImportedExamQuestion[];
+    );
 
     return res.status(201).json(questions.map(serializeQuestion));
   }),
