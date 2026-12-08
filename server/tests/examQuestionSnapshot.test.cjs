@@ -75,7 +75,9 @@ function question(examId, text) {
     order: 0,
     textSnapshot: text,
     optionsSnapshot: ['A', 'B'],
+    typeSnapshot: 'SINGLE',
     correctIndexSnapshot: 1,
+    correctOptionIndexesSnapshot: [1],
   };
 }
 
@@ -127,9 +129,33 @@ test('concurrent cache misses in one API process share a single PostgreSQL read'
   assert.ok(results.every((rows) => rows[0].textSnapshot === 'shared load'));
 });
 
+test('legacy v1 cache entries are ignored after the typed snapshot cache version change', async () => {
+  const redis = createRedis();
+  redis.values.set(
+    'exam:questions:v1:exam-legacy:3',
+    JSON.stringify([question('exam-legacy', 'legacy cache')]),
+  );
+  let databaseReads = 0;
+  const cache = loadSnapshotCache({
+    redis,
+    loadRows: async () => {
+      databaseReads++;
+      return [question('exam-legacy', 'fresh snapshot')];
+    },
+  });
+
+  const rows = await cache.getExamQuestionSnapshot('exam-legacy', 3);
+  assert.equal(rows[0].textSnapshot, 'fresh snapshot');
+  assert.equal(rows[0].typeSnapshot, 'SINGLE');
+  assert.deepEqual(rows[0].correctOptionIndexesSnapshot, [1]);
+  assert.equal(databaseReads, 1);
+  assert.equal(redis.values.has('exam:questions:v1:exam-legacy:3'), true);
+  assert.equal(redis.values.has('exam:questions:v2:exam-legacy:3'), true);
+});
+
 test('invalid cache data is discarded and refreshed from PostgreSQL', async () => {
   const redis = createRedis();
-  const key = 'exam:questions:v1:exam-3:2';
+  const key = 'exam:questions:v2:exam-3:2';
   redis.values.set(key, '{invalid json');
   let databaseReads = 0;
   const cache = loadSnapshotCache({
@@ -173,6 +199,6 @@ test('post-commit invalidation deletes only the previous revision key', async ()
   await cache.getExamQuestionSnapshot('exam-5', 7);
   await cache.invalidateExamQuestionSnapshot('exam-5', 6);
 
-  assert.equal(redis.values.has('exam:questions:v1:exam-5:6'), false);
-  assert.equal(redis.values.has('exam:questions:v1:exam-5:7'), true);
+  assert.equal(redis.values.has('exam:questions:v2:exam-5:6'), false);
+  assert.equal(redis.values.has('exam:questions:v2:exam-5:7'), true);
 });
