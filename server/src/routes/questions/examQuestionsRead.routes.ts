@@ -63,14 +63,21 @@ router.get(
             id: question.id,
             examId: question.examId,
             text: question.textSnapshot,
+            type: question.typeSnapshot,
             options: optionOrder.map(
               (index) => question.optionsSnapshot[index],
             ),
             ...(canSeeAnswerKey
               ? {
+                  // Keep the legacy scalar key while exposing all shuffled keys.
                   correctOptionIndex: optionOrder.indexOf(
                     question.correctIndexSnapshot,
                   ),
+                  correctOptionIndexes: (
+                    question.correctOptionIndexesSnapshot.length > 0
+                      ? question.correctOptionIndexesSnapshot
+                      : [question.correctIndexSnapshot]
+                  ).map((index) => optionOrder.indexOf(index)),
                 }
               : {}),
           };
