@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { forbidden, badRequest } from '../../lib/errors';
 import type { Role } from '../../lib/jwt';
@@ -196,7 +197,7 @@ export async function updateExam(
         durationMinutes: data.durationMinutes,
         allowReview: data.allowReview,
         multiAnswerScoring: nextMultiAnswerScoring,
-        negativeMarkingPenalty: nextNegativeMarkingPenalty,
+        negativeMarkingPenalty: new Prisma.Decimal(nextNegativeMarkingPenalty),
         groups: { set: data.groupIds.map((id) => ({ id })) },
       },
       include: examInclude,
