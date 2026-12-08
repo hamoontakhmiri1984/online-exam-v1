@@ -69,7 +69,6 @@ router.get(
             ),
             ...(canSeeAnswerKey
               ? {
-                  // Keep the legacy scalar key while exposing all shuffled keys.
                   correctOptionIndex: optionOrder.indexOf(
                     question.correctIndexSnapshot,
                   ),
