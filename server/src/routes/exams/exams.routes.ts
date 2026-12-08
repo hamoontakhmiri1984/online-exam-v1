@@ -116,8 +116,8 @@ router.get(
           (
             AVG(
               CASE
-                WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
-                ELSE "correctCount"::numeric / "totalQuestions"
+                WHEN "totalQuestions" = 0 THEN "earnedScore"::numeric
+                ELSE "earnedScore"::numeric / "totalQuestions"
               END
             ) * 100
           )::double precision AS "averageScore",
