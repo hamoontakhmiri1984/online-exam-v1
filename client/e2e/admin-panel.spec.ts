@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 
 const instructor = { id: 'teacher', name: 'مریم احمدی', username: 'teacher', email: 'teacher@example.test', approvalStatus: 'Approved', stats: { students: 40, groups: 3, exams: 6 } };
-const attempt = { id: 'attempt', finishedAt: '2026-10-18T12:00:00Z', correctCount: 8, totalQuestions: 10, student: { id: 'student', name: 'علی رضایی' }, exam: { id: 'exam', title: 'ارزیابی پایان دوره', instructor } };
+const attempt = { id: 'attempt', finishedAt: '2026-10-18T12:00:00Z', correctCount: 8, earnedScore: 8, totalQuestions: 10, student: { id: 'student', name: 'علی رضایی' }, exam: { id: 'exam', title: 'ارزیابی پایان دوره', instructor } };
 test.beforeEach(async ({ page }) => {
   await page.route('http://127.0.0.1:4109/**', async route => {
     const url = new URL(route.request().url());
