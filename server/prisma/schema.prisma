@@ -69,6 +69,12 @@ enum QuestionDifficulty {
   Hard
 }
 
+enum QuestionType {
+  SINGLE
+  MULTI
+  TRUE_FALSE
+}
+
 enum ExamStatus {
   Draft
   Published
@@ -310,8 +316,10 @@ model Question {
   id                 String             @id @default(cuid())
   text               String
   options            String[]
-  correctOptionIndex Int
-  createdAt          DateTime           @default(now())
+  correctOptionIndex  Int
+  correctOptionIndexes Int[]              @default([])
+  type                 QuestionType      @default(SINGLE)
+  createdAt            DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   bankId             String
   difficulty         QuestionDifficulty @default(Medium)
@@ -332,9 +340,11 @@ model ExamQuestion {
   questionId           String?
   order                Int
   textSnapshot         String
-  optionsSnapshot      String[]
-  correctIndexSnapshot Int
-  createdAt            DateTime @default(now())
+  optionsSnapshot              String[]
+  correctIndexSnapshot         Int
+  typeSnapshot                 QuestionType @default(SINGLE)
+  correctOptionIndexesSnapshot Int[]        @default([])
+  createdAt                    DateTime     @default(now())
 
   exam     Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
   question Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
