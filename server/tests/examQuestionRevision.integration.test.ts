@@ -94,6 +94,8 @@ test('every successful question write increments revision atomically', async (t)
   const originalUpdatedAt = ctx.exam.updatedAt;
 
   const first = await createExamQuestion(ctx.exam.id, input('first'));
+  assert.equal(first.typeSnapshot, 'SINGLE');
+  assert.deepEqual(first.correctOptionIndexesSnapshot, [1]);
   assert.equal(await revision(ctx.exam.id), 1);
   const afterQuestionWrite = await prisma.exam.findUniqueOrThrow({
     where: { id: ctx.exam.id },
@@ -105,10 +107,14 @@ test('every successful question write increments revision atomically', async (t)
   );
 
   const bulk = await createExamQuestionsBulk(ctx.exam.id, [
-    input('second'),
+    { ...input('second'), type: 'MULTI', correctOptionIndexes: [0, 1] },
     input('third'),
   ]);
   assert.equal(bulk.length, 2);
+  assert.equal(bulk[0].typeSnapshot, 'MULTI');
+  assert.deepEqual(bulk[0].correctOptionIndexesSnapshot, [0, 1]);
+  assert.equal(bulk[1].typeSnapshot, 'SINGLE');
+  assert.deepEqual(bulk[1].correctOptionIndexesSnapshot, [1]);
   assert.equal(await revision(ctx.exam.id), 2);
 
   await updateExamQuestion(ctx.exam.id, first.id, input('updated'));
