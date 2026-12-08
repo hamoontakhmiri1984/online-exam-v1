@@ -261,18 +261,16 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       201,
     );
   }
-  assert.equal(
-    (
-      await request(
-        f.exam.id,
-        'attempts/finish',
-        f.student.accessToken,
-        'POST',
-        { answers },
-      )
-    ).status,
-    200,
+  const finished = await request(
+    f.exam.id,
+    'attempts/finish',
+    f.student.accessToken,
+    'POST',
+    { answers },
   );
+  assert.equal(finished.status, 200);
+  assert.equal(finished.body.correctCount, 1);
+  assert.equal(finished.body.earnedScore, 1);
   const instructorAttempts = await request(
     f.exam.id,
     'attempts',
@@ -427,6 +425,7 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
     });
     assert.deepEqual(row.answers, finalAnswers);
     assert.equal(row.correctCount, 1);
+    assert.equal(row.earnedScore.toNumber(), 1);
     assert.ok(row.finishedAt);
     assert.equal(
       (
@@ -445,6 +444,7 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
       { answers: staleAnswers },
     );
     assert.equal(repeated.body.correctCount, 1);
+    assert.equal(repeated.body.earnedScore, 1);
     assert.deepEqual(repeated.body.answers, finalAnswers);
   }
 });
