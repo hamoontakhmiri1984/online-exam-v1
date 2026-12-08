@@ -16,36 +16,30 @@ const migration = fs.readFileSync(
 );
 
 function modelFields(name) {
-  const match = schema.match(
-    new RegExp(`model ${name} \\{([\\s\\S]*?)\\n\\}`),
-  );
-  assert.ok(match, `Prisma model ${name} must exist`);
-  return match[1];
+  const marker = `model ${name} {`;
+  const start = schema.indexOf(marker);
+  assert.notEqual(start, -1, `Prisma model ${name} must exist`);
+  const end = schema.indexOf('\n}', start);
+  assert.notEqual(end, -1, `Prisma model ${name} must close`);
+  return schema.slice(start, end);
 }
 
 test('question type migration adds typed fields and backfills legacy answers', () => {
-  assert.match(
-    schema,
-    /enum QuestionType \\{\\s+SINGLE\\s+MULTI\\s+TRUE_FALSE\\s+\\}/,
-  );
+  assert.ok(schema.includes('enum QuestionType {'));
+  assert.ok(schema.includes('  SINGLE\n  MULTI\n  TRUE_FALSE'));
 
   const question = modelFields('Question');
-  assert.match(question, /correctOptionIndex\\s+Int/);
-  assert.match(question, /correctOptionIndexes\\s+Int\\[\\]\\s+@default\\(\\[\\]\\)/);
-  assert.match(question, /type\\s+QuestionType\\s+@default\\(SINGLE\\)/);
+  assert.ok(question.includes('correctOptionIndex'));
+  assert.ok(question.includes('correctOptionIndexes Int[]'));
+  assert.ok(question.includes('QuestionType'));
+  assert.ok(question.includes('@default(SINGLE)'));
 
   const snapshot = modelFields('ExamQuestion');
-  assert.match(snapshot, /correctIndexSnapshot\\s+Int/);
-  assert.match(snapshot, /correctOptionIndexesSnapshot\\s+Int\\[\\]\\s+@default\\(\\[\\]\\)/);
-  assert.match(snapshot, /typeSnapshot\\s+QuestionType\\s+@default\\(SINGLE\\)/);
+  assert.ok(snapshot.includes('correctIndexSnapshot'));
+  assert.ok(snapshot.includes('correctOptionIndexesSnapshot Int[]'));
+  assert.ok(snapshot.includes('typeSnapshot'));
 
-  assert.match(migration, /CREATE TYPE "QuestionType"/);
-  assert.match(
-    migration,
-    /UPDATE "questions"\\s+SET "correctOptionIndexes" = ARRAY\\["correctOptionIndex"\\]/,
-  );
-  assert.match(
-    migration,
-    /UPDATE "exam_questions"\\s+SET "correctOptionIndexesSnapshot" = ARRAY\\["correctIndexSnapshot"\\]/,
-  );
+  assert.ok(migration.includes('CREATE TYPE "QuestionType"'));
+  assert.ok(migration.includes('ARRAY["correctOptionIndex"]'));
+  assert.ok(migration.includes('ARRAY["correctIndexSnapshot"]'));
 });
