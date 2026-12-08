@@ -2,6 +2,7 @@
 """Host-side encrypted PostgreSQL backups and health alerts. No secrets in logs."""
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -42,6 +43,24 @@ def notify(message):
     with urllib.request.urlopen(request, timeout=15) as response:
         if response.status >= 300:
             raise RuntimeError("Alert delivery failed")
+
+
+def write_json_atomic(path, value):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent,
+            prefix=f".{path.name}.", suffix=".tmp", delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            json.dump(value, handle)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def backup():
@@ -128,16 +147,29 @@ def monitor():
     failures.extend(disk_space_failures(state))
     previous = state / "alert-state.json"
     try:
-        last = json.loads(previous.read_text())
+        stored = json.loads(previous.read_text())
+        last = stored if isinstance(stored, dict) else {}
     except (OSError, ValueError):
         last = {}
+
+    last_message = last.get("message")
+    if not isinstance(last_message, str):
+        last_message = ""
+    now = time.time()
+    try:
+        last_sent = float(last.get("sent", 0))
+    except (TypeError, ValueError):
+        last_sent = 0.0
+    if not math.isfinite(last_sent) or last_sent < 0 or last_sent > now + 60:
+        last_sent = 0.0
+
     message = "; ".join(failures)
-    if failures and (last.get("message") != message or time.time() - last.get("sent", 0) > 3600):
+    if failures and (last_message != message or now - last_sent > 3600):
         notify("Online exam: " + message)
-        previous.write_text(json.dumps({"message": message, "sent": time.time()}))
-    elif not failures and last.get("message"):
+        write_json_atomic(previous, {"message": message, "sent": now})
+    elif not failures and last_message:
         notify("Online exam: health, backup freshness and disk checks recovered")
-        previous.write_text("{}")
+        write_json_atomic(previous, {})
     return not failures
 
 
