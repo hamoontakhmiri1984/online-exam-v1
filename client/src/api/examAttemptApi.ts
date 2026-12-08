@@ -33,6 +33,7 @@ export type ExamAttempt = {
   // Resume autosave revisions from the last value stored by the server.
   answersRevision?: number;
   correctCount: number;
+  earnedScore: number;
   totalQuestions: number;
   startedAt: string; // Null means the attempt is still active.
   finishedAt: string | null;
