@@ -13,3 +13,12 @@ ADD COLUMN "correctOptionIndexesSnapshot" INTEGER[] NOT NULL DEFAULT ARRAY[]::IN
 
 UPDATE "exam_questions"
 SET "correctOptionIndexesSnapshot" = ARRAY["correctIndexSnapshot"];
+
+CREATE TYPE "MultiAnswerScoring" AS ENUM (
+  'ALL_OR_NOTHING',
+  'PARTIAL_CREDIT',
+  'PARTIAL_WITH_PENALTY'
+);
+
+ALTER TABLE "exams"
+ADD COLUMN "multiAnswerScoring" "MultiAnswerScoring" NOT NULL DEFAULT 'ALL_OR_NOTHING';
