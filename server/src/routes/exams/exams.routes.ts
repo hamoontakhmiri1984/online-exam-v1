@@ -174,6 +174,10 @@ router.post(
           scheduledAt: new Date(parsed.data.scheduledAt),
           durationMinutes: parsed.data.durationMinutes,
           allowReview: parsed.data.allowReview,
+          multiAnswerScoring: parsed.data.multiAnswerScoring,
+          negativeMarkingPenalty: new Prisma.Decimal(
+            parsed.data.negativeMarkingPenalty,
+          ),
           groups: { connect: parsed.data.groupIds.map((id) => ({ id })) },
         },
         include: examInclude,
