@@ -313,20 +313,20 @@ model QuestionBank {
 }
 
 model Question {
-  id                 String             @id @default(cuid())
-  text               String
-  options            String[]
-  correctOptionIndex  Int
-  correctOptionIndexes Int[]              @default([])
-  type                 QuestionType      @default(SINGLE)
+  id                   String             @id @default(cuid())
+  text                 String
+  options              String[]
+  correctOptionIndex   Int
+  correctOptionIndexes Int[]               @default([])
+  type                 QuestionType       @default(SINGLE)
   createdAt            DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  bankId             String
-  difficulty         QuestionDifficulty @default(Medium)
+  updatedAt            DateTime           @updatedAt
+  bankId               String
+  difficulty           QuestionDifficulty @default(Medium)
 
-  bank          QuestionBank   @relation(fields: [bankId], references: [id], onDelete: Cascade)
-  practiceQuestions PracticeQuestion[]
-  examQuestions ExamQuestion[]
+  bank               QuestionBank       @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  practiceQuestions  PracticeQuestion[]
+  examQuestions      ExamQuestion[]
 
   @@index([bankId])
   @@index([bankId, difficulty])
@@ -335,11 +335,11 @@ model Question {
 
 // Exam snapshots survive deletion of the source question or bank.
 model ExamQuestion {
-  id                   String   @id @default(cuid())
-  examId               String
-  questionId           String?
-  order                Int
-  textSnapshot         String
+  id                           String       @id @default(cuid())
+  examId                       String
+  questionId                   String?
+  order                        Int
+  textSnapshot                 String
   optionsSnapshot              String[]
   correctIndexSnapshot         Int
   typeSnapshot                 QuestionType @default(SINGLE)
