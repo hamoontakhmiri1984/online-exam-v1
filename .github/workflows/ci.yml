@@ -148,6 +148,20 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      # Temporary diagnostic: capture the exact Prettier output for the new HTTP integration test.
+      - name: Generate Prettier formatting reference
+        if: always()
+        run: |
+          npx prettier --write server/tests/questionBankAccess.test.cjs
+          mkdir -p /tmp/prettier-reference/server/tests
+          cp server/tests/questionBankAccess.test.cjs /tmp/prettier-reference/server/tests/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: prettier-reference
+          path: /tmp/prettier-reference/
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
