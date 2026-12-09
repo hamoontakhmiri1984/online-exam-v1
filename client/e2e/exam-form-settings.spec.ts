@@ -33,7 +33,8 @@ const group = {
 };
 
 for (const viewport of [
-  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'laptop', width: 1366, height: 768 },
   { name: 'mobile', width: 390, height: 844 },
 ]) {
   test(`exam edit modal: shared controls and layout on ${viewport.name}`, async ({ page }) => {
@@ -93,9 +94,9 @@ for (const viewport of [
     await expect(dialog.getByRole('button', { name: 'بستن', exact: true })).toHaveCount(1);
     await expect(dialog.getByRole('heading', { name: 'مشخصات و زمان‌بندی' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'قوانین آزمون' })).toBeVisible();
-    await expect(dialog.getByText('گروه‌های مجاز به دیدن آزمون')).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'گروه‌های مجاز به دیدن آزمون' })).toBeVisible();
 
-    if (viewport.name === 'desktop') {
+    if (viewport.name !== 'mobile') {
       const content = dialog.locator('form > div').first();
       await expect.poll(() =>
         content.evaluate(element => element.scrollHeight <= element.clientHeight + 1),
@@ -121,7 +122,7 @@ for (const viewport of [
     if (viewport.name === 'mobile') {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const content = dialog.locator('form > div').first();
-      expect(await content.evaluate(element => element.scrollHeight >= element.clientHeight)).toBe(true);
+      expect(await content.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     }
 
     await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
