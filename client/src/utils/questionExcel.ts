@@ -19,6 +19,8 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 // Accept both exam and bank question template headers.
 const QUESTION_COLUMNS = ['سوال', 'متن سوال'];
 const CORRECT_ANSWER_COLUMNS = ['پاسخ صحیح', 'شماره گزینه\u200cی صحیح'];
+const CORRECT_ANSWERS_COLUMNS = ['شماره گزینه‌های صحیح', 'پاسخ‌های صحیح'];
+const QUESTION_TYPE_COLUMNS = ['نوع سوال', 'نوع سؤال', 'type'];
 
 const COLUMN_QUESTION = QUESTION_COLUMNS[0];
 const COLUMN_ANSWER_CORRECT = CORRECT_ANSWER_COLUMNS[0];
