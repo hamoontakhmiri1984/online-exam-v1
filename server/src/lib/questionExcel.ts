@@ -148,16 +148,19 @@ function rowLimitError(): ReturnType<typeof badRequest> {
 
 // Return valid rows and row-specific errors; do not silently truncate oversized files.
 export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
-  if (!isBinarySpreadsheet(buffer) && countTextLines(buffer) > MAX_SHEET_ROWS) {
+  const isBinary = isBinarySpreadsheet(buffer);
+  if (!isBinary && countTextLines(buffer) > MAX_SHEET_ROWS) {
     throw rowLimitError();
   }
 
   let workbook: XLSX.WorkBook;
   try {
-    // Read one extra row to distinguish an exact-limit sheet from a truncated import.
+    // Keep CSV values as text so quoted answer lists such as "1,3" are not coerced to 13.
+    // The raw option only affects plaintext formats; XLS/XLSX cell types remain intact.
     workbook = XLSX.read(buffer, {
       type: 'buffer',
       sheetRows: MAX_SHEET_ROWS + 1,
+      raw: !isBinary,
     });
   } catch {
     throw badRequest('فایل قابل‌خواندن نیست؛ یک فایل اکسل/CSV معتبر آپلود کن');
