@@ -96,6 +96,84 @@ test('Persian CSV works with and without BOM and real Excel works without any ba
 });
 
 
+test('server question bank XLSX export round-trips MULTI and TRUE_FALSE keys', async () => {
+  const { parseQuestionsFromExcel } = await import('../src/utils/questionExcel');
+  const XLSX = await import('xlsx');
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([
+      [
+        'متن سوال',
+        'گزینه ۱',
+        'گزینه ۲',
+        'گزینه ۳',
+        'گزینه ۴',
+        'گزینه ۵ (اختیاری)',
+        'گزینه ۶ (اختیاری)',
+        'شماره گزینه‌ی صحیح',
+        'سطح دشواری (Easy/Medium/Hard - اختیاری)',
+        'نوع سوال (SINGLE/MULTI/TRUE_FALSE - اختیاری)',
+        'شماره گزینه‌های صحیح (مثلاً 1,3 - اختیاری)',
+      ],
+      [
+        'Which answers are correct?',
+        'A',
+        'B',
+        'C',
+        '',
+        '',
+        '',
+        1,
+        'Medium',
+        'MULTI',
+        '1,3',
+      ],
+      [
+        'Earth orbits the Sun.',
+        'True',
+        'False',
+        '',
+        '',
+        '',
+        '',
+        2,
+        'Easy',
+        'TRUE_FALSE',
+        '2',
+      ],
+    ]),
+    'Questions',
+  );
+
+  const file = new File(
+    [XLSX.write(workbook, { type: 'array', bookType: 'xlsx' })],
+    'question-bank-export.xlsx',
+  );
+  const parsed = await parseQuestionsFromExcel(file);
+
+  assert.equal(parsed.skippedRows, 0);
+  assert.deepEqual(
+    parsed.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndex: question.correctOptionIndex,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      {
+        type: 'MULTI',
+        correctOptionIndex: 0,
+        correctOptionIndexes: [0, 2],
+      },
+      {
+        type: 'TRUE_FALSE',
+        correctOptionIndex: 1,
+        correctOptionIndexes: [1],
+      },
+    ],
+  );
+});
+
 test('question text and option validation reports each missing textbox separately', () => {
   assert.deepEqual(
     validateQuestionFields('', ['', 'متن گزینه دوم']),
