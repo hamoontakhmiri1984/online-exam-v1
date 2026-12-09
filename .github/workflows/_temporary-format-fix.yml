@@ -1,0 +1,52 @@
+name: Temporary server format fix
+
+on:
+  push:
+    branches:
+      - feat/question-types-1-1
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: feat/question-types-1-1
+          persist-credentials: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format and verify server
+        run: |
+          npm run format -w server
+          npm run format:check -w server
+
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            server/src/lib/attemptFinalize.ts \
+            server/src/lib/examQuestionSnapshot.ts \
+            server/src/routes/exams/exams.service.ts \
+            server/src/routes/questions/examQuestions.service.ts \
+            server/src/routes/questions/examQuestionsRead.routes.ts \
+            server/tests/examScoringPolicy.test.ts \
+            server/tests/multiAnswerGrading.test.ts \
+            server/tests/questionBankImport.service.test.cjs \
+            server/tests/questionTypeMigration.test.cjs
+          if git diff --cached --quiet; then
+            echo "No formatting changes were needed."
+            exit 0
+          fi
+          git commit -m "style(server): apply Prettier formatting"
+          git push origin HEAD:feat/question-types-1-1
