@@ -22,6 +22,7 @@ const result = spawnSync(
     '--require',
     'ts-node/register/transpile-only',
     '--test',
+    '--test-force-exit',
     ...files,
   ],
   { cwd, stdio: 'inherit', env: process.env },

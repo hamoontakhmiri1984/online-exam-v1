@@ -6,6 +6,7 @@ import {
   Ban,
   ListChecks,
   ShieldAlert,
+  Calculator,
 } from 'lucide-react';
 import AppLayout from '../../../components/AppLayout/AppLayout';
 import Modal from '../../../components/Modal/Modal';
@@ -87,6 +88,29 @@ function IntroScreen({
           </div>
 
           {notStarted && <div className="mb-6"><ScheduledExamCountdown scheduledAt={exam.date} /></div>}
+
+          <section aria-labelledby="exam-scoring-title" className="mb-6 rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-400/20 dark:bg-violet-500/10">
+            <div className="mb-2 flex items-center gap-2 text-sm font-bold text-violet-900 dark:text-violet-200">
+              <Calculator size={17} />
+              <h3 id="exam-scoring-title">قوانین نمره‌دهی این آزمون</h3>
+            </div>
+            <p className="text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {exam.multiAnswerScoring === 'PARTIAL_CREDIT'
+                ? 'در سؤال چندپاسخی، به نسبت تعداد گزینه‌های درستِ انتخاب‌شده امتیاز می‌گیری؛ انتخاب گزینه غلط از این امتیاز کم نمی‌کند. اگر هیچ گزینه درستی انتخاب نکنی، جریمه عمومی نمره منفی اعمال می‌شود.'
+                : exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY'
+                  ? 'در سؤال چندپاسخی، امتیاز گزینه‌های درست به‌صورت نسبی محاسبه و سهم گزینه‌های غلط از آن کسر می‌شود؛ امتیاز این سؤال کمتر از صفر نمی‌شود و جریمه عمومی دوباره روی آن اعمال نخواهد شد.'
+                  : 'در سؤال چندپاسخی فقط انتخاب دقیق همه گزینه‌های درست و کنارگذاشتن گزینه‌های غلط امتیاز کامل می‌گیرد؛ پاسخ ناقص یا دارای گزینه غلط، پاسخ اشتباه محسوب می‌شود.'}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {exam.negativeMarkingPenalty > 0
+                ? `ضریب نمره منفی عمومی ${(exam.negativeMarkingPenalty * 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })}٪ است و برای پاسخ اشتباه در سؤال‌های تک‌پاسخی و درست‌وغلط اعمال می‌شود.${exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY' ? ' در سؤال چندپاسخی، کسر گزینه‌های غلط با فرمول اختصاصی بالا محاسبه می‌شود و این ضریب دوباره اعمال نمی‌شود.' : exam.multiAnswerScoring === 'PARTIAL_CREDIT' ? ' در سؤال چندپاسخیِ نمره نسبی، این جریمه فقط وقتی اعمال می‌شود که هیچ گزینه درستی انتخاب نشده باشد.' : ' در سؤال چندپاسخیِ تمام‌یا‌هیچ، پاسخ ناقص یا نادقیق نیز مشمول این جریمه است.'} سؤال بدون پاسخ جریمه ندارد.`
+                : exam.multiAnswerScoring === 'PARTIAL_WITH_PENALTY'
+                  ? 'نمره منفی عمومی برای سؤال‌های تک‌پاسخی و درست‌وغلط خاموش است؛ اما کسر گزینه‌های غلط در سؤال چندپاسخی طبق فرمول اختصاصی بالا همچنان انجام می‌شود.'
+                  : exam.multiAnswerScoring === 'PARTIAL_CREDIT'
+                    ? 'نمره منفی عمومی خاموش است؛ در سؤال چندپاسخیِ نمره نسبی، گزینه‌های غلط امتیاز را کم نمی‌کنند و سؤال بدون گزینه صحیحِ انتخاب‌شده نیز جریمه عمومی ندارد.'
+                    : 'نمره منفی عمومی غیرفعال است؛ پاسخ اشتباه امتیاز مثبت نمی‌گیرد و سؤال بدون پاسخ نیز جریمه نمی‌شود.'}
+            </p>
+          </section>
 
           <ul className="mb-8 flex flex-col gap-3">
             <li className="flex items-start gap-2.5 text-sm text-gray-600 dark:text-gray-300">

@@ -102,6 +102,7 @@ async function withAdminApi(t, run, basePath = '/admin/users/instructors') {
     exam: rows.exam[index],
     student: rows.user[2],
     correctCount: 1,
+    earnedScore: { toNumber: () => 0.5 },
     totalQuestions: 2,
   }));
   rows.lessonAttachment = teachers.map((teacher, index) => ({

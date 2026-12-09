@@ -90,6 +90,7 @@ test('Postgres reporting: scoped averages, zero-day series, latest subscription,
           studentId: students[i].id,
           answers: [],
           correctCount: i === 0 ? 1 : 9,
+          earnedScore: i === 0 ? 1 : 9,
           totalQuestions: i === 0 ? 2 : 10,
           startedAt: before,
           finishedAt: i === 2 ? null : before,
@@ -102,6 +103,7 @@ test('Postgres reporting: scoped averages, zero-day series, latest subscription,
         studentId: students[0].id,
         answers: [],
         correctCount: 0,
+        earnedScore: 0,
         totalQuestions: 2,
         startedAt: before,
         finishedAt: before,
@@ -161,6 +163,7 @@ test('Postgres reporting: scoped averages, zero-day series, latest subscription,
     assert.equal(page.total, 2);
     assert.equal(page.items.length, 1);
     assert.equal(page.items[0].exam.instructor.id, owner.id);
+    assert.equal(typeof page.items[0].earnedScore, 'number');
     assert.equal('passwordHash' in page.items[0].student, false);
     const paymentPage = await (
       await request(`/payments?days=7&instructorId=${owner.id}`)

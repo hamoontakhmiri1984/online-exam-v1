@@ -109,6 +109,8 @@ async function fixture() {
       textSnapshot: 'Question',
       optionsSnapshot: ['A', 'B'],
       correctIndexSnapshot: 1,
+      typeSnapshot: 'MULTI',
+      correctOptionIndexesSnapshot: [0, 1],
     },
   });
   return { teacher, student, exam, question };
@@ -183,7 +185,11 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       'id',
       'options',
       'text',
+      'type',
     ]);
+    assert.equal(r.body[0].type, 'MULTI');
+    assert.equal('correctOptionIndex' in r.body[0], false);
+    assert.equal('correctOptionIndexes' in r.body[0], false);
   };
   await hidden();
   assert.equal(
@@ -200,7 +206,10 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
     await request(f.exam.id, 'questions', f.student.accessToken)
   ).body[0];
   const answers = {
-    [f.question.id]: displayedQuestion.options.indexOf('B'),
+    [f.question.id]: [
+      displayedQuestion.options.indexOf('A'),
+      displayedQuestion.options.indexOf('B'),
+    ],
   };
   assert.equal(
     (
@@ -252,18 +261,16 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       201,
     );
   }
-  assert.equal(
-    (
-      await request(
-        f.exam.id,
-        'attempts/finish',
-        f.student.accessToken,
-        'POST',
-        { answers },
-      )
-    ).status,
-    200,
+  const finished = await request(
+    f.exam.id,
+    'attempts/finish',
+    f.student.accessToken,
+    'POST',
+    { answers },
   );
+  assert.equal(finished.status, 200);
+  assert.equal(finished.body.correctCount, 1);
+  assert.equal(finished.body.earnedScore, 1);
   const instructorAttempts = await request(
     f.exam.id,
     'attempts',
@@ -287,7 +294,14 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
   const released = (
     await request(f.exam.id, 'questions', f.student.accessToken)
   ).body[0];
+  assert.equal(released.type, 'MULTI');
   assert.equal(released.options[released.correctOptionIndex], 'B');
+  assert.deepEqual(
+    released.correctOptionIndexes
+      .map((index: number) => released.options[index])
+      .sort(),
+    ['A', 'B'],
+  );
   await prisma.exam.update({
     where: { id: f.exam.id },
     data: { allowReview: false },
@@ -363,10 +377,13 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
     await request(f.exam.id, 'attempts/start', token, 'POST', {});
     const displayedQuestion = (await request(f.exam.id, 'questions', token))
       .body[0];
-    const correctDisplayedIndex = displayedQuestion.options.indexOf('B');
-    const finalAnswers = { [f.question.id]: correctDisplayedIndex };
+    const correctDisplayedIndexes = [
+      displayedQuestion.options.indexOf('A'),
+      displayedQuestion.options.indexOf('B'),
+    ];
+    const finalAnswers = { [f.question.id]: correctDisplayedIndexes };
     const staleAnswers = {
-      [f.question.id]: correctDisplayedIndex === 0 ? 1 : 0,
+      [f.question.id]: [correctDisplayedIndexes[0]],
     };
     assert.equal(
       (
@@ -408,6 +425,7 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
     });
     assert.deepEqual(row.answers, finalAnswers);
     assert.equal(row.correctCount, 1);
+    assert.equal(row.earnedScore.toNumber(), 1);
     assert.ok(row.finishedAt);
     assert.equal(
       (
@@ -426,6 +444,7 @@ test('HTTP autosave/submit races preserve final answers, ignore stale revisions 
       { answers: staleAnswers },
     );
     assert.equal(repeated.body.correctCount, 1);
+    assert.equal(repeated.body.earnedScore, 1);
     assert.deepEqual(repeated.body.answers, finalAnswers);
   }
 });

@@ -116,8 +116,8 @@ router.get(
           (
             AVG(
               CASE
-                WHEN "totalQuestions" = 0 THEN "correctCount"::numeric
-                ELSE "correctCount"::numeric / "totalQuestions"
+                WHEN "totalQuestions" = 0 THEN "earnedScore"::numeric
+                ELSE "earnedScore"::numeric / "totalQuestions"
               END
             ) * 100
           )::double precision AS "averageScore",
@@ -174,6 +174,10 @@ router.post(
           scheduledAt: new Date(parsed.data.scheduledAt),
           durationMinutes: parsed.data.durationMinutes,
           allowReview: parsed.data.allowReview,
+          multiAnswerScoring: parsed.data.multiAnswerScoring,
+          negativeMarkingPenalty: new Prisma.Decimal(
+            parsed.data.negativeMarkingPenalty,
+          ),
           groups: { connect: parsed.data.groupIds.map((id) => ({ id })) },
         },
         include: examInclude,

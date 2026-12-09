@@ -3,7 +3,7 @@
 
 export type AutosaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
 
-export type AnswersMap = Record<string, number>;
+export type AnswersMap = Record<string, number | number[]>;
 
 export type AutosaveController = {
   // After stop, send no new writes and ignore in-flight responses.

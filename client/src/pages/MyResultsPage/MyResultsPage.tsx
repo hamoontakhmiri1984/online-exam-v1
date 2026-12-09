@@ -91,7 +91,7 @@ function MyResultsPage() {
     records.length > 0
       ? Math.round(
           (records.reduce(
-            (sum, a) => sum + a.correctCount / (a.totalQuestions || 1),
+            (sum, a) => sum + a.earnedScore / (a.totalQuestions || 1),
             0
           ) /
             records.length) *
@@ -104,7 +104,7 @@ function MyResultsPage() {
       ? Math.round(
           Math.max(
             ...records.map(
-              (a) => (a.correctCount / (a.totalQuestions || 1)) * 100
+              (a) => (a.earnedScore / (a.totalQuestions || 1)) * 100
             )
           )
         )
@@ -206,9 +206,10 @@ function MyResultsPage() {
                     key: 'score',
                     label: 'نمره',
                     render: (attempt) => {
-                      const percent = Math.round((attempt.correctCount / (attempt.totalQuestions || 1)) * 100);
+                      const percent = Math.round((attempt.earnedScore / (attempt.totalQuestions || 1)) * 100);
                       const tone = scoreTone(percent);
-                      return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold tabular-nums ${tone.bg} ${tone.text}`}>{percent.toLocaleString('fa-IR')}٪</span>;
+                      const points = attempt.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 });
+                      return <span className={`inline-flex flex-col items-center rounded-full px-3 py-1 text-xs font-bold tabular-nums ${tone.bg} ${tone.text}`}><span>{percent.toLocaleString('fa-IR')}٪</span><span className="text-[10px] font-medium opacity-80">{points} امتیاز</span></span>;
                     },
                   },
                   {

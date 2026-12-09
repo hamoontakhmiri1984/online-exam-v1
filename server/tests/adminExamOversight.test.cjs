@@ -18,6 +18,8 @@ async function withApi(t, run) {
     scheduledAt: new Date('2030-01-01'),
     durationMinutes: 30,
     allowReview: true,
+    multiAnswerScoring: 'ALL_OR_NOTHING',
+    negativeMarkingPenalty: { toNumber: () => 0 },
     status: 'Published',
     groups: [{ id: 'gA' }],
     _count: { attempts: 3 },

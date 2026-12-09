@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Exam } from '../api/examApi';
+import type { Exam, MultiAnswerScoring } from '../api/examApi';
 
 export const DURATION_PRESETS = [10, 15, 30, 60];
 
@@ -40,6 +40,8 @@ function useExamFormModal({
   const [scheduledTime, setScheduledTime] = useState(''); // 'HH:mm'
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [allowReview, setAllowReview] = useState(true);
+  const [multiAnswerScoring, setMultiAnswerScoring] = useState<MultiAnswerScoring>('ALL_OR_NOTHING');
+  const [negativeMarkingPenalty, setNegativeMarkingPenalty] = useState(0);
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,6 +54,8 @@ function useExamFormModal({
     setScheduledTime('');
     setDurationMinutes(30);
     setAllowReview(true);
+    setMultiAnswerScoring('ALL_OR_NOTHING');
+    setNegativeMarkingPenalty(0);
     setGroupIds([]);
     setValidationError(null);
     setIsOpen(true);
@@ -66,6 +70,8 @@ function useExamFormModal({
     setScheduledTime(time);
     setDurationMinutes(exam.durationMinutes);
     setAllowReview(exam.allowReview);
+    setMultiAnswerScoring(exam.multiAnswerScoring ?? 'ALL_OR_NOTHING');
+    setNegativeMarkingPenalty(exam.negativeMarkingPenalty ?? 0);
     setGroupIds(exam.groupIds);
     setValidationError(null);
     setIsOpen(true);
@@ -153,6 +159,8 @@ function useExamFormModal({
       status: existingExam?.status ?? ('upcoming' as const),
       durationMinutes,
       allowReview,
+      multiAnswerScoring,
+      negativeMarkingPenalty,
       groupIds,
     };
 
@@ -201,6 +209,10 @@ function useExamFormModal({
     },
     allowReview,
     setAllowReview,
+    multiAnswerScoring,
+    setMultiAnswerScoring,
+    negativeMarkingPenalty,
+    setNegativeMarkingPenalty,
     groupIds,
     toggleGroup: (id: string) => {
       toggleGroup(id);

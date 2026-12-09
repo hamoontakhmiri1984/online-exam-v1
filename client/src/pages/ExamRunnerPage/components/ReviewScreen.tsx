@@ -10,7 +10,7 @@ import type { AutosaveStatus } from '../../../hooks/useExamRunner/useExamAutosav
 interface ReviewScreenProps {
   exam: Exam;
   questions: Question[];
-  answers: Record<string, number>;
+  answers: Record<string, number | number[]>;
   timeLeft: number;
   saveStatus: AutosaveStatus;
   onRetrySave: () => void;

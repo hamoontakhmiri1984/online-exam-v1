@@ -29,10 +29,11 @@ export type ExamAttempt = {
   examId: string;
   studentId: string;
   // Answers are omitted from finished attempts when review is disabled.
-  answers: Record<string, number>;
+  answers: Record<string, number | number[]>;
   // Resume autosave revisions from the last value stored by the server.
   answersRevision?: number;
   correctCount: number;
+  earnedScore: number;
   totalQuestions: number;
   startedAt: string; // Null means the attempt is still active.
   finishedAt: string | null;
@@ -90,7 +91,7 @@ export type AutosaveResult = { saved: boolean; revision: number };
 // Autosave revisions must increase; grading happens only on finish.
 export function autosaveAnswers(
   examId: string,
-  answers: Record<string, number>,
+  answers: Record<string, number | number[]>,
   revision: number
 ): Promise<AutosaveResult> {
   return apiRequest<AutosaveResult>(`/exams/${examId}/attempts/answers`, {
@@ -102,7 +103,7 @@ export function autosaveAnswers(
 
 export function finishAttempt(
   examId: string,
-  answers: Record<string, number>
+  answers: Record<string, number | number[]>
 ): Promise<ExamAttempt> {
   return apiRequest<ExamAttempt>(`/exams/${examId}/attempts/finish`, {
     method: 'POST',

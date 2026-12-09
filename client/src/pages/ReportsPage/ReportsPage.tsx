@@ -91,6 +91,16 @@ export default function ReportsPage() {
               `${a.correctCount.toLocaleString('fa-IR')} از ${a.totalQuestions.toLocaleString('fa-IR')}`,
           },
           {
+            key: 'earnedScore',
+            label: 'نمره',
+            render: (a) => {
+              const percent = Math.round(
+                (a.earnedScore / (a.totalQuestions || 1)) * 100,
+              );
+              return `${a.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} از ${a.totalQuestions.toLocaleString('fa-IR')} امتیاز (${percent.toLocaleString('fa-IR')}٪)`;
+            },
+          },
+          {
             key: 'date',
             label: 'تکمیل',
             render: (a) => new Date(a.finishedAt).toLocaleString('fa-IR'),

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-const answersShape = z.record(z.string(), z.number().int().min(0));
+const answerValue = z.union([
+  z.number().int().min(0),
+  z.array(z.number().int().min(0)).max(100),
+]);
+const answersShape = z.record(z.string(), answerValue);
 
 export const finishAttemptSchema = z.object({ answers: answersShape });
 

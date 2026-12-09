@@ -75,11 +75,13 @@ function question(examId, text) {
     order: 0,
     textSnapshot: text,
     optionsSnapshot: ['A', 'B'],
+    typeSnapshot: 'SINGLE',
     correctIndexSnapshot: 1,
+    correctOptionIndexesSnapshot: [1],
   };
 }
 
-test('question cache is shared per exam revision; a newer revision cannot reuse old content', async () => {
+test('question cache is scoped by exam revision', async () => {
   const redis = createRedis();
   let currentText = 'version zero';
   let databaseReads = 0;
@@ -125,6 +127,32 @@ test('concurrent cache misses in one API process share a single PostgreSQL read'
 
   assert.equal(databaseReads, 1);
   assert.ok(results.every((rows) => rows[0].textSnapshot === 'shared load'));
+});
+
+test('legacy cached snapshots receive safe single-answer defaults', async () => {
+  const redis = createRedis();
+  const key = 'exam:questions:v1:exam-legacy:3';
+  const legacyQuestion = question('exam-legacy', 'legacy cache');
+  delete legacyQuestion.typeSnapshot;
+  delete legacyQuestion.correctOptionIndexesSnapshot;
+  redis.values.set(key, JSON.stringify([legacyQuestion]));
+
+  let databaseReads = 0;
+  const cache = loadSnapshotCache({
+    redis,
+    loadRows: async () => {
+      databaseReads++;
+      return [question('exam-legacy', 'fresh snapshot')];
+    },
+  });
+
+  const rows = await cache.getExamQuestionSnapshot('exam-legacy', 3);
+  assert.equal(rows[0].textSnapshot, 'legacy cache');
+  assert.equal(rows[0].typeSnapshot, 'SINGLE');
+  assert.equal(rows[0].correctOptionIndexesSnapshot.length, 1);
+  assert.equal(rows[0].correctOptionIndexesSnapshot[0], 1);
+  assert.equal(databaseReads, 0);
+  assert.equal(redis.values.has(key), true);
 });
 
 test('invalid cache data is discarded and refreshed from PostgreSQL', async () => {

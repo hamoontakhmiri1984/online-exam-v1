@@ -334,6 +334,7 @@ router.get(
         select: {
           id: true,
           correctCount: true,
+          earnedScore: true,
           totalQuestions: true,
           startedAt: true,
           finishedAt: true,
@@ -347,7 +348,16 @@ router.get(
       }),
       prisma.examAttempt.count({ where }),
     ]);
-    res.json(pagedResult(items, total, paging));
+    res.json(
+      pagedResult(
+        items.map((item) => ({
+          ...item,
+          earnedScore: item.earnedScore.toNumber(),
+        })),
+        total,
+        paging,
+      ),
+    );
   }),
 );
 

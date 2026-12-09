@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Exam } from '../../api/examApi';
 import type { Question } from '../../api/questionApi';
 
-export type AnswersMap = Record<string, number>;
+export type AnswersMap = Record<string, number | number[]>;
 
 function useExamAnswers(
   questions: Question[],
@@ -27,7 +27,15 @@ function useExamAnswers(
 
   function selectAnswer(optionIndex: number) {
     if (!currentQuestion) return;
-    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: optionIndex }));
+    setAnswers((prev) => {
+      if (currentQuestion.type !== 'MULTI') return { ...prev, [currentQuestion.id]: optionIndex };
+      const selected = Array.isArray(prev[currentQuestion.id]) ? (prev[currentQuestion.id] as number[]) : [];
+      const next = selected.includes(optionIndex) ? selected.filter((index) => index !== optionIndex) : [...selected, optionIndex].sort((a, b) => a - b);
+      const updated = { ...prev };
+      if (next.length) updated[currentQuestion.id] = next;
+      else delete updated[currentQuestion.id];
+      return updated;
+    });
   }
 
   function goToNext() {

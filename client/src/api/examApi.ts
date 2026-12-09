@@ -1,6 +1,11 @@
 import type { Category } from '../constants/categories';
 import { apiRequest, ApiError } from '../lib/apiClient';
 
+export type MultiAnswerScoring =
+  | 'ALL_OR_NOTHING'
+  | 'PARTIAL_CREDIT'
+  | 'PARTIAL_WITH_PENALTY';
+
 export type Exam = {
   instructor?: { id: string; name: string | null; username: string | null };
   id: string;
@@ -12,6 +17,8 @@ export type Exam = {
   status: 'draft' | 'completed' | 'upcoming';
   durationMinutes: number;
   allowReview: boolean;
+  multiAnswerScoring: MultiAnswerScoring;
+  negativeMarkingPenalty: number;
 };
 
 type ExamWriteBody = {
@@ -21,6 +28,8 @@ type ExamWriteBody = {
   scheduledAt: string;
   durationMinutes: number;
   allowReview: boolean;
+  multiAnswerScoring: MultiAnswerScoring;
+  negativeMarkingPenalty: number;
 };
 
 function toWriteBody(exam: Omit<Exam, 'id'>): ExamWriteBody {
@@ -31,6 +40,8 @@ function toWriteBody(exam: Omit<Exam, 'id'>): ExamWriteBody {
     scheduledAt: exam.date,
     durationMinutes: exam.durationMinutes,
     allowReview: exam.allowReview,
+    multiAnswerScoring: exam.multiAnswerScoring,
+    negativeMarkingPenalty: exam.negativeMarkingPenalty,
   };
 }
 

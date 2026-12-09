@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { forbidden, badRequest } from '../../lib/errors';
 import type { Role } from '../../lib/jwt';
@@ -27,6 +28,8 @@ export function serializeExam(exam: AccessibleExam) {
     status,
     durationMinutes: exam.durationMinutes,
     allowReview: exam.allowReview,
+    multiAnswerScoring: exam.multiAnswerScoring,
+    negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
   };
 }
 
@@ -80,6 +83,27 @@ function computeChangesLockedFields(
   );
 }
 
+function assertScoringSettingsEditable(
+  attemptCount: number,
+  current: Pick<
+    AccessibleExam,
+    'multiAnswerScoring' | 'negativeMarkingPenalty'
+  >,
+  nextMultiAnswerScoring: AccessibleExam['multiAnswerScoring'],
+  nextNegativeMarkingPenalty: number,
+): void {
+  const currentPenalty = current.negativeMarkingPenalty.toNumber();
+  if (
+    attemptCount > 0 &&
+    (current.multiAnswerScoring !== nextMultiAnswerScoring ||
+      currentPenalty !== nextNegativeMarkingPenalty)
+  ) {
+    throw badRequest(
+      'روش نمره‌دهی و ضریب نمره منفی پس از شروع آزمون قابل تغییر نیست',
+    );
+  }
+}
+
 // Once started, timing and groups are immutable to preserve deadlines and access.
 function assertScheduleEditable(
   attemptCount: number,
@@ -108,6 +132,10 @@ export async function updateExam(
     requestedScheduledAt,
   );
   const newGroupIds = new Set(data.groupIds);
+  const nextMultiAnswerScoring =
+    data.multiAnswerScoring ?? existing.multiAnswerScoring;
+  const nextNegativeMarkingPenalty =
+    data.negativeMarkingPenalty ?? existing.negativeMarkingPenalty.toNumber();
 
   // Validate past dates only when the schedule actually changes.
   if (toMinute(newScheduledAt) !== toMinute(existing.scheduledAt)) {
@@ -123,6 +151,12 @@ export async function updateExam(
       newGroupIds,
     ),
   );
+  assertScoringSettingsEditable(
+    existing._count.attempts,
+    existing,
+    nextMultiAnswerScoring,
+    nextNegativeMarkingPenalty,
+  );
 
   // Editing an existing exam does not create another exam.
   // Preserve the attempt lock below, but do not apply creation quota to rescheduling.
@@ -134,6 +168,8 @@ export async function updateExam(
       select: {
         scheduledAt: true,
         durationMinutes: true,
+        multiAnswerScoring: true,
+        negativeMarkingPenalty: true,
         groups: { select: { id: true } },
       },
     });
@@ -150,6 +186,12 @@ export async function updateExam(
         newGroupIds,
       ),
     );
+    assertScoringSettingsEditable(
+      attemptCount,
+      current,
+      nextMultiAnswerScoring,
+      nextNegativeMarkingPenalty,
+    );
 
     return tx.exam.update({
       where: { id: examId },
@@ -159,6 +201,8 @@ export async function updateExam(
         scheduledAt,
         durationMinutes: data.durationMinutes,
         allowReview: data.allowReview,
+        multiAnswerScoring: nextMultiAnswerScoring,
+        negativeMarkingPenalty: new Prisma.Decimal(nextNegativeMarkingPenalty),
         groups: { set: data.groupIds.map((id) => ({ id })) },
       },
       include: examInclude,

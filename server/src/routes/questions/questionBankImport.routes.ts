@@ -10,17 +10,10 @@ import { loadAccessibleExam } from '../../lib/examAccess';
 import { addBankQuestionsToExamSchema } from '../../validation/questionSchemas';
 
 import { assertExamQuestionsEditable } from './examQuestions.service';
-import { importBankQuestionsToExam } from './questionBankImport.service';
-
-type ImportedExamQuestion = {
-  id: string;
-  examId: string;
-  questionId: string | null;
-  order: number;
-  textSnapshot: string;
-  optionsSnapshot: string[];
-  correctIndexSnapshot: number;
-};
+import {
+  importBankQuestionsToExam,
+  type ImportedExamQuestion,
+} from './questionBankImport.service';
 
 const router = Router({
   mergeParams: true,
@@ -36,6 +29,8 @@ function serializeQuestion(question: ImportedExamQuestion) {
     text: question.textSnapshot,
     options: question.optionsSnapshot,
     correctOptionIndex: question.correctIndexSnapshot,
+    type: question.typeSnapshot,
+    correctOptionIndexes: question.correctOptionIndexesSnapshot,
   };
 }
 
@@ -69,11 +64,11 @@ router.post(
 
     // Bank imports retain source identity and do not consume the question quota twice.
 
-    const questions = (await importBankQuestionsToExam(
+    const questions = await importBankQuestionsToExam(
       exam.id,
       parsed.data.questionIds,
       role === 'Instructor' ? sub : undefined,
-    )) as ImportedExamQuestion[];
+    );
 
     return res.status(201).json(questions.map(serializeQuestion));
   }),

@@ -12,6 +12,8 @@ export type ExamQuestionSnapshot = Pick<
   | 'textSnapshot'
   | 'optionsSnapshot'
   | 'correctIndexSnapshot'
+  | 'typeSnapshot'
+  | 'correctOptionIndexesSnapshot'
 >;
 
 const CACHE_TTL_SECONDS = 20 * 60;
@@ -50,11 +52,29 @@ function parseCachedQuestions(
         typeof row.textSnapshot === 'string' &&
         Array.isArray(row.optionsSnapshot) &&
         row.optionsSnapshot.every((option) => typeof option === 'string') &&
-        Number.isInteger(row.correctIndexSnapshot)
+        Number.isInteger(row.correctIndexSnapshot) &&
+        (row.typeSnapshot === undefined ||
+          ['SINGLE', 'MULTI', 'TRUE_FALSE'].includes(
+            String(row.typeSnapshot),
+          )) &&
+        (row.correctOptionIndexesSnapshot === undefined ||
+          (Array.isArray(row.correctOptionIndexesSnapshot) &&
+            row.correctOptionIndexesSnapshot.every(Number.isInteger)))
       );
     });
 
-    return valid ? (value as ExamQuestionSnapshot[]) : null;
+    return valid
+      ? value.map((item) => {
+          const row = item as Record<string, unknown>;
+          return {
+            ...row,
+            typeSnapshot: row.typeSnapshot ?? 'SINGLE',
+            correctOptionIndexesSnapshot: row.correctOptionIndexesSnapshot ?? [
+              row.correctIndexSnapshot,
+            ],
+          } as ExamQuestionSnapshot;
+        })
+      : null;
   } catch {
     return null;
   }
@@ -99,6 +119,8 @@ export async function getExamQuestionSnapshot(
         textSnapshot: true,
         optionsSnapshot: true,
         correctIndexSnapshot: true,
+        typeSnapshot: true,
+        correctOptionIndexesSnapshot: true,
       },
     });
 

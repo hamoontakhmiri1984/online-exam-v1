@@ -22,7 +22,7 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
       case '/exams/exam/attempts/start': started = true; body = timing; break;
       case '/exams/exam/attempts/me':
         status = started ? 200 : 404;
-        body = started ? { id: 'attempt', examId: 'exam', studentId: 'student', ...timing, answers, answersRevision: revision, finishedAt: null, correctCount: 0, totalQuestions: 1, endedByTimeout: false } : { error: 'not started' }; break;
+        body = started ? { id: 'attempt', examId: 'exam', studentId: 'student', ...timing, answers, answersRevision: revision, finishedAt: null, correctCount: 0, earnedScore: 0, totalQuestions: 1, endedByTimeout: false } : { error: 'not started' }; break;
       case '/exams/exam/attempts/answers': {
         const data = route.request().postDataJSON(); answers = data.answers; revision = data.revision;
         body = { saved: true, revision }; break;
@@ -30,7 +30,7 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
       case '/exams/exam/attempts/finish':
         finishCount++;
         expect(route.request().postDataJSON().answers).toEqual({ question: 1 });
-        body = { id: 'attempt', examId: 'exam', studentId: 'student', ...timing, answers, finishedAt: new Date().toISOString(), correctCount: 1, totalQuestions: 1, endedByTimeout: false };
+        body = { id: 'attempt', examId: 'exam', studentId: 'student', ...timing, answers, finishedAt: new Date().toISOString(), correctCount: 1, earnedScore: 1, totalQuestions: 1, endedByTimeout: false };
         if (temporaryFailure && finishCount === 1) { status = 503; body = { error: 'temporarily unavailable' }; }
         break;
     }
@@ -57,7 +57,7 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
     await expect(page.getByText(/ثبت نتیجه‌ی آزمون با خطا مواجه شد/)).toBeVisible();
     await page.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
   }
-  await expect(page.getByText('۱ پاسخ درست از ۱ سوال')).toBeVisible();
+  await expect(page.getByText('۱ امتیاز از ۱ امتیاز ممکن')).toBeVisible();
   expect(finishCount).toBe(temporaryFailure ? 2 : 1);
 });
 
@@ -128,6 +128,7 @@ test('switching exam routes resets runner state and tab-hidden is recorded once'
           answersRevision: 0,
           finishedAt: null,
           correctCount: 0,
+          earnedScore: 0,
           totalQuestions: 1,
           endedByTimeout: false,
         };

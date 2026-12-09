@@ -1,5 +1,6 @@
 import { periodicTask } from './periodicTask';
 import { logEvent } from './logger';
+import { Prisma } from '@prisma/client';
 import type { ExamAttempt } from '@prisma/client';
 import { prisma } from './prisma';
 import { notifyUser } from './notifications';
@@ -9,7 +10,8 @@ import { getExamQuestionSnapshot } from './examQuestionSnapshot';
 
 export { FINISH_GRACE_MS };
 
-export type AnswersMap = Record<string, number>;
+export type AnswerValue = number | number[];
+export type AnswersMap = Record<string, AnswerValue>;
 
 export function sanitizeAnswers(raw: unknown): AnswersMap {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -17,6 +19,11 @@ export function sanitizeAnswers(raw: unknown): AnswersMap {
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
       out[key] = value;
+    } else if (Array.isArray(value)) {
+      const indexes = [...new Set(value)];
+      if (indexes.every((index) => Number.isInteger(index) && index >= 0)) {
+        out[key] = indexes;
+      }
     }
   }
   return out;
@@ -27,6 +34,8 @@ export function calculateCorrectCount(
     id: string;
     optionsSnapshot: { length: number };
     correctIndexSnapshot: number;
+    typeSnapshot?: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
+    correctOptionIndexesSnapshot?: number[];
   }>,
   answers: AnswersMap,
   shuffleSeed?: string | null,
@@ -37,9 +46,136 @@ export function calculateCorrectCount(
       shuffleSeed,
       question.id,
     );
-    const selectedOriginalIndex = optionOrder[answers[question.id]];
+    const answer = answers[question.id];
+    if (question.typeSnapshot === 'MULTI') {
+      if (!Array.isArray(answer)) return false;
+      const mapped = answer.map((displayIndex) => optionOrder[displayIndex]);
+      if (
+        mapped.some((index) => !Number.isInteger(index)) ||
+        new Set(mapped).size !== mapped.length
+      ) {
+        return false;
+      }
+      const selected = mapped.sort((a, b) => a - b);
+      const correct = [
+        ...(question.correctOptionIndexesSnapshot?.length
+          ? question.correctOptionIndexesSnapshot
+          : [question.correctIndexSnapshot]),
+      ].sort((a, b) => a - b);
+      return (
+        selected.length === correct.length &&
+        selected.every((index, position) => index === correct[position])
+      );
+    }
+    if (typeof answer !== 'number') return false;
+    const selectedOriginalIndex = optionOrder[answer];
     return selectedOriginalIndex === question.correctIndexSnapshot;
   }).length;
+}
+
+export type MultiAnswerScoringMode =
+  'ALL_OR_NOTHING' | 'PARTIAL_CREDIT' | 'PARTIAL_WITH_PENALTY';
+
+export function calculateEarnedScore(
+  questions: Array<{
+    id: string;
+    optionsSnapshot: { length: number };
+    correctIndexSnapshot: number;
+    typeSnapshot?: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
+    correctOptionIndexesSnapshot?: number[];
+  }>,
+  answers: AnswersMap,
+  shuffleSeed?: string | null,
+  policy: {
+    multiAnswerScoring?: MultiAnswerScoringMode;
+    negativeMarkingPenalty?: number;
+  } = {},
+): number {
+  const mode = policy.multiAnswerScoring ?? 'ALL_OR_NOTHING';
+  const configuredPenalty = policy.negativeMarkingPenalty ?? 0;
+  const penalty =
+    Number.isFinite(configuredPenalty) && configuredPenalty >= 0
+      ? Math.min(1, configuredPenalty)
+      : 0;
+  let earned = 0;
+
+  for (const question of questions) {
+    const answer = answers[question.id];
+    const hasAnswer = Array.isArray(answer)
+      ? answer.length > 0
+      : answer !== undefined;
+    if (!hasAnswer) continue;
+
+    const optionOrder = getOptionOrder(
+      question.optionsSnapshot.length,
+      shuffleSeed,
+      question.id,
+    );
+
+    if (question.typeSnapshot !== 'MULTI') {
+      const isCorrect =
+        typeof answer === 'number' &&
+        optionOrder[answer] === question.correctIndexSnapshot;
+      earned += isCorrect ? 1 : -penalty;
+      continue;
+    }
+
+    const correctIndexes = question.correctOptionIndexesSnapshot?.length
+      ? question.correctOptionIndexesSnapshot
+      : [question.correctIndexSnapshot];
+    const correct = new Set(correctIndexes);
+    const displayedIndexes = Array.isArray(answer) ? [...new Set(answer)] : [];
+    const mappedIndexes = displayedIndexes.map(
+      (displayIndex) => optionOrder[displayIndex],
+    );
+    const invalidSelections = mappedIndexes.filter(
+      (index) => !Number.isInteger(index),
+    ).length;
+    const selected = new Set(
+      mappedIndexes.filter((index): index is number => Number.isInteger(index)),
+    );
+    const correctSelected = [...selected].filter((index) =>
+      correct.has(index),
+    ).length;
+    const wrongSelected =
+      selected.size -
+      correctSelected +
+      invalidSelections +
+      (typeof answer === 'number' ? 1 : 0);
+    const isExact =
+      invalidSelections === 0 &&
+      wrongSelected === 0 &&
+      selected.size === correct.size &&
+      [...correct].every((index) => selected.has(index));
+
+    if (mode === 'ALL_OR_NOTHING') {
+      earned += isExact ? 1 : -penalty;
+      continue;
+    }
+
+    if (mode === 'PARTIAL_CREDIT') {
+      if (correctSelected > 0) {
+        earned += correctSelected / correct.size;
+      } else if (wrongSelected > 0) {
+        earned -= penalty;
+      }
+      continue;
+    }
+
+    // This mode's per-option penalty replaces the global wrong-answer
+    // penalty for MULTI questions, so a response is never penalized twice.
+    const incorrectOptionCount = Math.max(
+      1,
+      question.optionsSnapshot.length - correct.size,
+    );
+    earned += Math.max(
+      0,
+      correctSelected / correct.size - wrongSelected / incorrectOptionCount,
+    );
+  }
+
+  // Never expose a negative total; keep precision for fractional question credit.
+  return Math.round(Math.max(0, earned) * 100_000_000) / 100_000_000;
 }
 
 // Only the winning atomic finalizer may emit notifications.
@@ -51,6 +187,8 @@ export async function finalizeAttempt(input: {
   shuffleSeed?: string | null;
   finishedAt: Date;
   endedByTimeout: boolean;
+  multiAnswerScoring: MultiAnswerScoringMode;
+  negativeMarkingPenalty: number;
 }): Promise<{ won: boolean; attempt: ExamAttempt }> {
   const questions = await getExamQuestionSnapshot(
     input.examId,
@@ -61,12 +199,22 @@ export async function finalizeAttempt(input: {
     input.answers,
     input.shuffleSeed,
   );
+  const earnedScore = calculateEarnedScore(
+    questions,
+    input.answers,
+    input.shuffleSeed,
+    {
+      multiAnswerScoring: input.multiAnswerScoring,
+      negativeMarkingPenalty: input.negativeMarkingPenalty,
+    },
+  );
 
   const { count } = await prisma.examAttempt.updateMany({
     where: { id: input.attemptId, finishedAt: null },
     data: {
       answers: input.answers,
       correctCount,
+      earnedScore: new Prisma.Decimal(earnedScore),
       totalQuestions: questions.length,
       finishedAt: input.finishedAt,
       endedByTimeout: input.endedByTimeout,
@@ -83,6 +231,7 @@ export async function notifyInstructorsAboutFinish(attempt: {
   examId: string;
   studentId: string;
   correctCount: number;
+  earnedScore: { toNumber(): number };
   totalQuestions: number;
 }): Promise<void> {
   const [student, exam] = await Promise.all([
@@ -103,7 +252,7 @@ export async function notifyInstructorsAboutFinish(attempt: {
     instructorIds.map((instructorId) =>
       notifyUser(
         instructorId,
-        `${studentName} آزمون «${exam.title}» رو با نمره‌ی ${attempt.correctCount} از ${attempt.totalQuestions} تموم کرد`,
+        `${studentName} آزمون «${exam.title}» رو با نمره‌ی ${attempt.earnedScore.toNumber().toLocaleString('fa-IR', { maximumFractionDigits: 2 })} از ${attempt.totalQuestions} تموم کرد (${attempt.correctCount} پاسخ کاملاً صحیح)`,
         'award',
       ),
     ),
@@ -138,24 +287,29 @@ export async function finalizeExpiredAttempts(
   // Fetch one revision per affected exam; all attempts for an exam share its
   // immutable question snapshot after the first attempt begins.
   const examIds = [...new Set(stale.map((attempt) => attempt.examId))];
-  const revisions = await prisma.exam.findMany({
+  const examSettings = await prisma.exam.findMany({
     where: { id: { in: examIds } },
-    select: { id: true, questionsRevision: true },
+    select: {
+      id: true,
+      questionsRevision: true,
+      multiAnswerScoring: true,
+      negativeMarkingPenalty: true,
+    },
   });
-  const revisionByExamId = new Map(
-    revisions.map((exam) => [exam.id, exam.questionsRevision]),
-  );
+  const settingsByExamId = new Map(examSettings.map((exam) => [exam.id, exam]));
 
   let finalized = 0;
   for (const a of stale) {
-    const questionsRevision = revisionByExamId.get(a.examId);
-    if (questionsRevision === undefined) {
-      throw new Error('Missing exam question revision for expired attempt');
+    const exam = settingsByExamId.get(a.examId);
+    if (!exam) {
+      throw new Error('Missing exam scoring settings for expired attempt');
     }
     const { won, attempt } = await finalizeAttempt({
       attemptId: a.id,
       examId: a.examId,
-      questionsRevision,
+      questionsRevision: exam.questionsRevision,
+      multiAnswerScoring: exam.multiAnswerScoring,
+      negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
       shuffleSeed: a.shuffleSeed,
       answers: sanitizeAnswers(a.answers),
       finishedAt: a.expiresAt,

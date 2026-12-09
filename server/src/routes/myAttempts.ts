@@ -32,6 +32,7 @@ router.get(
         examId: a.examId,
         studentId: a.studentId,
         correctCount: a.correctCount,
+        earnedScore: a.earnedScore.toNumber(),
         totalQuestions: a.totalQuestions,
         startedAt: a.startedAt.toISOString(),
         finishedAt: a.finishedAt!.toISOString(),

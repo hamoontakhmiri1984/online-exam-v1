@@ -69,6 +69,18 @@ enum QuestionDifficulty {
   Hard
 }
 
+enum QuestionType {
+  SINGLE
+  MULTI
+  TRUE_FALSE
+}
+
+enum MultiAnswerScoring {
+  ALL_OR_NOTHING
+  PARTIAL_CREDIT
+  PARTIAL_WITH_PENALTY
+}
+
 enum ExamStatus {
   Draft
   Published
@@ -273,8 +285,11 @@ model Exam {
   category        String
   scheduledAt     DateTime
   durationMinutes Int
-  allowReview     Boolean    @default(true)
-  status          ExamStatus @default(Draft)
+  allowReview         Boolean            @default(true)
+  multiAnswerScoring  MultiAnswerScoring @default(ALL_OR_NOTHING)
+  // 0 disables negative marking; positive values are a fraction of one question's score.
+  negativeMarkingPenalty Decimal            @default(0) @db.Decimal(5, 4)
+  status              ExamStatus         @default(Draft)
   // Ownership is independent of group membership.
   instructorId String
   createdAt        DateTime @default(now())
@@ -307,18 +322,20 @@ model QuestionBank {
 }
 
 model Question {
-  id                 String             @id @default(cuid())
-  text               String
-  options            String[]
-  correctOptionIndex Int
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  bankId             String
-  difficulty         QuestionDifficulty @default(Medium)
+  id                   String             @id @default(cuid())
+  text                 String
+  options              String[]
+  correctOptionIndex   Int
+  correctOptionIndexes Int[]               @default([])
+  type                 QuestionType       @default(SINGLE)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  bankId               String
+  difficulty           QuestionDifficulty @default(Medium)
 
-  bank          QuestionBank   @relation(fields: [bankId], references: [id], onDelete: Cascade)
-  practiceQuestions PracticeQuestion[]
-  examQuestions ExamQuestion[]
+  bank               QuestionBank       @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  practiceQuestions  PracticeQuestion[]
+  examQuestions      ExamQuestion[]
 
   @@index([bankId])
   @@index([bankId, difficulty])
@@ -327,14 +344,16 @@ model Question {
 
 // Exam snapshots survive deletion of the source question or bank.
 model ExamQuestion {
-  id                   String   @id @default(cuid())
-  examId               String
-  questionId           String?
-  order                Int
-  textSnapshot         String
-  optionsSnapshot      String[]
-  correctIndexSnapshot Int
-  createdAt            DateTime @default(now())
+  id                           String       @id @default(cuid())
+  examId                       String
+  questionId                   String?
+  order                        Int
+  textSnapshot                 String
+  optionsSnapshot              String[]
+  correctIndexSnapshot         Int
+  typeSnapshot                 QuestionType @default(SINGLE)
+  correctOptionIndexesSnapshot Int[]        @default([])
+  createdAt                    DateTime     @default(now())
 
   exam     Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
   question Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
@@ -354,6 +373,7 @@ model ExamAttempt {
   answersRevision Int      @default(0)
   correctCount   Int
   totalQuestions Int
+  earnedScore    Decimal   @default(0) @db.Decimal(12, 8)
   startedAt      DateTime
   // Null means the attempt is active.
   finishedAt     DateTime?
