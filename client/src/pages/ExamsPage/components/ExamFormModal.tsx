@@ -142,7 +142,7 @@ function ExamFormModal({
               type="button"
               onClick={onClose}
               aria-label="بستن"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-500/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-500/10"
             >
               <X size={17} />
             </button>
@@ -352,7 +352,7 @@ function ExamFormModal({
                     aria-checked={allowReview}
                     aria-label="اجازه مرور قبل از ثبت نهایی"
                     onClick={onAllowReviewChange}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${allowReview
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 ${allowReview
                       ? 'bg-brand-500'
                       : 'bg-slate-300 dark:bg-slate-600'
                     }`}
@@ -457,7 +457,7 @@ function ExamFormModal({
                           type="checkbox"
                           checked={checked}
                           onChange={() => onToggleGroup(group.id)}
-                          className="h-4 w-4 shrink-0 rounded  focus-visible:outline-2 focus-visible:outline-brand-500"
+                          className="h-4 w-4 shrink-0 rounded  focus-visible:outline-2 focus-visible:outline-brand-400"
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {group.name}
