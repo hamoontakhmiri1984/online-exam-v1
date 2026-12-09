@@ -176,13 +176,11 @@ export default function QuestionEditorFields({
             );
           })}
         </div>
-        {!onQuestionTypeChange || (questionType !== 'TRUE_FALSE' && onAddOption && options.length < 6) ? (
-          onAddOption && options.length < 6 && (
-            <button type="button" onClick={onAddOption} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-dashed border-violet-200 px-4 py-2 text-sm font-semibold text-brand-ink hover:bg-violet-50 dark:border-violet-400/25">
-              <Plus size={16} /> افزودن گزینه
-            </button>
-          )
-        ) : null}
+        {onAddOption && questionType !== 'TRUE_FALSE' && options.length < 6 && (
+          <button type="button" onClick={onAddOption} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-dashed border-violet-200 px-4 py-2 text-sm font-semibold text-brand-ink hover:bg-violet-50 dark:border-violet-400/25">
+            <Plus size={16} /> افزودن گزینه
+          </button>
+        )}
         {answerError && (
           <p role="alert" className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">
             {answerError}
