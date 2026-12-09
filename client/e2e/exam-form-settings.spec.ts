@@ -91,6 +91,16 @@ for (const viewport of [
     const dialog = page.getByRole('dialog', { name: 'ویرایش آزمون' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'بستن', exact: true })).toHaveCount(1);
+    await expect(dialog.getByRole('heading', { name: 'مشخصات و زمان‌بندی' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'قوانین آزمون' })).toBeVisible();
+    await expect(dialog.getByText('گروه‌های مجاز به دیدن آزمون')).toBeVisible();
+
+    if (viewport.name === 'desktop') {
+      const content = dialog.locator('form > div').first();
+      await expect.poll(() =>
+        content.evaluate(element => element.scrollHeight <= element.clientHeight + 1),
+      ).toBe(true);
+    }
 
     const multiScoring = dialog.getByRole('combobox', {
       name: 'روش نمره‌دهی سؤال‌های چندپاسخی',
@@ -110,6 +120,8 @@ for (const viewport of [
     await expect(dialog.getByRole('button', { name: 'ذخیره تغییرات' })).toBeVisible();
     if (viewport.name === 'mobile') {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const content = dialog.locator('form > div').first();
+      expect(await content.evaluate(element => element.scrollHeight >= element.clientHeight)).toBe(true);
     }
 
     await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();

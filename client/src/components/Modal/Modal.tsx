@@ -7,6 +7,7 @@ type ModalProps = {
   children: React.ReactNode;
   label?: string;
   wide?: boolean;
+  extraWide?: boolean;
   medium?: boolean;
   tall?: boolean;
   scrollBody?: boolean;
@@ -20,6 +21,7 @@ function Modal({
   children,
   label = 'پنجرهٔ گفتگو',
   wide = false,
+  extraWide = false,
   medium = false,
   tall = false,
   scrollBody = false,
@@ -82,7 +84,7 @@ function Modal({
 
   if (!isOpen) return null;
 
-  const widthClass = wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
+  const widthClass = extraWide ? 'max-w-4xl' : wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
   const heightClass = tall
     ? 'min-h-[min(38rem,calc(100dvh-2rem))]'
     : '';
