@@ -249,9 +249,8 @@ test('TRUE_FALSE authoring locks the two choices and exposes one radio answer', 
 
   const controls = findElements(tree, 'input');
   const answers = controls.filter((element) => element.props.type === 'radio');
-  const optionFields = controls.filter(
-    (element) => typeof element.props['aria-label'] === 'string'
-      && String(element.props['aria-label']).startsWith('گزینه '),
+  const optionFields = controls.filter((element) =>
+    ['گزینه 1', 'گزینه 2'].includes(String(element.props['aria-label'])),
   );
 
   assert.equal(answers.length, 2);
