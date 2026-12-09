@@ -17,6 +17,7 @@ import ConfirmDeleteModal from '../../components/Modal/ConfirmDeleteModal';
 import BankQuestionList from './components/BankQuestionList';
 
 import { getQuestionBankById, type BankQuestion, type BankQuestionInput, type QuestionBank } from '../../api/questionBankApi';
+import type { QuestionType } from '../../api/questionApi';
 import { validateQuestionFields, type QuestionFieldErrors } from '../../utils/questionFieldValidation';
 
 const EMPTY_OPTIONS = ['', ''];
@@ -25,6 +26,8 @@ const EMPTY_FORM: BankQuestionInput = {
   text: '',
   options: EMPTY_OPTIONS,
   correctOptionIndex: 0,
+  correctOptionIndexes: [0],
+  type: 'SINGLE',
   difficulty: 'Medium',
 };
 
@@ -75,6 +78,7 @@ function QuestionBankDetailsPage() {
     setForm({
       ...EMPTY_FORM,
       options: [...EMPTY_OPTIONS],
+      correctOptionIndexes: [0],
     });
   }
 
@@ -87,13 +91,50 @@ function QuestionBankDetailsPage() {
       text: question.text,
       options: [...question.options],
       correctOptionIndex: question.correctOptionIndex,
+      correctOptionIndexes: question.correctOptionIndexes?.length
+        ? [...question.correctOptionIndexes]
+        : [question.correctOptionIndex],
+      type: question.type ?? 'SINGLE',
       difficulty: question.difficulty,
     });
   }
 
+  function validateCurrent(nextText = form.text, nextOptions = form.options, nextType = form.type ?? 'SINGLE', nextIndexes = form.correctOptionIndexes ?? [form.correctOptionIndex]) {
+    if (fieldErrors) setFieldErrors(validateQuestionFields(nextText, nextOptions, nextType, nextIndexes));
+  }
+
   function updateText(value: string) {
     setForm((current) => ({ ...current, text: value }));
-    if (fieldErrors) setFieldErrors(validateQuestionFields(value, form.options));
+    validateCurrent(value);
+  }
+
+  function updateCorrectOptionIndexes(indexes: number[]) {
+    const next = [...new Set(indexes)].sort((a, b) => a - b);
+    setForm((current) => ({
+      ...current,
+      correctOptionIndex: next[0] ?? 0,
+      correctOptionIndexes: next,
+    }));
+    validateCurrent(form.text, form.options, form.type ?? 'SINGLE', next);
+  }
+
+  function updateQuestionType(type: QuestionType) {
+    let nextOptions = form.options;
+    let nextIndexes = form.correctOptionIndexes ?? [form.correctOptionIndex];
+    if (type === 'TRUE_FALSE') {
+      nextOptions = ['درست', 'نادرست'];
+      nextIndexes = [Math.min(nextIndexes[0] ?? form.correctOptionIndex, 1)];
+    } else if (type === 'SINGLE') {
+      nextIndexes = [nextIndexes[0] ?? form.correctOptionIndex];
+    }
+    setForm((current) => ({
+      ...current,
+      type,
+      options: nextOptions,
+      correctOptionIndex: nextIndexes[0] ?? 0,
+      correctOptionIndexes: nextIndexes,
+    }));
+    validateCurrent(form.text, nextOptions, type, nextIndexes);
   }
 
   function updateOption(index: number, value: string) {
@@ -101,35 +142,37 @@ function QuestionBankDetailsPage() {
       optionIndex === index ? value : option
     );
     setForm((current) => ({ ...current, options: nextOptions }));
-    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
+    validateCurrent(form.text, nextOptions);
   }
 
   function addOption() {
-    if (form.options.length >= 6) return;
+    if (form.options.length >= 6 || form.type === 'TRUE_FALSE') return;
     const nextOptions = [...form.options, ''];
     setForm(current => ({ ...current, options: nextOptions }));
-    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
+    validateCurrent(form.text, nextOptions);
   }
 
   function removeOption(index: number) {
-    if (form.options.length <= 2) return;
+    if (form.options.length <= 2 || form.type === 'TRUE_FALSE') return;
     const nextOptions = form.options.filter((_, i) => i !== index);
+    const nextIndexes = (form.correctOptionIndexes ?? [form.correctOptionIndex])
+      .filter((item) => item !== index)
+      .map((item) => item > index ? item - 1 : item);
     setForm(current => ({
       ...current,
       options: nextOptions,
-      correctOptionIndex: current.correctOptionIndex === index
-        ? 0
-        : current.correctOptionIndex > index
-          ? current.correctOptionIndex - 1
-          : current.correctOptionIndex,
+      correctOptionIndex: nextIndexes[0] ?? 0,
+      correctOptionIndexes: nextIndexes,
     }));
-    if (fieldErrors) setFieldErrors(validateQuestionFields(form.text, nextOptions));
+    validateCurrent(form.text, nextOptions, form.type ?? 'SINGLE', nextIndexes);
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
-    const invalidFields = validateQuestionFields(form.text, form.options);
+    const correctIndexes = form.correctOptionIndexes ?? [form.correctOptionIndex];
+    const questionType = form.type ?? 'SINGLE';
+    const invalidFields = validateQuestionFields(form.text, form.options, questionType, correctIndexes);
     if (invalidFields) {
       setFieldErrors(invalidFields);
       return;
@@ -139,7 +182,9 @@ function QuestionBankDetailsPage() {
     const input: BankQuestionInput = {
       text: form.text.trim(),
       options: form.options.map((option) => option.trim()),
-      correctOptionIndex: form.correctOptionIndex,
+      correctOptionIndex: correctIndexes[0] ?? form.correctOptionIndex,
+      correctOptionIndexes: correctIndexes,
+      type: questionType,
       difficulty: form.difficulty,
     };
 
@@ -206,7 +251,9 @@ function QuestionBankDetailsPage() {
           onOptionChange={updateOption}
           onAddOption={addOption}
           onRemoveOption={removeOption}
-          onCorrectOptionChange={(index) => setForm((current) => ({ ...current, correctOptionIndex: index }))}
+          onCorrectOptionChange={(index) => updateCorrectOptionIndexes([index])}
+          onCorrectOptionIndexesChange={updateCorrectOptionIndexes}
+          onQuestionTypeChange={updateQuestionType}
           onDifficultyChange={(difficulty) => setForm((current) => ({ ...current, difficulty }))}
           onSubmit={handleSubmit}
           onCancel={resetForm}
