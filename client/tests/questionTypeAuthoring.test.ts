@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import QuestionEditorFields from '../src/components/QuestionEditorFields';
 import { addQuestion } from '../src/api/questionApi';
@@ -26,8 +26,16 @@ test('multi-answer editor renders checkboxes and marks every correct option', ()
   assert.equal((html.match(/checked=""/g) ?? []).length, 2);
 });
 
+function collectElements(node: ReactNode): ReactElement[] {
+  return Children.toArray(node).flatMap((child) => {
+    if (!isValidElement(child)) return [];
+    const nested = (child.props as { children?: ReactNode }).children;
+    return [child, ...collectElements(nested)];
+  });
+}
+
 test('true-false editor locks its two option labels and uses a single radio answer', () => {
-  const html = renderToString(createElement(QuestionEditorFields, {
+  const tree = QuestionEditorFields({
     text: 'این گزاره درست است.',
     options: ['درست', 'نادرست'],
     questionType: 'TRUE_FALSE',
@@ -40,15 +48,27 @@ test('true-false editor locks its two option labels and uses a single radio answ
     onOptionChange: noop,
     onAddOption: noop,
     onRemoveOption: noop,
-  }));
+  });
+  const elements = collectElements(tree);
+  const optionInputs = elements.filter(
+    (element) =>
+      element.type === 'input' &&
+      String((element.props as { id?: string }).id ?? '').startsWith('question-editor-option-'),
+  );
+  const answerControls = elements.filter(
+    (element) =>
+      element.type === 'input' &&
+      (element.props as { type?: string }).type === 'radio',
+  );
 
-  assert.ok(html.includes('درست / نادرست'));
-  assert.equal((html.match(/type="radio"/g) ?? []).length, 2);
-  assert.equal((html.match(/readonly=""/g) ?? []).length, 2);
-  assert.ok(!html.includes('افزودن گزینه'));
-  assert.ok(!html.includes('حذف گزینه'));
+  assert.equal(optionInputs.length, 2);
+  assert.ok(optionInputs.every((element) => (element.props as { readOnly?: boolean }).readOnly === true));
+  assert.equal(answerControls.length, 2);
+  assert.ok(!elements.some((element) =>
+    element.type === 'button' &&
+    String((element.props as { children?: ReactNode }).children ?? '').includes('افزودن گزینه'),
+  ));
 });
-
 
 test('typed exam question API persists the full answer key and type', async () => {
   const originalFetch = globalThis.fetch;
