@@ -125,14 +125,15 @@ function ExamFormModal({
       <div dir="rtl" className="relative flex h-full min-h-0 flex-col">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 h-20 w-2/3 rounded-br-[5rem] bg-gradient-to-br from-violet-100/80 via-violet-50/60 to-transparent"
+          className="pointer-events-none absolute left-0 top-0 h-20 rounded-2xl bg-violet-50 opacity-70"
+          style={{ width: '68%', clipPath: 'ellipse(78% 72% at 18% 0%)' }}
         />
 
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 rounded-full bg-violet-700 px-7 py-2 text-sm font-bold text-white shadow-lg shadow-violet-700/20">
+        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 rounded-full bg-violet-700 px-7 py-2 text-sm font-bold text-white shadow-sm shadow-violet-600/20">
           {heading}
         </div>
 
-        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-violet-100 pb-3 pt-7 dark:border-violet-400/15">
+        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-violet-100 pb-3 pt-6 dark:border-violet-400/15">
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
@@ -291,7 +292,7 @@ function ExamFormModal({
                           setShowCustomDuration(false);
                         }}
                         aria-pressed={durationMinutes === preset && !showCustomDuration}
-                        className={`min-h-9 min-w-0 flex-1 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset && !showCustomDuration
+                        className={`min-h-10 min-w-0 flex-1 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset && !showCustomDuration
                           ? 'bg-violet-700 text-white shadow-sm shadow-violet-700/20'
                           : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-violet-500/10'
                         }`}
