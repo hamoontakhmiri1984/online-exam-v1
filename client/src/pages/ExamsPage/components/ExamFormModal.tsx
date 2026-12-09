@@ -45,7 +45,7 @@ const fieldClassName =
   'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-violet-400 dark:focus:ring-violet-500/10';
 
 const sectionClassName =
-  'min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-900/[0.02] dark:border-slate-700 dark:bg-gray-900 sm:p-4';
+  'min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-gray-900 sm:p-4';
 
 function ExamFormModal({
   isOpen,
