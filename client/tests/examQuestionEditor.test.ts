@@ -84,7 +84,7 @@ test('Persian CSV works with and without BOM and real Excel works without any ba
   const csv = 'سوال,گزینه A,گزینه B,پاسخ صحیح\nسؤال از فایل,اول,دوم,B\n';
   for (const prefix of ['', '\uFEFF']) {
     const parsed = await parseQuestionsFromExcel(new File([prefix + csv], 'questions.csv'));
-    assert.deepEqual(parsed.questions, [{ text: 'سؤال از فایل', options: ['اول', 'دوم'], correctOptionIndex: 1 }]);
+    assert.deepEqual(parsed.questions, [{ text: 'سؤال از فایل', options: ['اول', 'دوم'], correctOptionIndex: 1, correctOptionIndexes: [1], type: 'SINGLE' }]);
   }
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
