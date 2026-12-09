@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, Clock, Save, UsersRound } from 'lucide-react';
+import { CalendarClock, Clock, Save, UsersRound, X } from 'lucide-react';
 import Modal from '../../../components/Modal/Modal';
 import { DURATION_PRESETS } from '../../../hooks/useExamFormModal';
 import CategorySelect from '../../../components/CategorySelect/CategorySelect';
@@ -101,21 +101,32 @@ function ExamFormModal({
       extraTall
       tall
       scrollBody
+      hideCloseButton
       label={isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
     >
       <div dir="rtl" className="flex h-full min-h-0 flex-col">
-        <header className="mb-3 flex shrink-0 items-center gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <CalendarClock size={20} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
-            </h2>
-            <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
-              مشخصات، قوانین نمره‌دهی و گروه‌های مجاز را در همین صفحه تنظیم کنید.
-            </p>
+        <header className="mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              <CalendarClock size={20} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
+              </h2>
+              <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                مشخصات، قوانین نمره‌دهی و گروه‌های مجاز را در همین صفحه تنظیم کنید.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="بستن"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-200/60 text-slate-400 outline-none transition hover:bg-violet-50 hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-violet-400 dark:border-violet-400/20 dark:hover:bg-violet-500/10"
+          >
+            <X size={18} />
+          </button>
         </header>
 
         <form
