@@ -92,11 +92,7 @@ test('HTTP: another Instructor cannot read or mutate the owner bank', (t) =>
       (await (await request('Instructor:other', 'GET', '/')).json()).items,
       [],
     );
-    for (const endpoint of [
-      '/b1',
-      '/b1/questions',
-      '/b1/questions/export',
-    ])
+    for (const endpoint of ['/b1', '/b1/questions', '/b1/questions/export'])
       assert.equal(
         (await request('Instructor:other', 'GET', endpoint)).status,
         403,
