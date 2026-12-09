@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import {
   MAX_IMPORT_ROWS,
   MAX_SHEET_ROWS,
+  buildQuestionImportTemplate,
   buildQuestionsExport,
   parseQuestionsExcel,
 } from '../src/lib/questionExcel';
@@ -162,6 +163,24 @@ test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح 
   );
 });
 
+test('قالب دانلودی شامل مثال‌های معتبر از هر سه نوع سؤال است', () => {
+  const result = parseQuestionsExcel(buildQuestionImportTemplate());
+
+  assert.equal(result.errors.length, 0);
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      { type: 'SINGLE', correctOptionIndexes: [0] },
+      { type: 'SINGLE', correctOptionIndexes: [2] },
+      { type: 'MULTI', correctOptionIndexes: [0, 2, 4] },
+      { type: 'TRUE_FALSE', correctOptionIndexes: [0] },
+    ],
+  );
+});
+
 test('فایل ساده: سوال‌های معتبر خوانده می‌شن', () => {
   const result = parseQuestionsExcel(
     xlsxBuffer([HEADER, q('Question one'), q('Question two', 2)]),
@@ -225,6 +244,48 @@ test('سقف تعداد سوال: دقیقاً سقف قبول، یکی بیشت
   assert.throws(
     () => parseQuestionsExcel(xlsxBuffer(make(MAX_IMPORT_ROWS + 1))),
     (e: unknown) => isBadRequest(e) && (e as AppError).message.includes('سوال'),
+  );
+});
+
+test('CSV: quoted multiple-answer indexes stay as a list instead of a combined number', () => {
+  const lines = [
+    [
+      'text',
+      'o1',
+      'o2',
+      'o3',
+      'o4',
+      'o5',
+      'o6',
+      'correct',
+      'difficulty',
+      'type',
+      'correctIndexes',
+    ].join(','),
+    'Multi question,A,B,C,,,,1,Medium,MULTI,"1,3"',
+    'True false question,True,False,,,,,2,Easy,TRUE_FALSE,2',
+  ];
+  const result = parseQuestionsExcel(csvBuffer(lines));
+
+  assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndex: question.correctOptionIndex,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      {
+        type: 'MULTI',
+        correctOptionIndex: 0,
+        correctOptionIndexes: [0, 2],
+      },
+      {
+        type: 'TRUE_FALSE',
+        correctOptionIndex: 1,
+        correctOptionIndexes: [1],
+      },
+    ],
   );
 });
 

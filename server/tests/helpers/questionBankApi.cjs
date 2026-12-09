@@ -8,6 +8,10 @@ const express = require('express');
 // validation and handlers over HTTP. Only storage, JWT/session and quota IO are doubled.
 function fixture(overrides = {}) {
   let writes = 0;
+  const createdQuestions = [];
+  const questionRows = overrides.questionRows ?? null;
+  const prismaOverrides = { ...overrides };
+  delete prismaOverrides.questionRows;
   const bank = {
     id: 'b1',
     name: 'Bank',
@@ -21,6 +25,8 @@ function fixture(overrides = {}) {
     text: 'Question?',
     options: ['A', 'B'],
     correctOptionIndex: 0,
+    correctOptionIndexes: [0],
+    type: 'SINGLE',
     difficulty: 'Easy',
   };
   const prisma = {
@@ -65,10 +71,16 @@ function fixture(overrides = {}) {
           : where.id === 'foreign-question'
             ? { ...question, bankId: 'b2' }
             : null,
-      findMany: async () => [question],
+      findMany: async () => questionRows ?? [question],
       create: async ({ data }) => {
         writes++;
-        return { ...question, ...data };
+        const created = {
+          ...question,
+          ...data,
+          id: `created-${createdQuestions.length + 1}`,
+        };
+        createdQuestions.push(created);
+        return created;
       },
       update: async ({ data }) => {
         writes++;
@@ -80,7 +92,7 @@ function fixture(overrides = {}) {
       },
     },
   };
-  Object.assign(prisma, overrides);
+  Object.assign(prisma, prismaOverrides);
   const src = path.resolve(__dirname, '../../src');
   const cache = new Map();
   const doubles = {
@@ -142,7 +154,7 @@ function fixture(overrides = {}) {
   app.use((err, _req, res, _next) =>
     res.status(err.statusCode || 500).json({ error: err.message }),
   );
-  return { app, writes: () => writes, question };
+  return { app, writes: () => writes, question, createdQuestions };
 }
 async function withApi(t, run, overrides = {}) {
   const f = fixture(overrides);
