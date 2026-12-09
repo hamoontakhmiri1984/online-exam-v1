@@ -55,10 +55,10 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
         className={`flex min-h-11 items-center gap-2 rounded-xl border bg-slate-50 px-3 transition-colors duration-150 dark:bg-slate-800 ${
           invalid
             ? 'border-rose-500 focus-within:border-rose-500 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-rose-100 dark:has-[input:focus-visible]:ring-rose-500/10'
-            : 'border-slate-200 hover:border-violet-200 focus-within:border-violet-400 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-violet-100 dark:border-slate-700 dark:hover:border-violet-400 dark:focus-within:border-violet-400 dark:has-[input:focus-visible]:ring-violet-500/10'
+            : 'border-slate-200 hover:border-brand-200 focus-within:border-brand-400 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-100 dark:border-slate-700 dark:hover:border-brand-300 dark:focus-within:border-brand-400 dark:has-[input:focus-visible]:ring-brand-500/10'
         }`}
       >
-        <button type="button" aria-label="انتخاب ساعت و دقیقه" aria-expanded={open} onClick={() => setOpen(v => !v)} className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:text-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:text-slate-400 dark:hover:text-violet-300">
+        <button type="button" aria-label="انتخاب ساعت و دقیقه" aria-expanded={open} onClick={() => setOpen(v => !v)} className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 dark:text-slate-400 dark:hover:text-brand-300">
           <Clock3 size={18}/><ChevronDown size={12} className="mx-auto"/>
         </button>
         <input
@@ -75,22 +75,22 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
         />
       </div>
       {open && (
-        <div style={popupPosition ?? { top: -9999, left: 0, width: 304 }} className="fixed z-[100] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-violet-200/70 bg-white p-2.5 shadow-xl shadow-violet-600/10 dark:border-violet-400/30 dark:bg-gray-900">
+        <div style={popupPosition ?? { top: -9999, left: 0, width: 304 }} className="fixed z-[100] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-brand-200 bg-white p-2.5 shadow-xl shadow-brand-500/10 dark:border-brand-300/30 dark:bg-gray-900">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">انتخاب زمان</span>
-            <div className="inline-flex rounded-lg bg-violet-50 p-1 dark:bg-violet-500/10" role="group" aria-label="قالب ساعت">
-              <button type="button" onClick={() => setMode('24')} aria-pressed={mode === '24'} className={`rounded-md px-2 py-1 text-xs ${mode === '24' ? 'bg-violet-600 text-white' : 'text-brand-ink'}`}>۲۴ ساعته</button>
-              <button type="button" onClick={() => setMode('12')} aria-pressed={mode === '12'} className={`rounded-md px-2 py-1 text-xs ${mode === '12' ? 'bg-violet-600 text-white' : 'text-brand-ink'}`}>۱۲ ساعته</button>
+            <div className="inline-flex rounded-lg bg-brand-50 p-1 dark:bg-brand-500/10" role="group" aria-label="قالب ساعت">
+              <button type="button" onClick={() => setMode('24')} aria-pressed={mode === '24'} className={`rounded-md px-2 py-1 text-xs ${mode === '24' ? 'ui-primary-gradient text-white' : 'text-brand-ink'}`}>۲۴ ساعته</button>
+              <button type="button" onClick={() => setMode('12')} aria-pressed={mode === '12'} className={`rounded-md px-2 py-1 text-xs ${mode === '12' ? 'ui-primary-gradient text-white' : 'text-brand-ink'}`}>۱۲ ساعته</button>
             </div>
           </div>
           <div className={`grid min-w-0 items-center gap-1.5 ${mode === '12' ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'}`} dir="ltr">
-            <UiSelect aria-label="ساعت" value={mode === '24' ? pad(hour) : twelveHour} onChange={e => setHour(e.target.value)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-sky-50/80 dark:[&_.ui-select-trigger]:!bg-sky-950/30">
+            <UiSelect aria-label="ساعت" value={mode === '24' ? pad(hour) : twelveHour} onChange={e => setHour(e.target.value)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-brand-50 dark:[&_.ui-select-trigger]:!bg-brand-500/10">
               {(mode === '24' ? HOURS : HOURS.slice(1,13)).map(h => <option value={h} key={h}>{h}</option>)}
             </UiSelect>
-            <UiSelect aria-label="دقیقه" value={minute} onChange={e => onChange(`${pad(hour)}:${e.target.value}`)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-sky-50/80 dark:[&_.ui-select-trigger]:!bg-sky-950/30">
+            <UiSelect aria-label="دقیقه" value={minute} onChange={e => onChange(`${pad(hour)}:${e.target.value}`)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-brand-50 dark:[&_.ui-select-trigger]:!bg-brand-500/10">
               {MINUTES.map(m => <option key={m} value={m}>{m}</option>)}
             </UiSelect>
-            {mode === '12' && <UiSelect aria-label="قبل یا بعد از ظهر" value={period} onChange={e => onChange(`${pad((hour % 12) + (e.target.value === 'PM' ? 12 : 0))}:${minute}`)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-sky-50/80 dark:[&_.ui-select-trigger]:!bg-sky-950/30">
+            {mode === '12' && <UiSelect aria-label="قبل یا بعد از ظهر" value={period} onChange={e => onChange(`${pad((hour % 12) + (e.target.value === 'PM' ? 12 : 0))}:${minute}`)} className="min-w-0 [&_.ui-select-trigger]:!px-2 [&_.ui-select-trigger]:!bg-brand-50 dark:[&_.ui-select-trigger]:!bg-brand-500/10">
               <option value="AM">AM</option><option value="PM">PM</option>
             </UiSelect>}
           </div>
