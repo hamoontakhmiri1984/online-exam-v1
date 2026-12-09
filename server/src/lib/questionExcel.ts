@@ -299,3 +299,39 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
 
   return { questions, errors };
 }
+
+
+export type ExportableQuestion = {
+  text: string;
+  options: string[];
+  correctOptionIndex: number;
+  correctOptionIndexes: number[];
+  type: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+};
+
+export function buildQuestionsExport(questions: ExportableQuestion[]): Buffer {
+  const headers = [...HEADERS];
+  const rows = questions.map((question) => {
+    const options = Array.from({ length: OPTION_COLUMN_COUNT }, (_, index) =>
+      question.options[index] ?? '',
+    );
+    const indexes =
+      question.correctOptionIndexes.length > 0
+        ? question.correctOptionIndexes
+        : [question.correctOptionIndex];
+    return [
+      question.text,
+      ...options,
+      question.correctOptionIndex + 1,
+      question.difficulty,
+      question.type,
+      indexes.map((index) => index + 1).join(','),
+    ];
+  });
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  sheet['!cols'] = headers.map(() => ({ wch: 26 }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, 'سوالات');
+  return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+}
