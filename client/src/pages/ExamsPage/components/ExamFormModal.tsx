@@ -136,17 +136,17 @@ function ExamFormModal({
           {heading}
         </div>
 
-        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-brand-100 pb-3 pt-6 dark:border-brand-400/15">
+        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-brand-200 pb-3 pt-6 dark:border-brand-300/25">
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onClose}
               aria-label="بستن"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200/70 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-brand-400/20 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-500/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200/70 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-brand-300/25 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-50 dark:bg-brand-500/10"
             >
               <X size={17} />
             </button>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-500 shadow-sm dark:bg-brand-500/10 dark:text-brand-300">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-ink shadow-sm dark:bg-brand-50 dark:bg-brand-500/10 dark:text-brand-300">
               <ClipboardCheck size={23} />
             </span>
           </div>
@@ -160,7 +160,7 @@ function ExamFormModal({
                 تنظیمات آزمون و مشخصات آن را ویرایش کنید.
               </p>
             </div>
-            <SquarePen size={23} className="shrink-0 text-brand-500 dark:text-brand-300" />
+            <SquarePen size={23} className="shrink-0 text-brand-ink dark:text-brand-300" />
           </div>
         </header>
 
@@ -197,7 +197,7 @@ function ExamFormModal({
                   <h3 id="exam-core-heading" className="text-sm font-bold text-slate-800 dark:text-white">
                     مشخصات و زمان‌بندی
                   </h3>
-                  <CalendarDays size={18} className="shrink-0 text-brand-500 dark:text-brand-300" />
+                  <CalendarDays size={18} className="shrink-0 text-brand-ink dark:text-brand-300" />
                 </div>
 
                 <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -269,7 +269,7 @@ function ExamFormModal({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-brand-100 bg-brand-50 p-2.5 dark:border-brand-400/15 dark:bg-brand-500/10">
+                <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 dark:border-brand-300/25 dark:bg-brand-50 dark:bg-brand-500/10">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className={labelClassName}>مدت آزمون (دقیقه)</span>
                     <button
@@ -278,7 +278,7 @@ function ExamFormModal({
                       aria-pressed={showCustomDuration}
                       className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${showCustomDuration
                         ? 'bg-brand-500 text-white'
-                        : 'text-brand-500 hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-brand-500/10'
+                        : 'text-brand-ink hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-brand-50 dark:bg-brand-500/10'
                       }`}
                     >
                       مدت دلخواه
@@ -297,7 +297,7 @@ function ExamFormModal({
                         aria-pressed={durationMinutes === preset && !showCustomDuration}
                         className={`min-h-10 min-w-0 flex-1 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset && !showCustomDuration
                           ? 'ui-primary-gradient text-white shadow-sm shadow-brand-500/15'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-brand-500/10'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-brand-50 dark:bg-brand-500/10'
                         }`}
                       >
                         {preset.toLocaleString('fa-IR')}
@@ -328,16 +328,16 @@ function ExamFormModal({
 
               <section
                 aria-labelledby="exam-rules-heading"
-                className={`${panelClassName} space-y-2.5`}
+                className={`${panelClassName} h-full space-y-2.5`}
               >
                 <div className="flex items-center justify-end gap-2 border-b border-slate-100 pb-2 dark:border-slate-700">
                   <h3 id="exam-rules-heading" className="text-sm font-bold text-slate-800 dark:text-white">
                     قوانین آزمون
                   </h3>
-                  <ShieldCheck size={18} className="shrink-0 text-brand-500 dark:text-brand-300" />
+                  <ShieldCheck size={18} className="shrink-0 text-brand-ink dark:text-brand-300" />
                 </div>
 
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 dark:border-brand-400/15 dark:bg-brand-500/10">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-brand-300/25 dark:bg-brand-50 dark:bg-brand-500/10">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       اجازه مرور پاسخ‌ها
@@ -418,7 +418,7 @@ function ExamFormModal({
                 <div className="min-w-0">
                   <h3 id="exam-groups-heading" className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
                     گروه‌های مجاز به دیدن آزمون
-                    <UsersRound size={17} className="shrink-0 text-brand-500 dark:text-brand-300" />
+                    <UsersRound size={17} className="shrink-0 text-brand-ink dark:text-brand-300" />
                   </h3>
                   <p className="mt-0.5 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
                     فقط گروه‌های انتخاب‌شده می‌توانند آزمون را مشاهده کنند.
@@ -449,8 +449,8 @@ function ExamFormModal({
                       <label
                         key={group.id}
                         className={`flex min-w-0 min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${checked
-                          ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-brand-400/40 dark:bg-brand-500/10 dark:text-brand-100'
-                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-400/40 dark:hover:bg-brand-500/10'
+                          ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-brand-300/35 dark:bg-brand-50 dark:bg-brand-500/10 dark:text-brand-200'
+                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-400/40 dark:hover:bg-brand-50 dark:bg-brand-500/10'
                         }`}
                       >
                         <input
