@@ -114,6 +114,18 @@ for (const viewport of [
       expect(coreBox).not.toBeNull();
       expect(rulesBox).not.toBeNull();
       expect(Math.abs(coreBox!.y - rulesBox!.y)).toBeLessThan(4);
+      expect(Math.abs(coreBox!.width - rulesBox!.width)).toBeLessThan(1);
+      expect(Math.abs(coreBox!.height - rulesBox!.height)).toBeLessThan(1);
+
+      const [headingFill, saveFill] = await Promise.all([
+        dialog.locator('div.ui-primary-gradient').first().evaluate((element) =>
+          getComputedStyle(element).backgroundImage,
+        ),
+        dialog.getByRole('button', { name: 'ذخیره تغییرات' }).evaluate((element) =>
+          getComputedStyle(element).backgroundImage,
+        ),
+      ]);
+      expect(headingFill).toBe(saveFill);
 
       const content = dialog.locator('form > div').first();
       await expect.poll(() =>

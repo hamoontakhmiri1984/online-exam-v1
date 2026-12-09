@@ -50,7 +50,7 @@ const labelClassName =
   'mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300';
 
 const fieldClassName =
-  'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-violet-400 dark:focus:ring-violet-500/10';
+  'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-brand-200 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-slate-700';
 
 const panelClassName =
   'min-w-0 rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-gray-900 sm:p-3.5';
@@ -125,28 +125,28 @@ function ExamFormModal({
       <div dir="rtl" className="relative flex h-full min-h-0 flex-col">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 h-20 rounded-2xl bg-violet-50 opacity-70"
+          className="pointer-events-none absolute left-0 top-0 h-20 rounded-2xl bg-brand-50 opacity-70"
           style={{ width: '68%', clipPath: 'ellipse(78% 72% at 18% 0%)' }}
         />
 
         <div
-          className="absolute top-0 z-10 rounded-full bg-violet-600 px-7 py-2 text-sm font-bold text-white shadow-sm shadow-violet-600/20"
+          className="absolute top-0 z-10 rounded-full ui-primary-gradient px-7 py-2 text-sm font-bold text-white shadow-sm shadow-brand-600/20"
           style={{ left: '50%', transform: 'translateX(-50%)' }}
         >
           {heading}
         </div>
 
-        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-violet-100 pb-3 pt-6 dark:border-violet-400/15">
+        <header className="relative mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-brand-200 pb-3 pt-6 dark:border-slate-700">
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onClose}
               aria-label="بستن"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-violet-200/70 bg-white/80 text-slate-500 transition hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-500 dark:border-violet-400/20 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-violet-500/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <X size={17} />
             </button>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-violet-50 text-violet-700 shadow-sm dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-ink shadow-sm dark:bg-slate-800 dark:text-brand-300">
               <ClipboardCheck size={23} />
             </span>
           </div>
@@ -160,7 +160,7 @@ function ExamFormModal({
                 تنظیمات آزمون و مشخصات آن را ویرایش کنید.
               </p>
             </div>
-            <SquarePen size={23} className="shrink-0 text-violet-700 dark:text-violet-300" />
+            <SquarePen size={23} className="shrink-0 text-brand-ink dark:text-brand-300" />
           </div>
         </header>
 
@@ -188,16 +188,16 @@ function ExamFormModal({
               </div>
             )}
 
-            <div className="grid min-w-0 grid-cols-1 items-start gap-2.5 lg:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
               <section
                 aria-labelledby="exam-core-heading"
-                className={`${panelClassName} space-y-2.5`}
+                className={`${panelClassName} h-full space-y-2.5`}
               >
                 <div className="flex items-center justify-end gap-2 border-b border-slate-100 pb-2 dark:border-slate-700">
                   <h3 id="exam-core-heading" className="text-sm font-bold text-slate-800 dark:text-white">
                     مشخصات و زمان‌بندی
                   </h3>
-                  <CalendarDays size={18} className="shrink-0 text-violet-700 dark:text-violet-300" />
+                  <CalendarDays size={18} className="shrink-0 text-brand-ink dark:text-brand-300" />
                 </div>
 
                 <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -269,7 +269,7 @@ function ExamFormModal({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-violet-100 bg-violet-50 p-2.5 dark:border-violet-400/15 dark:bg-violet-500/10">
+                <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 dark:border-slate-700 dark:bg-slate-800">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className={labelClassName}>مدت آزمون (دقیقه)</span>
                     <button
@@ -277,8 +277,8 @@ function ExamFormModal({
                       onClick={() => setShowCustomDuration((value) => !value)}
                       aria-pressed={showCustomDuration}
                       className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${showCustomDuration
-                        ? 'bg-violet-600 text-white'
-                        : 'text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-500/10'
+                        ? 'ui-primary-gradient text-white'
+                        : 'text-brand-ink hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-slate-700'
                       }`}
                     >
                       مدت دلخواه
@@ -296,8 +296,8 @@ function ExamFormModal({
                         }}
                         aria-pressed={durationMinutes === preset && !showCustomDuration}
                         className={`min-h-10 min-w-0 flex-1 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset && !showCustomDuration
-                          ? 'bg-violet-700 text-white shadow-sm shadow-violet-700/20'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-violet-500/10'
+                          ? 'ui-primary-gradient text-white shadow-sm shadow-brand-600/20'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
                         }`}
                       >
                         {preset.toLocaleString('fa-IR')}
@@ -328,16 +328,16 @@ function ExamFormModal({
 
               <section
                 aria-labelledby="exam-rules-heading"
-                className={`${panelClassName} space-y-2.5`}
+                className={`${panelClassName} h-full space-y-2.5`}
               >
                 <div className="flex items-center justify-end gap-2 border-b border-slate-100 pb-2 dark:border-slate-700">
                   <h3 id="exam-rules-heading" className="text-sm font-bold text-slate-800 dark:text-white">
                     قوانین آزمون
                   </h3>
-                  <ShieldCheck size={18} className="shrink-0 text-violet-700 dark:text-violet-300" />
+                  <ShieldCheck size={18} className="shrink-0 text-brand-ink dark:text-brand-300" />
                 </div>
 
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2.5 dark:border-violet-400/15 dark:bg-violet-500/10">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       اجازه مرور پاسخ‌ها
@@ -352,8 +352,8 @@ function ExamFormModal({
                     aria-checked={allowReview}
                     aria-label="اجازه مرور قبل از ثبت نهایی"
                     onClick={onAllowReviewChange}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${allowReview
-                      ? 'bg-violet-600'
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 ${allowReview
+                      ? 'bg-brand-500'
                       : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                   >
@@ -418,7 +418,7 @@ function ExamFormModal({
                 <div className="min-w-0">
                   <h3 id="exam-groups-heading" className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
                     گروه‌های مجاز به دیدن آزمون
-                    <UsersRound size={17} className="shrink-0 text-violet-700 dark:text-violet-300" />
+                    <UsersRound size={17} className="shrink-0 text-brand-ink dark:text-brand-300" />
                   </h3>
                   <p className="mt-0.5 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
                     فقط گروه‌های انتخاب‌شده می‌توانند آزمون را مشاهده کنند.
@@ -449,15 +449,15 @@ function ExamFormModal({
                       <label
                         key={group.id}
                         className={`flex min-w-0 min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${checked
-                          ? 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-400/40 dark:bg-violet-500/10 dark:text-violet-100'
-                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-violet-200 hover:bg-violet-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-violet-400/40 dark:hover:bg-violet-500/10'
+                          ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-slate-700 dark:bg-slate-800 dark:text-brand-200'
+                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => onToggleGroup(group.id)}
-                          className="h-4 w-4 shrink-0 rounded accent-violet-600 focus-visible:outline-2 focus-visible:outline-violet-500"
+                          className="h-4 w-4 shrink-0 rounded  focus-visible:outline-2 focus-visible:outline-brand-400"
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {group.name}
@@ -474,7 +474,7 @@ function ExamFormModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="ui-primary-gradient inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-sm shadow-violet-700/20 transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
+              className="ui-primary-gradient inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:shadow-md disabled:cursor-wait disabled:opacity-60"
             >
               <Save size={16} />
               {isSubmitting
