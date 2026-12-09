@@ -55,7 +55,7 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
         className={`flex min-h-11 items-center gap-2 rounded-xl border bg-slate-50 px-3 transition-colors duration-150 dark:bg-slate-800 ${
           invalid
             ? 'border-rose-500 focus-within:border-rose-500 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-rose-100 dark:has-[input:focus-visible]:ring-rose-500/10'
-            : 'border-slate-200 hover:border-brand-200 focus-within:border-brand-400 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-100 dark:border-slate-700 dark:hover:border-brand-300 dark:focus-within:border-brand-400 dark:has-[input:focus-visible]:ring-brand-500/10'
+            : 'border-slate-200 hover:border-brand-200 focus-within:border-brand-400 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-100 dark:border-slate-700 dark:hover:border-slate-600 dark:focus-within:border-brand-300 dark:has-[input:focus-visible]:ring-brand-500/10'
         }`}
       >
         <button type="button" aria-label="انتخاب ساعت و دقیقه" aria-expanded={open} onClick={() => setOpen(v => !v)} className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 dark:text-slate-400 dark:hover:text-brand-300">
@@ -75,7 +75,7 @@ export default function TimePicker({ value, onChange, invalid = false }: Props) 
         />
       </div>
       {open && (
-        <div style={popupPosition ?? { top: -9999, left: 0, width: 304 }} className="fixed z-[100] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-brand-200 bg-white p-2.5 shadow-xl shadow-brand-500/10 dark:border-brand-300/30 dark:bg-gray-900">
+        <div style={popupPosition ?? { top: -9999, left: 0, width: 304 }} className="fixed z-[100] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-brand-200 bg-white p-2.5 shadow-xl dark:border-brand-300/30 dark:bg-gray-900">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">انتخاب زمان</span>
             <div className="inline-flex rounded-lg bg-brand-50 p-1 dark:bg-brand-500/10" role="group" aria-label="قالب ساعت">
