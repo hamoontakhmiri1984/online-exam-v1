@@ -56,7 +56,19 @@ test('MULTI: همه پاسخ‌های صحیح با شماره‌های جداش
   const result = parseQuestionsExcel(
     xlsxBuffer([
       typedHeader,
-      ['Question multi', 'A', 'B', 'C', 'D', '', '', 1, 'Medium', 'MULTI', '1,3'],
+      [
+        'Question multi',
+        'A',
+        'B',
+        'C',
+        'D',
+        '',
+        '',
+        1,
+        'Medium',
+        'MULTI',
+        '1,3',
+      ],
     ]),
   );
   assert.equal(result.questions.length, 1);
@@ -71,7 +83,19 @@ test('TRUE_FALSE: فقط یک پاسخ صحیح و دو گزینه وارد می
   const result = parseQuestionsExcel(
     xlsxBuffer([
       typedHeader,
-      ['The statement is true', 'True', 'False', '', '', '', '', 2, 'Easy', 'TRUE_FALSE', '2'],
+      [
+        'The statement is true',
+        'True',
+        'False',
+        '',
+        '',
+        '',
+        '',
+        2,
+        'Easy',
+        'TRUE_FALSE',
+        '2',
+      ],
     ]),
   );
   assert.equal(result.questions.length, 1);
@@ -85,7 +109,19 @@ test('MULTI با پاسخ تکراری یا فقط یک پاسخ صحیح رد �
   const result = parseQuestionsExcel(
     xlsxBuffer([
       typedHeader,
-      ['Duplicate answers', 'A', 'B', 'C', '', '', '', 1, 'Easy', 'MULTI', '1,1'],
+      [
+        'Duplicate answers',
+        'A',
+        'B',
+        'C',
+        '',
+        '',
+        '',
+        1,
+        'Easy',
+        'MULTI',
+        '1,1',
+      ],
       ['One answer only', 'A', 'B', 'C', '', '', '', 1, 'Easy', 'MULTI', '1'],
     ]),
   );
@@ -93,7 +129,9 @@ test('MULTI با پاسخ تکراری یا فقط یک پاسخ صحیح رد �
   assert.equal(result.errors.length, 2);
 });
 
-test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح را بدون از دست‌دادن اطلاعات نگه می‌دارد', () => {
+test(
+  'خروجی Excel انواع سوال و همه پاسخ‌های صحیح را بدون از دست‌دادن اطلاعات نگه می‌دارد',
+  () => {
   const exported = buildQuestionsExport([
     {
       text: 'Multi export',
@@ -124,7 +162,8 @@ test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح 
       { type: 'TRUE_FALSE', correctOptionIndexes: [1] },
     ],
   );
-});
+  },
+);
 
 test('فایل ساده: سوال‌های معتبر خوانده می‌شن', () => {
   const result = parseQuestionsExcel(
