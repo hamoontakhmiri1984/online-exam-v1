@@ -277,7 +277,7 @@ function ExamFormModal({
                       onClick={() => setShowCustomDuration((value) => !value)}
                       aria-pressed={showCustomDuration}
                       className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${showCustomDuration
-                        ? 'bg-brand-500 text-white'
+                        ? 'ui-primary-gradient text-white'
                         : 'text-brand-ink hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-brand-500/10'
                       }`}
                     >
@@ -450,7 +450,7 @@ function ExamFormModal({
                         key={group.id}
                         className={`flex min-w-0 min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${checked
                           ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-brand-300/35 dark:bg-brand-500/10 dark:text-brand-200'
-                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-400/40 dark:hover:bg-brand-500/10'
+                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-300/35 dark:hover:bg-brand-500/10'
                         }`}
                       >
                         <input
