@@ -247,6 +247,48 @@ test('سقف تعداد سوال: دقیقاً سقف قبول، یکی بیشت
   );
 });
 
+test('CSV: quoted multiple-answer indexes stay as a list instead of a combined number', () => {
+  const lines = [
+    [
+      'text',
+      'o1',
+      'o2',
+      'o3',
+      'o4',
+      'o5',
+      'o6',
+      'correct',
+      'difficulty',
+      'type',
+      'correctIndexes',
+    ].join(','),
+    'Multi question,A,B,C,,,,1,Medium,MULTI,"1,3"',
+    'True false question,True,False,,,,,2,Easy,TRUE_FALSE,2',
+  ];
+  const result = parseQuestionsExcel(csvBuffer(lines));
+
+  assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndex: question.correctOptionIndex,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      {
+        type: 'MULTI',
+        correctOptionIndex: 0,
+        correctOptionIndexes: [0, 2],
+      },
+      {
+        type: 'TRUE_FALSE',
+        correctOptionIndex: 1,
+        correctOptionIndexes: [1],
+      },
+    ],
+  );
+});
+
 test('CSV: سوال انتهای فایل بعد از ردیف‌های خالیِ زیر سقف خوانده می‌شه', () => {
   const lines = [
     HEADER.join(','),
