@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import QuestionEditorFields from '../src/components/QuestionEditorFields';
+import { addQuestion } from '../src/api/questionApi';
 
 const noop = () => {};
 
@@ -46,4 +47,47 @@ test('true-false editor locks its two option labels and uses a single radio answ
   assert.equal((html.match(/readonly=""/g) ?? []).length, 2);
   assert.ok(!html.includes('افزودن گزینه'));
   assert.ok(!html.includes('حذف گزینه'));
+});
+
+
+test('typed exam question API persists the full answer key and type', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody: unknown;
+  globalThis.fetch = (async (_input, init) => {
+    requestBody = JSON.parse(String(init?.body));
+    return new Response(JSON.stringify({
+      id: 'q-multi',
+      examId: 'exam-1',
+      text: 'Which options are correct?',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+    }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const saved = await addQuestion({
+      examId: 'exam-1',
+      text: 'Which options are correct?',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+    });
+    assert.deepEqual(requestBody, {
+      text: 'Which options are correct?',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      type: 'MULTI',
+      correctOptionIndexes: [0, 2],
+    });
+    assert.equal(saved.type, 'MULTI');
+    assert.deepEqual(saved.correctOptionIndexes, [0, 2]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
