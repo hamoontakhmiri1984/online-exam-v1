@@ -53,7 +53,7 @@ const fieldClassName =
   'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:ring-2 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-violet-400 dark:focus:ring-violet-500/10';
 
 const panelClassName =
-  'min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-3 dark:border-slate-700 dark:bg-gray-900 sm:p-3.5';
+  'min-w-0 rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-gray-900 sm:p-3.5';
 
 function ExamFormModal({
   isOpen,
@@ -266,7 +266,7 @@ function ExamFormModal({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-2.5 dark:border-violet-400/15 dark:bg-violet-500/[0.05]">
+                <div className="rounded-xl border border-violet-100 bg-violet-50 p-2.5 dark:border-violet-400/15 dark:bg-violet-500/10">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className={labelClassName}>مدت آزمون (دقیقه)</span>
                     <button
@@ -334,7 +334,7 @@ function ExamFormModal({
                   <ShieldCheck size={18} className="shrink-0 text-violet-700 dark:text-violet-300" />
                 </div>
 
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2.5 dark:border-violet-400/15 dark:bg-violet-500/[0.06]">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2.5 dark:border-violet-400/15 dark:bg-violet-500/10">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       اجازه مرور پاسخ‌ها
@@ -447,7 +447,7 @@ function ExamFormModal({
                         key={group.id}
                         className={`flex min-w-0 min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${checked
                           ? 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-400/40 dark:bg-violet-500/10 dark:text-violet-100'
-                          : 'border-slate-200 bg-white/90 text-slate-600 hover:border-violet-200 hover:bg-violet-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-violet-400/40 dark:hover:bg-violet-500/10'
+                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-violet-200 hover:bg-violet-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-violet-400/40 dark:hover:bg-violet-500/10'
                         }`}
                       >
                         <input
