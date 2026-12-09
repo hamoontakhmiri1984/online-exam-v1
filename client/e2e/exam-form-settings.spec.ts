@@ -152,7 +152,8 @@ for (const viewport of [
     await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0]).toMatchObject({
-      durationMinutes: 50,\n      multiAnswerScoring: 'PARTIAL_CREDIT',
+      durationMinutes: 50,
+      multiAnswerScoring: 'PARTIAL_CREDIT',
       negativeMarkingPenalty: 0.25,
       groupIds: ['group-1'],
     });
