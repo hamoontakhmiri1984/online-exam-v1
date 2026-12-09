@@ -22,6 +22,8 @@ export function serializeQuestion(q: {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes?: number[];
+  type?: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
   difficulty: 'Easy' | 'Medium' | 'Hard';
   _count?: { practiceQuestions: number };
 }) {
@@ -31,6 +33,10 @@ export function serializeQuestion(q: {
     text: q.text,
     options: q.options,
     correctOptionIndex: q.correctOptionIndex,
+    correctOptionIndexes: q.correctOptionIndexes?.length
+      ? q.correctOptionIndexes
+      : [q.correctOptionIndex],
+    type: q.type ?? 'SINGLE',
     difficulty: q.difficulty,
     usedInPractice: (q._count?.practiceQuestions ?? 0) > 0,
   };

@@ -152,7 +152,11 @@ function ExamQuestionsEditor({ examId }: { examId: string }) {
             fieldErrors={form.fieldErrors}
             onTextChange={form.setText}
             options={form.options}
+            questionType={form.questionType}
+            onQuestionTypeChange={form.setQuestionType}
             correctOptionIndex={form.correctOptionIndex}
+            correctOptionIndexes={form.correctOptionIndexes}
+            onCorrectOptionIndexesChange={form.setCorrectOptionIndexes}
             onCorrectOptionChange={form.setCorrectOptionIndex}
             onOptionTextChange={form.updateOptionText}
             onAddOption={form.addOption}
