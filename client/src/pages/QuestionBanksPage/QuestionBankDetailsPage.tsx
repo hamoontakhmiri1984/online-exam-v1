@@ -2,7 +2,7 @@ import PanelBack from '../../components/PanelBack/PanelBack';
 import ListPagination from '../../components/ListPagination/ListPagination';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Plus, LibraryBig } from 'lucide-react';
+import { Plus, LibraryBig, Download } from 'lucide-react';
 
 import AppLayout from '../../components/AppLayout/AppLayout';
 import ExcelImportButton from '../../components/ExcelImportButton/ExcelImportButton';
@@ -16,7 +16,7 @@ import Modal from '../../components/Modal/Modal';
 import ConfirmDeleteModal from '../../components/Modal/ConfirmDeleteModal';
 import BankQuestionList from './components/BankQuestionList';
 
-import { getQuestionBankById, type BankQuestion, type BankQuestionInput, type QuestionBank } from '../../api/questionBankApi';
+import { getQuestionBankById, downloadBankQuestionsExport, type BankQuestion, type BankQuestionInput, type QuestionBank } from '../../api/questionBankApi';
 import type { QuestionType } from '../../api/questionApi';
 import { validateQuestionFields, type QuestionFieldErrors } from '../../utils/questionFieldValidation';
 
@@ -61,6 +61,8 @@ function QuestionBankDetailsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const [saving, setSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [bank, setBank] = useState<QuestionBank | null>(null);
   const [bankError, setBankError] = useState('');
   useEffect(() => {
@@ -167,6 +169,19 @@ function QuestionBankDetailsPage() {
     validateCurrent(form.text, nextOptions, form.type ?? 'SINGLE', nextIndexes);
   }
 
+  async function handleExport() {
+    if (!bankId || isExporting) return;
+    setIsExporting(true);
+    setExportError('');
+    try {
+      await downloadBankQuestionsExport(bankId);
+    } catch {
+      setExportError('خروجی گرفتن از سؤال‌های بانک ناموفق بود. دوباره تلاش کن.');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
@@ -221,7 +236,20 @@ function QuestionBankDetailsPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <PanelBack onClick={() => navigate('/question-banks')} label="بازگشت به بانک‌ها" />
 
-        {canManage && <ExcelImportButton onClick={importModal.open} />}
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={isExporting || total === 0}
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 px-3 py-2 text-sm font-medium text-violet-700 transition hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-violet-400/20 dark:text-violet-300 dark:hover:bg-violet-500/10"
+            >
+              <Download size={16} />
+              {isExporting ? 'در حال آماده‌سازی...' : 'خروجی Excel'}
+            </button>
+            <ExcelImportButton onClick={importModal.open} />
+          </div>
+        )}
       </div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-violet-200/50 bg-gradient-to-bl from-violet-50 via-white to-white p-5 dark:border-violet-400/20 dark:from-violet-500/10 dark:via-slate-900 dark:to-slate-900">
@@ -231,6 +259,7 @@ function QuestionBankDetailsPage() {
       <section className="rounded-2xl border border-violet-100 bg-white p-4 dark:border-violet-400/15 dark:bg-slate-900 sm:p-5">
         <ListPagination {...{ page, pageSize, total, loading, q, setPage, setSearch }} />
         {error && <p role="alert" className="form-inline-error mb-3">{error}</p>}
+        {exportError && <p role="alert" className="form-inline-error mb-3">{exportError}</p>}
         <BankQuestionList
           questions={questions}
           offset={(page - 1) * pageSize}

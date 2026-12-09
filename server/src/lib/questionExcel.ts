@@ -13,6 +13,8 @@ const HEADERS = [
   'گزینه ۶ (اختیاری)',
   'شماره گزینه‌ی صحیح',
   'سطح دشواری (Easy/Medium/Hard - اختیاری)',
+  'نوع سوال (SINGLE/MULTI/TRUE_FALSE - اختیاری)',
+  'شماره گزینه‌های صحیح (مثلاً 1,3 - اختیاری)',
 ] as const;
 
 // Limit both physical sheet rows and nonempty questions to bound parsing and writes.
@@ -22,6 +24,8 @@ export const MAX_SHEET_ROWS = 5000;
 const OPTION_COLUMN_COUNT = 6;
 const CORRECT_INDEX_COL = 1 + OPTION_COLUMN_COUNT;
 const DIFFICULTY_COL = CORRECT_INDEX_COL + 1;
+const TYPE_COL = DIFFICULTY_COL + 1;
+const CORRECT_INDEXES_COL = TYPE_COL + 1;
 
 const EXAMPLE_ROWS: (string | number)[][] = [
   [
@@ -34,8 +38,48 @@ const EXAMPLE_ROWS: (string | number)[][] = [
     '',
     1,
     'Easy',
+    'SINGLE',
+    '1',
   ],
-  ['کدام گزینه عدد اول است؟', '4', '6', '7', '9', '10', '', 3, 'Medium'],
+  [
+    'کدام گزینه عدد اول است؟',
+    '4',
+    '6',
+    '7',
+    '9',
+    '10',
+    '',
+    3,
+    'Medium',
+    'SINGLE',
+    '3',
+  ],
+  [
+    'کدام موارد عدد زوج هستند؟',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '',
+    1,
+    'Medium',
+    'MULTI',
+    '1,3,5',
+  ],
+  [
+    'زمین به دور خورشید می‌چرخد.',
+    'درست',
+    'نادرست',
+    '',
+    '',
+    '',
+    '',
+    1,
+    'Easy',
+    'TRUE_FALSE',
+    '1',
+  ],
 ];
 
 export function buildQuestionImportTemplate(): Buffer {
@@ -140,7 +184,10 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
         defval: '',
         range: {
           s: { r: 0, c: 0 },
-          e: { r: usedRange.e.r, c: Math.max(usedRange.e.c, DIFFICULTY_COL) },
+          e: {
+            r: usedRange.e.r,
+            c: Math.max(usedRange.e.c, CORRECT_INDEXES_COL),
+          },
         },
       })
     : [];
@@ -178,10 +225,19 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
     });
     const options = rawOptions.slice(0, lastFilledIndex + 1);
 
-    const correctText = toLatinDigits(
+    const legacyCorrectText = toLatinDigits(
       String(row[CORRECT_INDEX_COL] ?? '').trim(),
     );
-    const correctNumber = Number(correctText);
+    const typeText = String(row[TYPE_COL] ?? 'SINGLE')
+      .trim()
+      .toUpperCase();
+    const type = typeText || 'SINGLE';
+    const rawCorrectIndexes = String(row[CORRECT_INDEXES_COL] ?? '').trim();
+    const correctIndexesText = toLatinDigits(rawCorrectIndexes);
+    const correctOptionIndexes = correctIndexesText
+      ? correctIndexesText.split(/[,;|]/).map((value) => Number(value.trim()))
+      : [Number(legacyCorrectText)];
+    const correctNumber = correctOptionIndexes[0];
     const difficulty = normalizeDifficulty(row[DIFFICULTY_COL]);
 
     if (difficulty === null) {
@@ -219,10 +275,23 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (!correctText) {
+    if (
+      correctOptionIndexes.length === 0 ||
+      correctOptionIndexes.some(
+        (value) => !Number.isFinite(value) || !Number.isInteger(value),
+      )
+    ) {
       errors.push({
         row: excelRowNumber,
-        message: 'شماره‌ی گزینه‌ی صحیح خالیه',
+        message: 'شماره‌ی گزینه‌های صحیح باید عدد صحیح باشند',
+      });
+      return;
+    }
+
+    if (new Set(correctOptionIndexes).size !== correctOptionIndexes.length) {
+      errors.push({
+        row: excelRowNumber,
+        message: 'شماره‌ی گزینه‌های صحیح نباید تکراری باشند',
       });
       return;
     }
@@ -235,12 +304,14 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (correctNumber < 1 || correctNumber > options.length) {
+    if (
+      correctOptionIndexes.some((value) => value < 1 || value > options.length)
+    ) {
       errors.push({
         row: excelRowNumber,
-        message: `شماره‌ی گزینه‌ی صحیح باید بین ۱ و ${options.length.toLocaleString(
+        message: `شماره‌ی گزینه‌های صحیح باید بین ۱ و ${options.length.toLocaleString(
           'fa-IR',
-        )} باشه (تعداد گزینه‌های پر)`,
+        )} باشند (تعداد گزینه‌های پر)`,
       });
       return;
     }
@@ -249,6 +320,8 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       text,
       options,
       correctOptionIndex: correctNumber - 1,
+      correctOptionIndexes: correctOptionIndexes.map((value) => value! - 1),
+      type,
       difficulty,
     });
 
@@ -268,4 +341,40 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
   }
 
   return { questions, errors };
+}
+
+export type ExportableQuestion = {
+  text: string;
+  options: string[];
+  correctOptionIndex: number;
+  correctOptionIndexes: number[];
+  type: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+};
+
+export function buildQuestionsExport(questions: ExportableQuestion[]): Buffer {
+  const headers = [...HEADERS];
+  const rows = questions.map((question) => {
+    const options = Array.from(
+      { length: OPTION_COLUMN_COUNT },
+      (_, index) => question.options[index] ?? '',
+    );
+    const indexes =
+      question.correctOptionIndexes.length > 0
+        ? question.correctOptionIndexes
+        : [question.correctOptionIndex];
+    return [
+      question.text,
+      ...options,
+      question.correctOptionIndex + 1,
+      question.difficulty,
+      question.type,
+      indexes.map((index) => index + 1).join(','),
+    ];
+  });
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  sheet['!cols'] = headers.map(() => ({ wch: 26 }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, 'سوالات');
+  return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
 }

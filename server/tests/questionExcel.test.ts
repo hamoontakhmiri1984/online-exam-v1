@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import {
   MAX_IMPORT_ROWS,
   MAX_SHEET_ROWS,
+  buildQuestionsExport,
   parseQuestionsExcel,
 } from '../src/lib/questionExcel';
 import { AppError } from '../src/lib/errors';
@@ -49,6 +50,117 @@ function csvBuffer(lines: string[]): Buffer {
 
 const isBadRequest = (e: unknown) =>
   e instanceof AppError && e.statusCode === 400;
+
+test('MULTI: همه پاسخ‌های صحیح با شماره‌های جداشده وارد می‌شوند', () => {
+  const typedHeader = [...HEADER, 'type', 'correctIndexes'];
+  const result = parseQuestionsExcel(
+    xlsxBuffer([
+      typedHeader,
+      [
+        'Question multi',
+        'A',
+        'B',
+        'C',
+        'D',
+        '',
+        '',
+        1,
+        'Medium',
+        'MULTI',
+        '1,3',
+      ],
+    ]),
+  );
+  assert.equal(result.questions.length, 1);
+  assert.equal(result.questions[0].type, 'MULTI');
+  assert.deepEqual(result.questions[0].correctOptionIndexes, [0, 2]);
+  assert.equal(result.questions[0].correctOptionIndex, 0);
+  assert.equal(result.errors.length, 0);
+});
+
+test('TRUE_FALSE: فقط یک پاسخ صحیح و دو گزینه وارد می‌شود', () => {
+  const typedHeader = [...HEADER, 'type', 'correctIndexes'];
+  const result = parseQuestionsExcel(
+    xlsxBuffer([
+      typedHeader,
+      [
+        'The statement is true',
+        'True',
+        'False',
+        '',
+        '',
+        '',
+        '',
+        2,
+        'Easy',
+        'TRUE_FALSE',
+        '2',
+      ],
+    ]),
+  );
+  assert.equal(result.questions.length, 1);
+  assert.equal(result.questions[0].type, 'TRUE_FALSE');
+  assert.deepEqual(result.questions[0].correctOptionIndexes, [1]);
+  assert.equal(result.errors.length, 0);
+});
+
+test('MULTI با پاسخ تکراری یا فقط یک پاسخ صحیح رد می‌شود', () => {
+  const typedHeader = [...HEADER, 'type', 'correctIndexes'];
+  const result = parseQuestionsExcel(
+    xlsxBuffer([
+      typedHeader,
+      [
+        'Duplicate answers',
+        'A',
+        'B',
+        'C',
+        '',
+        '',
+        '',
+        1,
+        'Easy',
+        'MULTI',
+        '1,1',
+      ],
+      ['One answer only', 'A', 'B', 'C', '', '', '', 1, 'Easy', 'MULTI', '1'],
+    ]),
+  );
+  assert.equal(result.questions.length, 0);
+  assert.equal(result.errors.length, 2);
+});
+
+test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح را بدون از دست‌دادن اطلاعات نگه می‌دارد', () => {
+  const exported = buildQuestionsExport([
+    {
+      text: 'Multi export',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+      difficulty: 'Medium',
+    },
+    {
+      text: 'True false export',
+      options: ['درست', 'نادرست'],
+      correctOptionIndex: 1,
+      correctOptionIndexes: [1],
+      type: 'TRUE_FALSE',
+      difficulty: 'Easy',
+    },
+  ]);
+  const result = parseQuestionsExcel(exported);
+  assert.equal(result.errors.length, 0);
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      { type: 'MULTI', correctOptionIndexes: [0, 2] },
+      { type: 'TRUE_FALSE', correctOptionIndexes: [1] },
+    ],
+  );
+});
 
 test('فایل ساده: سوال‌های معتبر خوانده می‌شن', () => {
   const result = parseQuestionsExcel(

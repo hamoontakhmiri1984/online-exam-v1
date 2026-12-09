@@ -4,6 +4,8 @@ export type ParsedQuestion = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes: number[];
+  type: 'SINGLE' | 'MULTI' | 'TRUE_FALSE';
 };
 
 export type ParsedQuestionsResult = {
@@ -17,9 +19,13 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 // Accept both exam and bank question template headers.
 const QUESTION_COLUMNS = ['سوال', 'متن سوال'];
 const CORRECT_ANSWER_COLUMNS = ['پاسخ صحیح', 'شماره گزینه\u200cی صحیح'];
+const CORRECT_ANSWERS_COLUMNS = ['شماره گزینه‌های صحیح', 'پاسخ‌های صحیح'];
+const QUESTION_TYPE_COLUMNS = ['نوع سوال', 'نوع سؤال', 'type'];
 
 const COLUMN_QUESTION = QUESTION_COLUMNS[0];
 const COLUMN_ANSWER_CORRECT = CORRECT_ANSWER_COLUMNS[0];
+const COLUMN_QUESTION_TYPE = 'نوع سوال';
+const COLUMN_ANSWERS_CORRECT = 'شماره گزینه‌های صحیح';
 
 function getOptionColumnLabels(headers: string[]): string[] {
   return headers.filter((header) => header.trim().startsWith('گزینه'));
@@ -65,6 +71,8 @@ export async function parseQuestionsFromExcel(
   const headers = Object.keys(rows[0]);
   const questionColumn = findColumn(headers, QUESTION_COLUMNS);
   const correctColumn = findColumn(headers, CORRECT_ANSWER_COLUMNS);
+  const correctIndexesColumn = findColumn(headers, CORRECT_ANSWERS_COLUMNS);
+  const typeColumn = findColumn(headers, QUESTION_TYPE_COLUMNS);
   const optionColumns = getOptionColumnLabels(headers);
 
   if (!questionColumn) return { questions: [], skippedRows: 0 };
@@ -86,15 +94,32 @@ export async function parseQuestionsFromExcel(
     });
     const options = rawOptions.slice(0, lastFilledIndex + 1);
 
-    const correctIndex = parseCorrectIndex(
-      correctColumn ? row[correctColumn] : ''
+    const typeValue = String(typeColumn ? row[typeColumn] : 'SINGLE')
+      .trim()
+      .toUpperCase();
+    const type = (typeValue || 'SINGLE') as ParsedQuestion['type'];
+    const rawCorrectIndexes = correctIndexesColumn
+      ? String(row[correctIndexesColumn] ?? '').trim()
+      : '';
+    const correctOptionIndexes = rawCorrectIndexes
+      ? rawCorrectIndexes.split(/[,;|]/).map(parseCorrectIndex)
+      : [parseCorrectIndex(correctColumn ? row[correctColumn] : '')];
+    const validIndexes = correctOptionIndexes.every(
+      (index): index is number => index !== null,
     );
+    const correctIndex = validIndexes ? correctOptionIndexes[0] : null;
 
     if (
       options.length < 2 ||
       options.some((opt) => opt.length === 0) ||
+      !['SINGLE', 'MULTI', 'TRUE_FALSE'].includes(type) ||
       correctIndex === null ||
-      correctIndex >= options.length
+      !validIndexes ||
+      new Set(correctOptionIndexes).size !== correctOptionIndexes.length ||
+      correctOptionIndexes.some((index) => index === null || index >= options.length) ||
+      (type === 'SINGLE' && correctOptionIndexes.length !== 1) ||
+      (type === 'MULTI' && correctOptionIndexes.length < 2) ||
+      (type === 'TRUE_FALSE' && (options.length !== 2 || correctOptionIndexes.length !== 1))
     ) {
       skippedRows += 1;
       continue;
@@ -104,6 +129,8 @@ export async function parseQuestionsFromExcel(
       text,
       options,
       correctOptionIndex: correctIndex,
+      correctOptionIndexes: correctOptionIndexes as number[],
+      type,
     });
   }
 
@@ -120,6 +147,8 @@ export async function downloadQuestionTemplate() {
       'گزینه ۳': 'اصفهان',
       'گزینه ۴': 'شیراز',
       [COLUMN_ANSWER_CORRECT]: 'A',
+      [COLUMN_QUESTION_TYPE]: 'SINGLE',
+      [COLUMN_ANSWERS_CORRECT]: 'A',
     },
     {
       [COLUMN_QUESTION]: 'نمونه‌ی سوال با ۳ گزینه',
@@ -128,6 +157,18 @@ export async function downloadQuestionTemplate() {
       'گزینه ۳': 'گزینه‌ی سوم',
       'گزینه ۴': '',
       [COLUMN_ANSWER_CORRECT]: 'B',
+      [COLUMN_QUESTION_TYPE]: 'MULTI',
+      [COLUMN_ANSWERS_CORRECT]: 'B,C',
+    },
+    {
+      [COLUMN_QUESTION]: 'زمین به دور خورشید می‌چرخد.',
+      'گزینه ۱': 'درست',
+      'گزینه ۲': 'نادرست',
+      'گزینه ۳': '',
+      'گزینه ۴': '',
+      [COLUMN_ANSWER_CORRECT]: 'A',
+      [COLUMN_QUESTION_TYPE]: 'TRUE_FALSE',
+      [COLUMN_ANSWERS_CORRECT]: 'A',
     },
   ];
 
