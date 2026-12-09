@@ -148,6 +148,21 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      # Temporary diagnostic: emit the exact output produced by the pinned Prettier dependency.
+      - name: Generate Prettier formatting reference
+        if: always()
+        run: |
+          npx prettier --write server/src/lib/questionExcel.ts server/tests/questionExcel.test.ts
+          mkdir -p /tmp/prettier-reference/server/src/lib /tmp/prettier-reference/server/tests
+          cp server/src/lib/questionExcel.ts /tmp/prettier-reference/server/src/lib/
+          cp server/tests/questionExcel.test.ts /tmp/prettier-reference/server/tests/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: prettier-reference
+          path: /tmp/prettier-reference/
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
