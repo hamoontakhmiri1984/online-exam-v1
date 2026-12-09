@@ -277,7 +277,7 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       text,
       options,
       correctOptionIndex: correctNumber - 1,
-      correctOptionIndexes: correctOptionIndexes.map((value) => value - 1),
+      correctOptionIndexes: correctOptionIndexes.map((value) => value! - 1),
       type,
       difficulty,
     });
