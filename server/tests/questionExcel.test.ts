@@ -129,41 +129,38 @@ test('MULTI با پاسخ تکراری یا فقط یک پاسخ صحیح رد �
   assert.equal(result.errors.length, 2);
 });
 
-test(
-  'خروجی Excel انواع سوال و همه پاسخ‌های صحیح را بدون از دست‌دادن اطلاعات نگه می‌دارد',
-  () => {
-    const exported = buildQuestionsExport([
-      {
-        text: 'Multi export',
-        options: ['A', 'B', 'C'],
-        correctOptionIndex: 0,
-        correctOptionIndexes: [0, 2],
-        type: 'MULTI',
-        difficulty: 'Medium',
-      },
-      {
-        text: 'True false export',
-        options: ['درست', 'نادرست'],
-        correctOptionIndex: 1,
-        correctOptionIndexes: [1],
-        type: 'TRUE_FALSE',
-        difficulty: 'Easy',
-      },
-    ]);
-    const result = parseQuestionsExcel(exported);
-    assert.equal(result.errors.length, 0);
-    assert.deepEqual(
-      result.questions.map((question) => ({
-        type: question.type,
-        correctOptionIndexes: question.correctOptionIndexes,
-      })),
-      [
-        { type: 'MULTI', correctOptionIndexes: [0, 2] },
-        { type: 'TRUE_FALSE', correctOptionIndexes: [1] },
-      ],
-    );
-  },
-);
+test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح را بدون از دست‌دادن اطلاعات نگه می‌دارد', () => {
+  const exported = buildQuestionsExport([
+    {
+      text: 'Multi export',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+      difficulty: 'Medium',
+    },
+    {
+      text: 'True false export',
+      options: ['درست', 'نادرست'],
+      correctOptionIndex: 1,
+      correctOptionIndexes: [1],
+      type: 'TRUE_FALSE',
+      difficulty: 'Easy',
+    },
+  ]);
+  const result = parseQuestionsExcel(exported);
+  assert.equal(result.errors.length, 0);
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      { type: 'MULTI', correctOptionIndexes: [0, 2] },
+      { type: 'TRUE_FALSE', correctOptionIndexes: [1] },
+    ],
+  );
+});
 
 test('فایل ساده: سوال‌های معتبر خوانده می‌شن', () => {
   const result = parseQuestionsExcel(

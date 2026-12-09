@@ -148,10 +148,7 @@ function rowLimitError(): ReturnType<typeof badRequest> {
 
 // Return valid rows and row-specific errors; do not silently truncate oversized files.
 export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
-  if (
-    !isBinarySpreadsheet(buffer) &&
-    countTextLines(buffer) > MAX_SHEET_ROWS
-  ) {
+  if (!isBinarySpreadsheet(buffer) && countTextLines(buffer) > MAX_SHEET_ROWS) {
     throw rowLimitError();
   }
 
@@ -176,10 +173,7 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
   const usedRange = sheetRef ? XLSX.utils.decode_range(sheetRef) : null;
 
   // Reject truncated sheets rather than importing only the visible prefix.
-  if (
-    sheet['!fullref'] ||
-    (usedRange && usedRange.e.r + 1 > MAX_SHEET_ROWS)
-  ) {
+  if (sheet['!fullref'] || (usedRange && usedRange.e.r + 1 > MAX_SHEET_ROWS)) {
     throw rowLimitError();
   }
 
@@ -238,14 +232,10 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       .trim()
       .toUpperCase();
     const type = typeText || 'SINGLE';
-    const rawCorrectIndexes = String(
-      row[CORRECT_INDEXES_COL] ?? '',
-    ).trim();
+    const rawCorrectIndexes = String(row[CORRECT_INDEXES_COL] ?? '').trim();
     const correctIndexesText = toLatinDigits(rawCorrectIndexes);
     const correctOptionIndexes = correctIndexesText
-      ? correctIndexesText
-          .split(/[,;|]/)
-          .map((value) => Number(value.trim()))
+      ? correctIndexesText.split(/[,;|]/).map((value) => Number(value.trim()))
       : [Number(legacyCorrectText)];
     const correctNumber = correctOptionIndexes[0];
     const difficulty = normalizeDifficulty(row[DIFFICULTY_COL]);
@@ -298,9 +288,7 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (
-      new Set(correctOptionIndexes).size !== correctOptionIndexes.length
-    ) {
+    if (new Set(correctOptionIndexes).size !== correctOptionIndexes.length) {
       errors.push({
         row: excelRowNumber,
         message: 'شماره‌ی گزینه‌های صحیح نباید تکراری باشند',
@@ -317,9 +305,7 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
     }
 
     if (
-      correctOptionIndexes.some(
-        (value) => value < 1 || value > options.length,
-      )
+      correctOptionIndexes.some((value) => value < 1 || value > options.length)
     ) {
       errors.push({
         row: excelRowNumber,
@@ -369,8 +355,9 @@ export type ExportableQuestion = {
 export function buildQuestionsExport(questions: ExportableQuestion[]): Buffer {
   const headers = [...HEADERS];
   const rows = questions.map((question) => {
-    const options = Array.from({ length: OPTION_COLUMN_COUNT }, (_, index) =>
-      question.options[index] ?? '',
+    const options = Array.from(
+      { length: OPTION_COLUMN_COUNT },
+      (_, index) => question.options[index] ?? '',
     );
     const indexes =
       question.correctOptionIndexes.length > 0
