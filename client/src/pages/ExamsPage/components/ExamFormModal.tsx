@@ -97,7 +97,7 @@ function ExamFormModal({
       return;
     }
     setShowCustomDuration(!DURATION_PRESETS.includes(durationMinutes));
-  }, [isOpen]);
+  }, [isOpen, durationMinutes]);
 
   const showErrors = attempted || Boolean(validationError);
   const titleError = showErrors && title.trim().length < 2;
