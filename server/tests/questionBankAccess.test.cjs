@@ -138,3 +138,27 @@ test('HTTP: question ID belonging to another bank cannot bypass parent ownership
       );
     assert.equal(f.writes(), 0);
   }));
+
+test('HTTP: legacy bank questions serialize as single-answer while new multi-answer keys round-trip', (t) =>
+  withApi(t, async (request, f) => {
+    const legacy = await request('Instructor:owner', 'GET', '/b1/questions');
+    assert.equal(legacy.status, 200);
+    const legacyQuestion = (await legacy.json()).items[0];
+    assert.equal(legacyQuestion.type, 'SINGLE');
+    assert.deepEqual(legacyQuestion.correctOptionIndexes, [0]);
+
+    const multi = await request('Instructor:owner', 'POST', '/b1/questions', {
+      text: 'Which options are correct?',
+      options: ['A', 'B', 'C'],
+      correctOptionIndex: 0,
+      correctOptionIndexes: [0, 2],
+      type: 'MULTI',
+      difficulty: 'Medium',
+    });
+    assert.equal(multi.status, 201);
+    const saved = await multi.json();
+    assert.equal(saved.type, 'MULTI');
+    assert.deepEqual(saved.correctOptionIndexes, [0, 2]);
+    assert.equal(saved.correctOptionIndex, 0);
+    assert.equal(f.writes(), 1);
+  }));
