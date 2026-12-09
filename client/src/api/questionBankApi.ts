@@ -155,6 +155,20 @@ export function importBankQuestionsFromExcel(
   );
 }
 
+export async function downloadBankQuestionsExport(bankId: string): Promise<void> {
+  const blob = await apiBlobRequest('/banks/' + bankId + '/questions/export', {
+    fallbackMessage: 'خروجی گرفتن از سوال‌ها با خطا مواجه شد',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'خروجی-بانک-سوالات.xlsx';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 // Download with Authorization rather than navigating to an unauthenticated URL.
 export async function downloadBankQuestionTemplate(): Promise<void> {
   const blob = await apiBlobRequest('/banks/import-template', {
