@@ -129,7 +129,10 @@ function ExamFormModal({
           style={{ width: '68%', clipPath: 'ellipse(78% 72% at 18% 0%)' }}
         />
 
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 rounded-full bg-violet-600 px-7 py-2 text-sm font-bold text-white shadow-sm shadow-violet-600/20">
+        <div
+          className="absolute top-0 z-10 rounded-full bg-violet-600 px-7 py-2 text-sm font-bold text-white shadow-sm shadow-violet-600/20"
+          style={{ left: '50%', transform: 'translateX(-50%)' }}
+        >
           {heading}
         </div>
 
