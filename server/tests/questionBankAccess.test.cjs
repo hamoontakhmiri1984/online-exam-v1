@@ -189,6 +189,7 @@ test('HTTP: typed CSV imports persist MULTI and TRUE_FALSE answer keys', (t) =>
     assert.equal(response.status, 201);
     const result = await response.json();
 
+    assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
     assert.equal(result.created.length, 2);
     assert.deepEqual(
       result.created.map((question) => ({
