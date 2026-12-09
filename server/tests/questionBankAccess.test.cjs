@@ -180,18 +180,6 @@ test('HTTP: question ID belonging to another bank cannot bypass parent ownership
 
 test('HTTP: typed CSV imports persist MULTI and TRUE_FALSE answer keys', (t) =>
   withApi(t, async (request, f) => {
-    const csvRows = [
-      'text,o1,o2,o3,o4,o5,o6,correct,difficulty,type,correctIndexes',
-      'Multi question,A,B,C,,,,1,Medium,MULTI,"1,3"',
-      'True false question,True,False,,,,,2,Easy,TRUE_FALSE,2',
-    ];
-    const rawWorkbook = XLSX.read(csvRows.join('\n'), { type: 'string' });
-    const rawRows = XLSX.utils.sheet_to_json(
-      rawWorkbook.Sheets[rawWorkbook.SheetNames[0]],
-      { header: 1, defval: '' },
-    );
-    console.log('typed-import-csv-debug', JSON.stringify(rawRows));
-
     const response = await request(
       'Instructor:owner',
       'POST',
