@@ -96,7 +96,25 @@ for (const viewport of [
     await expect(dialog.getByRole('heading', { name: 'قوانین آزمون' })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'گروه‌های مجاز به دیدن آزمون' })).toBeVisible();
 
+    const grid = dialog.locator('form > div > div.grid').first();
+    const groupsSection = dialog.locator('section[aria-labelledby="exam-groups-heading"]');
+    const [gridBox, groupsBox] = await Promise.all([
+      grid.boundingBox(),
+      groupsSection.boundingBox(),
+    ]);
+    expect(gridBox).not.toBeNull();
+    expect(groupsBox).not.toBeNull();
+    expect(groupsBox!.width).toBeGreaterThanOrEqual(gridBox!.width - 1);
+
     if (viewport.name !== 'mobile') {
+      const [coreBox, rulesBox] = await Promise.all([
+        dialog.locator('section[aria-labelledby="exam-core-heading"]').boundingBox(),
+        dialog.locator('section[aria-labelledby="exam-rules-heading"]').boundingBox(),
+      ]);
+      expect(coreBox).not.toBeNull();
+      expect(rulesBox).not.toBeNull();
+      expect(Math.abs(coreBox!.y - rulesBox!.y)).toBeLessThan(4);
+
       const content = dialog.locator('form > div').first();
       await expect.poll(() =>
         content.evaluate(element => element.scrollHeight <= element.clientHeight + 1),
