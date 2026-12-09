@@ -46,11 +46,21 @@ test('HTTP: anonymous requests are rejected by the real auth middleware', (t) =>
   }));
 test('HTTP: SuperAdmin reads banks/questions but every mutation returns 403 without writes', (t) =>
   withApi(t, async (request, f) => {
-    for (const endpoint of ['/', '/b1', '/b1/questions', '/b1/questions/export']) {
+    for (const endpoint of ['/', '/b1', '/b1/questions']) {
       const res = await request('SuperAdmin:admin', 'GET', endpoint);
       assert.equal(res.status, 200, endpoint);
       assert.ok(await res.json());
     }
+    const exportResponse = await request(
+      'SuperAdmin:admin',
+      'GET',
+      '/b1/questions/export',
+    );
+    assert.equal(exportResponse.status, 200);
+    assert.match(
+      exportResponse.headers.get('content-type') ?? '',
+      /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/,
+    );
     for (const [method, endpoint, body] of mutations) {
       assert.equal(
         (await request('SuperAdmin:admin', method, endpoint, body)).status,
@@ -62,7 +72,12 @@ test('HTTP: SuperAdmin reads banks/questions but every mutation returns 403 with
   }));
 test('HTTP: Student cannot read or mutate any bank endpoint', (t) =>
   withApi(t, async (request, f) => {
-    for (const endpoint of ['/', '/b1', '/b1/questions'])
+    for (const endpoint of [
+      '/',
+      '/b1',
+      '/b1/questions',
+      '/b1/questions/export',
+    ])
       assert.equal((await request('Student:s1', 'GET', endpoint)).status, 403);
     for (const [method, endpoint, body] of mutations)
       assert.equal(
@@ -77,7 +92,11 @@ test('HTTP: another Instructor cannot read or mutate the owner bank', (t) =>
       (await (await request('Instructor:other', 'GET', '/')).json()).items,
       [],
     );
-    for (const endpoint of ['/b1', '/b1/questions'])
+    for (const endpoint of [
+      '/b1',
+      '/b1/questions',
+      '/b1/questions/export',
+    ])
       assert.equal(
         (await request('Instructor:other', 'GET', endpoint)).status,
         403,
@@ -114,6 +133,10 @@ test('HTTP: owner reads and manages own bank and questions', (t) =>
         (await request('Instructor:owner', 'GET', endpoint)).status,
         200,
       );
+    assert.equal(
+      (await request('Instructor:owner', 'GET', '/b1/questions/export')).status,
+      200,
+    );
     for (const [method, endpoint, body] of mutations.filter(
       ([, p]) => !p.endsWith('import-excel'),
     )) {
