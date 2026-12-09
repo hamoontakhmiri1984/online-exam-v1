@@ -121,6 +121,12 @@ for (const viewport of [
       ).toBe(true);
     }
 
+    const customDuration = dialog.getByRole('spinbutton', {
+      name: 'مدت آزمون به دقیقه',
+    });
+    await expect(customDuration).toHaveValue('45');
+    await customDuration.fill('50');
+
     const multiScoring = dialog.getByRole('combobox', {
       name: 'روش نمره‌دهی سؤال‌های چندپاسخی',
     });
@@ -146,7 +152,7 @@ for (const viewport of [
     await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0]).toMatchObject({
-      multiAnswerScoring: 'PARTIAL_CREDIT',
+      durationMinutes: 50,\n      multiAnswerScoring: 'PARTIAL_CREDIT',
       negativeMarkingPenalty: 0.25,
       groupIds: ['group-1'],
     });
