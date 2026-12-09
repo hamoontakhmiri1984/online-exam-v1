@@ -52,8 +52,11 @@ export default function QuestionEditorFields({
       const next = selectedIndexes.includes(index)
         ? selectedIndexes.filter((item) => item !== index)
         : [...selectedIndexes, index].sort((a, b) => a - b);
-      onCorrectOptionIndexesChange?.(next);
-      onCorrectOptionChange(next[0] ?? 0);
+      if (onCorrectOptionIndexesChange) {
+        onCorrectOptionIndexesChange(next);
+      } else {
+        onCorrectOptionChange(next[0] ?? 0);
+      }
       return;
     }
     onCorrectOptionChange(index);
