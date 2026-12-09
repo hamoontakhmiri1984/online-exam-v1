@@ -7,16 +7,14 @@ export const createQuestionSchema = z
     text: z.string().min(2).max(5000),
     options: z.array(z.string().min(1).max(1000)).min(2).max(10),
     correctOptionIndex: z.number().int().min(0),
-    correctOptionIndexes: z
-      .array(z.number().int().min(0))
-      .max(10)
-      .optional(),
+    correctOptionIndexes: z.array(z.number().int().min(0)).max(10).optional(),
     type: questionTypeSchema.default('SINGLE'),
     difficulty: z.enum(['Easy', 'Medium', 'Hard']).default('Medium'),
   })
   .superRefine((data, ctx) => {
-    const correctIndexes =
-      data.correctOptionIndexes ?? [data.correctOptionIndex];
+    const correctIndexes = data.correctOptionIndexes ?? [
+      data.correctOptionIndex,
+    ];
     const uniqueIndexes = new Set(correctIndexes);
 
     if (uniqueIndexes.size !== correctIndexes.length) {
@@ -78,8 +76,9 @@ export const createQuestionSchema = z
   })
   .transform((data) => ({
     ...data,
-    correctOptionIndexes:
-      data.correctOptionIndexes ?? [data.correctOptionIndex],
+    correctOptionIndexes: data.correctOptionIndexes ?? [
+      data.correctOptionIndex,
+    ],
   }));
 
 export const updateQuestionSchema = createQuestionSchema;
