@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import {
   MAX_IMPORT_ROWS,
   MAX_SHEET_ROWS,
+  buildQuestionImportTemplate,
   buildQuestionsExport,
   parseQuestionsExcel,
 } from '../src/lib/questionExcel';
@@ -158,6 +159,24 @@ test('خروجی Excel انواع سوال و همه پاسخ‌های صحیح 
     [
       { type: 'MULTI', correctOptionIndexes: [0, 2] },
       { type: 'TRUE_FALSE', correctOptionIndexes: [1] },
+    ],
+  );
+});
+
+test('قالب دانلودی شامل مثال‌های معتبر از هر سه نوع سؤال است', () => {
+  const result = parseQuestionsExcel(buildQuestionImportTemplate());
+
+  assert.equal(result.errors.length, 0);
+  assert.deepEqual(
+    result.questions.map((question) => ({
+      type: question.type,
+      correctOptionIndexes: question.correctOptionIndexes,
+    })),
+    [
+      { type: 'SINGLE', correctOptionIndexes: [0] },
+      { type: 'SINGLE', correctOptionIndexes: [2] },
+      { type: 'MULTI', correctOptionIndexes: [0, 2, 4] },
+      { type: 'TRUE_FALSE', correctOptionIndexes: [0] },
     ],
   );
 });
