@@ -5,6 +5,7 @@ import { DURATION_PRESETS } from '../../../hooks/useExamFormModal';
 import CategorySelect from '../../../components/CategorySelect/CategorySelect';
 import PersianDatePicker from '../../../components/PersianDatePicker/PersianDatePicker';
 import TimePicker from '../../../components/TimePicker/TimePicker';
+import UiSelect from '../../../components/UiSelect';
 import type { Group } from '../../../api/groupApi';
 import type { MultiAnswerScoring } from '../../../api/examApi';
 
@@ -93,11 +94,13 @@ function ExamFormModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      medium
+      wide
+      tall
+      scrollBody
       label={isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
     >
-      <div dir="rtl">
-        <header className="mb-3 flex items-center justify-between gap-3 border-b border-violet-100 pb-3 dark:border-violet-400/15">
+      <div dir="rtl" className="flex h-full min-h-0 flex-col">
+        <header className="mb-4 flex shrink-0 items-center gap-3 border-b border-violet-100 pb-4 dark:border-violet-400/15">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
               <CalendarClock size={19} />
@@ -118,9 +121,10 @@ function ExamFormModal({
             setAttempted(true);
             onSubmit(event);
           }}
-          className="flex flex-col gap-3"
+          className="flex min-h-0 flex-1 flex-col"
           noValidate
         >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pb-4 pt-1">
           {((validationError && !hasInlineFieldErrors) || saveError) && (
             <div className="space-y-1.5">
               {validationError && !hasInlineFieldErrors && (
@@ -291,30 +295,42 @@ function ExamFormModal({
           <section className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/70 p-3 dark:border-violet-400/15 dark:bg-violet-500/10">
             <div>
               <label htmlFor="multi-answer-scoring" className={labelClassName}>روش نمره‌دهی سؤال‌های چندپاسخی</label>
-              <select id="multi-answer-scoring" value={multiAnswerScoring} onChange={(event) => onMultiAnswerScoringChange(event.target.value as MultiAnswerScoring)} className={fieldClassName}>
+              <UiSelect
+                id="multi-answer-scoring"
+                aria-label="روش نمره‌دهی سؤال‌های چندپاسخی"
+                value={multiAnswerScoring}
+                onChange={(event) => onMultiAnswerScoringChange(event.target.value as MultiAnswerScoring)}
+                className="w-full"
+              >
                 <option value="ALL_OR_NOTHING">همه یا هیچ</option>
                 <option value="PARTIAL_CREDIT">نمره نسبی، بدون جریمه</option>
                 <option value="PARTIAL_WITH_PENALTY">نمره نسبی همراه جریمه گزینه غلط</option>
-              </select>
+              </UiSelect>
               <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {multiAnswerScoring === 'ALL_OR_NOTHING' ? 'فقط انتخاب دقیق همه گزینه‌های درست امتیاز کامل دارد.' : multiAnswerScoring === 'PARTIAL_CREDIT' ? 'گزینه‌های درست امتیاز نسبی می‌گیرند؛ گزینه غلط جریمه ندارد.' : 'گزینه‌های درست امتیاز نسبی دارند و انتخاب گزینه غلط از امتیاز کم می‌کند.'}
               </p>
             </div>
             <div>
               <label htmlFor="negative-marking" className={labelClassName}>ضریب جریمه پاسخ اشتباه</label>
-              <select id="negative-marking" value={negativeMarkingPenalty} onChange={(event) => onNegativeMarkingPenaltyChange(Number(event.target.value))} className={fieldClassName}>
-                <option value={0}>بدون نمره منفی</option>
-                <option value={0.25}>یک‌چهارم امتیاز سؤال</option>
-                <option value={0.3333}>یک‌سوم امتیاز سؤال</option>
-                <option value={0.5}>نصف امتیاز سؤال</option>
-                <option value={1}>کل امتیاز سؤال</option>
-              </select>
+              <UiSelect
+                id="negative-marking"
+                aria-label="ضریب جریمه پاسخ اشتباه"
+                value={String(negativeMarkingPenalty)}
+                onChange={(event) => onNegativeMarkingPenaltyChange(Number(event.target.value))}
+                className="w-full"
+              >
+                <option value="0">بدون نمره منفی</option>
+                <option value="0.25">یک‌چهارم امتیاز سؤال</option>
+                <option value="0.3333">یک‌سوم امتیاز سؤال</option>
+                <option value="0.5">نصف امتیاز سؤال</option>
+                <option value="1">کل امتیاز سؤال</option>
+              </UiSelect>
               <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">پاسخ بدون انتخاب جریمه ندارد؛ مقدار جریمه فقط برای پاسخ اشتباه است.</p>
             </div>
           </section>
 
-          <section className="min-w-0">
-            <div className="mb-2 flex items-center justify-between gap-2">
+          <section className="min-w-0 rounded-xl border border-slate-200 bg-white/70 p-3 dark:border-slate-700 dark:bg-slate-800/35">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <UsersRound size={15} className="text-violet-500" />
                 گروه‌های مجاز به دیدن آزمون
@@ -338,7 +354,7 @@ function ExamFormModal({
                 هنوز هیچ گروهی نساخته‌اید؛ ابتدا از صفحه گروه‌ها یک گروه بسازید.
               </p>
             ) : (
-              <div className="grid max-h-24 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-1.5 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-2">
+              <div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-2 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-2">
                 {availableGroups.map((group) => {
                   const checked = groupIds.includes(group.id);
                   return (
@@ -364,8 +380,9 @@ function ExamFormModal({
               </div>
             )}
           </section>
+          </div>
 
-          <footer className="ui-equal-actions border-t border-slate-100 pt-2.5 dark:border-slate-800">
+          <footer className="ui-equal-actions shrink-0 border-t border-slate-100 bg-white/95 pt-3 dark:border-slate-800 dark:bg-gray-900/95">
             <button
               type="submit"
               disabled={isSubmitting}
