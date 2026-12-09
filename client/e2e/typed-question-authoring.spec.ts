@@ -105,7 +105,8 @@ test('instructor creates, reopens, edits and preserves MULTI and TRUE_FALSE exam
   // Create a MULTI question and verify the full answer-key payload.
   await page.getByRole('button', { name: /نوشتن سؤال/ }).click();
   let dialog = page.getByRole('dialog', { name: 'نوشتن و ویرایش سؤال' });
-  await dialog.getByRole('combobox', { name: 'نوع سؤال' }).selectOption('MULTI');
+  await dialog.getByRole('combobox', { name: 'نوع سؤال' }).click();
+  await dialog.getByRole('option', { name: 'چندپاسخی', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'متن سوال' }).fill('کدام موارد جزو مهره‌داران هستند؟');
   await dialog.getByRole('button', { name: 'افزودن گزینه' }).click();
   await dialog.getByRole('textbox', { name: 'گزینه 1' }).fill('ماهی');
@@ -152,7 +153,8 @@ test('instructor creates, reopens, edits and preserves MULTI and TRUE_FALSE exam
   // Create TRUE_FALSE and ensure the two options are fixed and the answer remains singular.
   await page.getByRole('button', { name: /نوشتن سؤال/ }).click();
   dialog = page.getByRole('dialog', { name: 'نوشتن و ویرایش سؤال' });
-  await dialog.getByRole('combobox', { name: 'نوع سؤال' }).selectOption('TRUE_FALSE');
+  await dialog.getByRole('combobox', { name: 'نوع سؤال' }).click();
+  await dialog.getByRole('option', { name: 'درست / نادرست', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'متن سوال' }).fill('همه پستانداران خون‌گرم هستند.');
   await expect(dialog.getByRole('textbox', { name: 'گزینه 1' })).toHaveValue('درست');
   await expect(dialog.getByRole('textbox', { name: 'گزینه 1' })).toHaveAttribute('readonly', '');
