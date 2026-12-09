@@ -67,7 +67,7 @@ export default function UiSelect({ className = '', children, value, defaultValue
             // can scroll the document even though the menu is absolutely placed.
             onMouseDown={event => event.preventDefault()}
             onMouseEnter={() => setActive(index)} onClick={() => choose(choice)}
-            className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-right text-sm transition-colors disabled:opacity-40 ${active === index ? 'bg-brand-100 text-brand-ink dark:bg-brand-500/10' : 'text-slate-700 hover:bg-brand-50 dark:text-slate-200 dark:hover:bg-brand-500/10'}`}>
+            className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-right text-sm transition-colors disabled:opacity-40 ${active === index ? 'bg-brand-100 text-brand-ink dark:bg-slate-700' : 'text-slate-700 hover:bg-brand-50 dark:text-slate-200 dark:hover:bg-slate-700'}`}>
             <span>{choice.label}</span>{choice.value === selected && <Check size={15} className="text-brand-ink" />}
           </button>
         ))}
