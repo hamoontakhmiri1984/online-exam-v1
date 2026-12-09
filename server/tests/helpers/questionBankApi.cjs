@@ -25,6 +25,8 @@ function fixture(overrides = {}) {
     text: 'Question?',
     options: ['A', 'B'],
     correctOptionIndex: 0,
+    correctOptionIndexes: [0],
+    type: 'SINGLE',
     difficulty: 'Easy',
   };
   const prisma = {
