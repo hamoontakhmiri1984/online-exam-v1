@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { addQuestion, addQuestionsBulk, addQuestionsFromBank } from '../src/api/questionApi';
 import QuestionSources from '../src/pages/QuestionsPage/components/QuestionSources';
@@ -172,6 +172,99 @@ test('server question bank XLSX export round-trips MULTI and TRUE_FALSE keys', a
       },
     ],
   );
+});
+
+function findElements(
+  node: ReactNode,
+  type: string,
+): ReactElement[] {
+  if (Array.isArray(node)) {
+    return node.flatMap((child) => findElements(child, type));
+  }
+  if (!isValidElement(node)) return [];
+
+  const element = node as ReactElement<{ children?: ReactNode }>;
+  return [
+    ...(element.type === type ? [element] : []),
+    ...findElements(element.props.children, type),
+  ];
+}
+
+test('MULTI authoring uses independent checkboxes and preserves the complete answer key', () => {
+  const changes: number[][] = [];
+  const tree = QuestionEditorFields({
+    text: 'Which answers are correct?',
+    options: ['A', 'B', 'C'],
+    correctOptionIndex: 0,
+    correctOptionIndexes: [0],
+    questionType: 'MULTI',
+    onQuestionTypeChange: () => {},
+    onCorrectOptionIndexesChange: (indexes) => changes.push(indexes),
+    onTextChange: () => {},
+    onOptionChange: () => {},
+    onCorrectOptionChange: () => {},
+    onAddOption: () => {},
+    onRemoveOption: () => {},
+  });
+
+  const answerControls = findElements(tree, 'input').filter(
+    (element) => element.props.type === 'checkbox',
+  );
+  assert.equal(answerControls.length, 3);
+  assert.deepEqual(
+    answerControls.map((element) => element.props.checked),
+    [true, false, false],
+  );
+
+  const selectSecond = answerControls[1].props.onChange as () => void;
+  selectSecond();
+  assert.deepEqual(changes[0], [0, 1]);
+
+  const deselectFirst = answerControls[0].props.onChange as () => void;
+  deselectFirst();
+  assert.deepEqual(changes[1], []);
+});
+
+test('TRUE_FALSE authoring locks the two choices and exposes one radio answer', () => {
+  const changes: number[][] = [];
+  const tree = QuestionEditorFields({
+    text: 'The Earth orbits the Sun.',
+    options: ['درست', 'نادرست'],
+    correctOptionIndex: 0,
+    correctOptionIndexes: [0],
+    questionType: 'TRUE_FALSE',
+    onQuestionTypeChange: () => {},
+    onCorrectOptionIndexesChange: (indexes) => changes.push(indexes),
+    onTextChange: () => {},
+    onOptionChange: () => {},
+    onCorrectOptionChange: () => {},
+    onAddOption: () => {},
+    onRemoveOption: () => {},
+  });
+
+  const controls = findElements(tree, 'input');
+  const answers = controls.filter((element) => element.props.type === 'radio');
+  const optionFields = controls.filter(
+    (element) => typeof element.props['aria-label'] === 'string'
+      && String(element.props['aria-label']).startsWith('گزینه '),
+  );
+
+  assert.equal(answers.length, 2);
+  assert.deepEqual(
+    answers.map((element) => element.props.checked),
+    [true, false],
+  );
+  assert.equal(optionFields.length, 2);
+  assert.deepEqual(
+    optionFields.map((element) => element.props.value),
+    ['درست', 'نادرست'],
+  );
+  assert.ok(optionFields.every((element) => element.props.readOnly));
+
+  const buttons = findElements(tree, 'button');
+  assert.equal(buttons.length, 0);
+  (answers[1].props.onChange as () => void)();
+  assert.deepEqual(changes[0], [1]);
 });
 
 test('question text and option validation reports each missing textbox separately', () => {
