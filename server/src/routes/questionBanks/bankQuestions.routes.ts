@@ -12,7 +12,10 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
-import { parseQuestionsExcel } from '../../lib/questionExcel';
+import {
+  buildQuestionsExport,
+  parseQuestionsExcel,
+} from '../../lib/questionExcel';
 import { withQuotaForRole } from '../../lib/quota';
 
 import {
@@ -23,6 +26,47 @@ import {
 
 const router = Router();
 router.use(requireAuth, requireRole('Instructor', 'SuperAdmin'));
+
+router.get(
+  '/:bankId/questions/export',
+  asyncHandler(async (req, res) => {
+    const { role, sub } = req.user!;
+    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    if (!bank) throw notFound('بانک سوال یافت نشد');
+    if (!allowed) throw forbidden();
+
+    const questions = await prisma.question.findMany({
+      where: { bankId: bank.id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        text: true,
+        options: true,
+        correctOptionIndex: true,
+        correctOptionIndexes: true,
+        type: true,
+        difficulty: true,
+      },
+    });
+    const buffer = buildQuestionsExport(
+      questions.map((question) => ({
+        ...question,
+        correctOptionIndexes:
+          question.correctOptionIndexes.length > 0
+            ? question.correctOptionIndexes
+            : [question.correctOptionIndex],
+      })),
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="question-bank-export.xlsx"',
+    );
+    res.send(buffer);
+  }),
+);
 
 router.get(
   '/:bankId/questions',
