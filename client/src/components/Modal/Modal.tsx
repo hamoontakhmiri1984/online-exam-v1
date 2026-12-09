@@ -7,6 +7,8 @@ type ModalProps = {
   children: React.ReactNode;
   label?: string;
   wide?: boolean;
+  extraWide?: boolean;
+  extraTall?: boolean;
   medium?: boolean;
   tall?: boolean;
   scrollBody?: boolean;
@@ -20,6 +22,8 @@ function Modal({
   children,
   label = 'پنجرهٔ گفتگو',
   wide = false,
+  extraWide = false,
+  extraTall = false,
   medium = false,
   tall = false,
   scrollBody = false,
@@ -82,7 +86,7 @@ function Modal({
 
   if (!isOpen) return null;
 
-  const widthClass = wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
+  const widthClass = extraWide ? 'max-w-4xl' : wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
   const heightClass = tall
     ? 'min-h-[min(38rem,calc(100dvh-2rem))]'
     : '';
@@ -98,6 +102,7 @@ function Modal({
     >
       {scrollBody ? (
         <div
+          style={extraTall ? { height: 'min(48rem, calc(100dvh - 2rem))' } : undefined}
           className={`flex h-[min(44rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
         >
           {!hideCloseButton && (
