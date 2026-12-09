@@ -8,7 +8,7 @@ function typedCsvForm() {
     'text,o1,o2,o3,o4,o5,o6,correct,difficulty,type,correctIndexes',
     'Multi question,A,B,C,,,,1,Medium,MULTI,"1,3"',
     'True false question,True,False,,,,,2,Easy,TRUE_FALSE,2',
-  ].join('\\n');
+  ].join('\n');
   const form = new FormData();
   form.append(
     'file',
@@ -225,7 +225,7 @@ test('HTTP: typed question export produces a valid XLSX with every correct answe
       assert.equal(response.status, 200);
       assert.match(
         response.headers.get('content-type') ?? '',
-        /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/,
+        /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/,
       );
 
       const bytes = Buffer.from(await response.arrayBuffer());
