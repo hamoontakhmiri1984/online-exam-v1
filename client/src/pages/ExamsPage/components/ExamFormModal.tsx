@@ -95,6 +95,7 @@ function ExamFormModal({
       isOpen={isOpen}
       onClose={onClose}
       extraWide
+      extraTall
       tall
       scrollBody
       label={isEditing ? 'ویرایش آزمون' : 'آزمون جدید'}
