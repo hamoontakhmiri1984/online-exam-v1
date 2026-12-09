@@ -132,7 +132,7 @@ test('instructor creates, reopens, edits and preserves MULTI and TRUE_FALSE exam
   await expect(page.getByText('کدام موارد جزو مهره‌داران هستند؟')).toBeVisible();
   await page.getByRole('button', { name: 'ویرایش سوال' }).first().click();
   dialog = page.getByRole('dialog', { name: 'نوشتن و ویرایش سؤال' });
-  await expect(dialog.getByRole('combobox', { name: 'نوع سؤال' })).toHaveValue('MULTI');
+  await expect(dialog.getByRole('combobox', { name: 'نوع سؤال' })).toHaveText('چندپاسخی');
   await expect(dialog.getByRole('checkbox', { name: 'گزینه 1 پاسخ صحیح است' })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'گزینه 2 پاسخ صحیح است' })).not.toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'گزینه 3 پاسخ صحیح است' })).toBeChecked();
@@ -180,7 +180,7 @@ test('instructor creates, reopens, edits and preserves MULTI and TRUE_FALSE exam
   await expect(page.getByText('همه پستانداران خون‌گرم هستند.')).toBeVisible();
   await page.getByRole('button', { name: 'ویرایش سوال' }).nth(1).click();
   dialog = page.getByRole('dialog', { name: 'نوشتن و ویرایش سؤال' });
-  await expect(dialog.getByRole('combobox', { name: 'نوع سؤال' })).toHaveValue('TRUE_FALSE');
+  await expect(dialog.getByRole('combobox', { name: 'نوع سؤال' })).toHaveText('درست / نادرست');
   await expect(dialog.getByRole('radio', { name: 'گزینه 1 جواب درست است' })).not.toBeChecked();
   await expect(dialog.getByRole('radio', { name: 'گزینه 2 جواب درست است' })).toBeChecked();
   await expect(dialog.getByRole('textbox', { name: 'گزینه 1' })).toHaveAttribute('readonly', '');
