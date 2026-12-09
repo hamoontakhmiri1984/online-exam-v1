@@ -5,6 +5,7 @@ import {
   apiMultipartRequest,
   apiBlobRequest,
 } from '../lib/apiClient';
+import type { QuestionType } from './questionApi';
 
 export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -23,6 +24,8 @@ export type BankQuestion = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes?: number[];
+  type?: QuestionType;
   difficulty: QuestionDifficulty;
 };
 
@@ -35,11 +38,13 @@ export type BankQuestionInput = {
   text: string;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes?: number[];
+  type?: QuestionType;
   difficulty?: QuestionDifficulty;
 };
 
 export function getQuestionBanksPage(query: ListQuery = {}): Promise<ListPage<QuestionBank>> {
-  return apiRequest<ListPage<QuestionBank>>(`/banks${listQueryString(query)}`);
+  return apiRequest<ListPage<QuestionBank>>('/banks' + listQueryString(query));
 }
 
 export function getQuestionBanks(): Promise<QuestionBank[]> {
@@ -47,7 +52,7 @@ export function getQuestionBanks(): Promise<QuestionBank[]> {
 }
 
 export function getQuestionBankById(bankId: string): Promise<QuestionBank> {
-  return apiRequest<QuestionBank>(`/banks/${bankId}`);
+  return apiRequest<QuestionBank>('/banks/' + bankId);
 }
 
 export function createQuestionBank(
@@ -63,20 +68,20 @@ export function updateQuestionBank(
   bankId: string,
   input: QuestionBankInput
 ): Promise<QuestionBank> {
-  return apiRequest<QuestionBank>(`/banks/${bankId}`, {
+  return apiRequest<QuestionBank>('/banks/' + bankId, {
     method: 'PUT',
     body: input,
   });
 }
 
 export function deleteQuestionBank(bankId: string): Promise<void> {
-  return apiRequest<void>(`/banks/${bankId}`, {
+  return apiRequest<void>('/banks/' + bankId, {
     method: 'DELETE',
   });
 }
 
 export function getBankQuestionsPage(bankId: string, query: ListQuery = {}): Promise<ListPage<BankQuestion>> {
-  return apiRequest<ListPage<BankQuestion>>(`/banks/${bankId}/questions${listQueryString(query)}`);
+  return apiRequest<ListPage<BankQuestion>>('/banks/' + bankId + '/questions' + listQueryString(query));
 }
 
 export function getBankQuestions(bankId: string): Promise<BankQuestion[]> {
@@ -87,7 +92,7 @@ export function createBankQuestion(
   bankId: string,
   input: BankQuestionInput
 ): Promise<BankQuestion> {
-  return apiRequest<BankQuestion>(`/banks/${bankId}/questions`, {
+  return apiRequest<BankQuestion>('/banks/' + bankId + '/questions', {
     method: 'POST',
     body: input,
   });
@@ -101,7 +106,7 @@ export function createBankQuestionsBulk(
     return Promise.resolve([]);
   }
 
-  return apiRequest<BankQuestion[]>(`/banks/${bankId}/questions/bulk`, {
+  return apiRequest<BankQuestion[]>('/banks/' + bankId + '/questions/bulk', {
     method: 'POST',
     body: questions,
   });
@@ -112,7 +117,7 @@ export function updateBankQuestion(
   questionId: string,
   input: BankQuestionInput
 ): Promise<BankQuestion> {
-  return apiRequest<BankQuestion>(`/banks/${bankId}/questions/${questionId}`, {
+  return apiRequest<BankQuestion>('/banks/' + bankId + '/questions/' + questionId, {
     method: 'PUT',
     body: input,
   });
@@ -122,7 +127,7 @@ export function deleteBankQuestion(
   bankId: string,
   questionId: string
 ): Promise<void> {
-  return apiRequest<void>(`/banks/${bankId}/questions/${questionId}`, {
+  return apiRequest<void>('/banks/' + bankId + '/questions/' + questionId, {
     method: 'DELETE',
   });
 }
@@ -144,9 +149,9 @@ export function importBankQuestionsFromExcel(
   const formData = new FormData();
   formData.append('file', file);
   return apiMultipartRequest<BankQuestionImportResult>(
-    `/banks/${bankId}/questions/import-excel`,
+    '/banks/' + bankId + '/questions/import-excel',
     formData,
-    { fallbackMessage: (status) => `درخواست با خطا مواجه شد (${status})` }
+    { fallbackMessage: (status) => 'درخواست با خطا مواجه شد (' + status + ')' }
   );
 }
 
