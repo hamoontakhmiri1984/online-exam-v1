@@ -269,9 +269,7 @@ function ExamFormModal({
 
                 <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-2.5 dark:border-violet-400/15 dark:bg-violet-500/[0.05]">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <label htmlFor="exam-duration" className={labelClassName}>
-                      مدت آزمون (دقیقه)
-                    </label>
+                    <span className={labelClassName}>مدت آزمون (دقیقه)</span>
                     <button
                       type="button"
                       onClick={() => setShowCustomDuration((value) => !value)}
