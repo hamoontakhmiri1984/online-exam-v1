@@ -457,7 +457,7 @@ function ExamFormModal({
                           type="checkbox"
                           checked={checked}
                           onChange={() => onToggleGroup(group.id)}
-                          className="h-4 w-4 shrink-0 rounded accent-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500"
+                          className="h-4 w-4 shrink-0 rounded accent-brand-ink focus-visible:outline-2 focus-visible:outline-brand-500"
                         />
                         <span className="min-w-0 flex-1 truncate">
                           {group.name}
