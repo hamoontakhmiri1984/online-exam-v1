@@ -86,7 +86,7 @@ function Modal({
 
   if (!isOpen) return null;
 
-  const widthClass = extraWide ? 'max-w-5xl' : wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
+  const widthClass = extraWide ? 'max-w-6xl' : wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
   const heightClass = tall
     ? 'min-h-[min(38rem,calc(100dvh-2rem))]'
     : '';
