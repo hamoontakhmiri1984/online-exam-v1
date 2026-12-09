@@ -174,16 +174,21 @@ test('server question bank XLSX export round-trips MULTI and TRUE_FALSE keys', a
   );
 });
 
+type TestElementProps = {
+  children?: ReactNode;
+  [key: string]: unknown;
+};
+
 function findElements(
   node: ReactNode,
   type: string,
-): ReactElement[] {
+): Array<ReactElement<TestElementProps>> {
   if (Array.isArray(node)) {
     return node.flatMap((child) => findElements(child, type));
   }
   if (!isValidElement(node)) return [];
 
-  const element = node as ReactElement<{ children?: ReactNode }>;
+  const element = node as ReactElement<TestElementProps>;
   return [
     ...(element.type === type ? [element] : []),
     ...findElements(element.props.children, type),
