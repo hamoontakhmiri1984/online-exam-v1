@@ -50,7 +50,7 @@ const labelClassName =
   'mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300';
 
 const fieldClassName =
-  'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-brand-200 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-500/10';
+  'min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-brand-200 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-slate-700';
 
 const panelClassName =
   'min-w-0 rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-gray-900 sm:p-3.5';
@@ -142,11 +142,11 @@ function ExamFormModal({
               type="button"
               onClick={onClose}
               aria-label="بستن"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-500/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand-200 bg-white/80 text-slate-500 transition hover:bg-brand-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <X size={17} />
             </button>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-ink shadow-sm dark:bg-brand-500/10 dark:text-brand-300">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-ink shadow-sm dark:bg-slate-800 dark:text-brand-300">
               <ClipboardCheck size={23} />
             </span>
           </div>
@@ -269,7 +269,7 @@ function ExamFormModal({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 dark:border-slate-700 dark:bg-brand-500/10">
+                <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 dark:border-slate-700 dark:bg-slate-800">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className={labelClassName}>مدت آزمون (دقیقه)</span>
                     <button
@@ -278,7 +278,7 @@ function ExamFormModal({
                       aria-pressed={showCustomDuration}
                       className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${showCustomDuration
                         ? 'ui-primary-gradient text-white'
-                        : 'text-brand-ink hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-brand-500/10'
+                        : 'text-brand-ink hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-slate-700'
                       }`}
                     >
                       مدت دلخواه
@@ -297,7 +297,7 @@ function ExamFormModal({
                         aria-pressed={durationMinutes === preset && !showCustomDuration}
                         className={`min-h-10 min-w-0 flex-1 rounded-full px-3 text-xs font-semibold transition ${durationMinutes === preset && !showCustomDuration
                           ? 'ui-primary-gradient text-white shadow-sm shadow-brand-600/20'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-brand-500/10'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
                         }`}
                       >
                         {preset.toLocaleString('fa-IR')}
@@ -337,7 +337,7 @@ function ExamFormModal({
                   <ShieldCheck size={18} className="shrink-0 text-brand-ink dark:text-brand-300" />
                 </div>
 
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-slate-700 dark:bg-brand-500/10">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       اجازه مرور پاسخ‌ها
@@ -449,8 +449,8 @@ function ExamFormModal({
                       <label
                         key={group.id}
                         className={`flex min-w-0 min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${checked
-                          ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-slate-700 dark:bg-brand-500/10 dark:text-brand-200'
-                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-brand-500/10'
+                          ? 'border-brand-300 bg-brand-50 text-brand-ink dark:border-slate-700 dark:bg-slate-800 dark:text-brand-200'
+                          : 'border-slate-200 bg-white/80 text-slate-600 hover:border-brand-200 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700'
                         }`}
                       >
                         <input
