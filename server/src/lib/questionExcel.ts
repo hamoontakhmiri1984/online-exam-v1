@@ -41,9 +41,45 @@ const EXAMPLE_ROWS: (string | number)[][] = [
     'SINGLE',
     '1',
   ],
-  ['کدام گزینه عدد اول است؟', '4', '6', '7', '9', '10', '', 3, 'Medium', 'SINGLE', '3'],
-  ['کدام موارد عدد زوج هستند؟', '2', '3', '4', '5', '6', '', 1, 'Medium', 'MULTI', '1,3,5'],
-  ['زمین به دور خورشید می‌چرخد.', 'درست', 'نادرست', '', '', '', '', 1, 'Easy', 'TRUE_FALSE', '1'],
+  [
+    'کدام گزینه عدد اول است؟',
+    '4',
+    '6',
+    '7',
+    '9',
+    '10',
+    '',
+    3,
+    'Medium',
+    'SINGLE',
+    '3',
+  ],
+  [
+    'کدام موارد عدد زوج هستند؟',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '',
+    1,
+    'Medium',
+    'MULTI',
+    '1,3,5',
+  ],
+  [
+    'زمین به دور خورشید می‌چرخد.',
+    'درست',
+    'نادرست',
+    '',
+    '',
+    '',
+    '',
+    1,
+    'Easy',
+    'TRUE_FALSE',
+    '1',
+  ],
 ];
 
 export function buildQuestionImportTemplate(): Buffer {
@@ -112,7 +148,10 @@ function rowLimitError(): ReturnType<typeof badRequest> {
 
 // Return valid rows and row-specific errors; do not silently truncate oversized files.
 export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
-  if (!isBinarySpreadsheet(buffer) && countTextLines(buffer) > MAX_SHEET_ROWS) {
+  if (
+    !isBinarySpreadsheet(buffer) &&
+    countTextLines(buffer) > MAX_SHEET_ROWS
+  ) {
     throw rowLimitError();
   }
 
@@ -137,7 +176,10 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
   const usedRange = sheetRef ? XLSX.utils.decode_range(sheetRef) : null;
 
   // Reject truncated sheets rather than importing only the visible prefix.
-  if (sheet['!fullref'] || (usedRange && usedRange.e.r + 1 > MAX_SHEET_ROWS)) {
+  if (
+    sheet['!fullref'] ||
+    (usedRange && usedRange.e.r + 1 > MAX_SHEET_ROWS)
+  ) {
     throw rowLimitError();
   }
 
@@ -148,7 +190,10 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
         defval: '',
         range: {
           s: { r: 0, c: 0 },
-          e: { r: usedRange.e.r, c: Math.max(usedRange.e.c, CORRECT_INDEXES_COL) },
+          e: {
+            r: usedRange.e.r,
+            c: Math.max(usedRange.e.c, CORRECT_INDEXES_COL),
+          },
         },
       })
     : [];
@@ -189,12 +234,18 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
     const legacyCorrectText = toLatinDigits(
       String(row[CORRECT_INDEX_COL] ?? '').trim(),
     );
-    const typeText = String(row[TYPE_COL] ?? 'SINGLE').trim().toUpperCase();
+    const typeText = String(row[TYPE_COL] ?? 'SINGLE')
+      .trim()
+      .toUpperCase();
     const type = typeText || 'SINGLE';
-    const rawCorrectIndexes = String(row[CORRECT_INDEXES_COL] ?? '').trim();
+    const rawCorrectIndexes = String(
+      row[CORRECT_INDEXES_COL] ?? '',
+    ).trim();
     const correctIndexesText = toLatinDigits(rawCorrectIndexes);
     const correctOptionIndexes = correctIndexesText
-      ? correctIndexesText.split(/[,;|]/).map((value) => Number(value.trim()))
+      ? correctIndexesText
+          .split(/[,;|]/)
+          .map((value) => Number(value.trim()))
       : [Number(legacyCorrectText)];
     const correctNumber = correctOptionIndexes[0];
     const difficulty = normalizeDifficulty(row[DIFFICULTY_COL]);
@@ -247,7 +298,9 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (new Set(correctOptionIndexes).size !== correctOptionIndexes.length) {
+    if (
+      new Set(correctOptionIndexes).size !== correctOptionIndexes.length
+    ) {
       errors.push({
         row: excelRowNumber,
         message: 'شماره‌ی گزینه‌های صحیح نباید تکراری باشند',
@@ -263,7 +316,11 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (correctOptionIndexes.some((value) => value < 1 || value > options.length)) {
+    if (
+      correctOptionIndexes.some(
+        (value) => value < 1 || value > options.length,
+      )
+    ) {
       errors.push({
         row: excelRowNumber,
         message: `شماره‌ی گزینه‌های صحیح باید بین ۱ و ${options.length.toLocaleString(
@@ -299,7 +356,6 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
 
   return { questions, errors };
 }
-
 
 export type ExportableQuestion = {
   text: string;
