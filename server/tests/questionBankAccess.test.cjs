@@ -59,7 +59,7 @@ test('HTTP: SuperAdmin reads banks/questions but every mutation returns 403 with
     assert.equal(exportResponse.status, 200);
     assert.match(
       exportResponse.headers.get('content-type') ?? '',
-      /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/,
+      /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/,
     );
     for (const [method, endpoint, body] of mutations) {
       assert.equal(
