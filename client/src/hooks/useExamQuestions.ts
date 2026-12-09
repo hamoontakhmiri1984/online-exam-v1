@@ -11,7 +11,8 @@ import {
 } from '../api/questionApi';
 import { ApiError } from '../lib/apiClient';
 
-type Input = Pick<Question, 'text' | 'options' | 'correctOptionIndex'>;
+type Input = Pick<Question, 'text' | 'options' | 'correctOptionIndex'> &
+  Partial<Pick<Question, 'correctOptionIndexes' | 'type'>>;
 export default function useExamQuestions(examId: string) {
   const [exam, setExam] = useState<Exam>();
   const [questions, setQuestions] = useState<Question[]>([]);
