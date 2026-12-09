@@ -87,9 +87,6 @@ function Modal({
   if (!isOpen) return null;
 
   const widthClass = extraWide ? 'max-w-4xl' : wide ? 'max-w-3xl' : medium ? 'max-w-lg' : 'max-w-md';
-  const scrollHeightClass = extraTall
-    ? 'h-[min(48rem,calc(100dvh-2rem))]'
-    : 'h-[min(44rem,calc(100dvh-2rem))]';
   const heightClass = tall
     ? 'min-h-[min(38rem,calc(100dvh-2rem))]'
     : '';
@@ -105,7 +102,8 @@ function Modal({
     >
       {scrollBody ? (
         <div
-          className={`flex ${scrollHeightClass} max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
+          style={extraTall ? { height: 'min(48rem, calc(100dvh - 2rem))' } : undefined}
+          className={`flex h-[min(44rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-violet-200/30 bg-white shadow-2xl dark:border-violet-400/15 dark:bg-gray-900 ${widthClass} ${heightClass}`}
         >
           {!hideCloseButton && (
             <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-5">

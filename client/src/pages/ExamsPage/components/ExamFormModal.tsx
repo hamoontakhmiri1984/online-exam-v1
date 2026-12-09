@@ -141,10 +141,10 @@ function ExamFormModal({
             </div>
           )}
 
-          <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[1fr_1fr]">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-2">
             <section
               aria-labelledby="exam-core-heading"
-              className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/55 p-3 dark:border-slate-700 dark:bg-slate-800/30"
+              className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/30"
             >
               <div className="border-b border-slate-200/80 pb-2 dark:border-slate-700">
                 <h3 id="exam-core-heading" className="text-sm font-bold text-slate-800 dark:text-white">
@@ -282,7 +282,7 @@ function ExamFormModal({
               <div className="min-w-0 space-y-3">
                 <section
                   aria-labelledby="exam-rules-heading"
-                  className="min-w-0 space-y-3 rounded-2xl border border-violet-100 bg-white/80 p-3 dark:border-violet-400/15 dark:bg-slate-900/45"
+                  className="min-w-0 space-y-3 rounded-2xl border border-violet-100 bg-white/80 p-3 dark:border-violet-400/15 dark:bg-gray-900"
                 >
                   <div className="border-b border-violet-100 pb-2 dark:border-violet-400/15">
                     <h3 id="exam-rules-heading" className="text-sm font-bold text-slate-800 dark:text-white">
@@ -355,7 +355,7 @@ function ExamFormModal({
               </div>
                 </section>
   
-                <section aria-labelledby="exam-groups-heading" className="min-w-0 rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-slate-900/45">
+                <section aria-labelledby="exam-groups-heading" className="min-w-0 rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-700 dark:bg-gray-900">
                 <div className="mb-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 id="exam-groups-heading" className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
