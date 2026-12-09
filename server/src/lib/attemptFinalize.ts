@@ -73,11 +73,8 @@ export function calculateCorrectCount(
   }).length;
 }
 
-
 export type MultiAnswerScoringMode =
-  | 'ALL_OR_NOTHING'
-  | 'PARTIAL_CREDIT'
-  | 'PARTIAL_WITH_PENALTY';
+  'ALL_OR_NOTHING' | 'PARTIAL_CREDIT' | 'PARTIAL_WITH_PENALTY';
 
 export function calculateEarnedScore(
   questions: Array<{
@@ -127,9 +124,7 @@ export function calculateEarnedScore(
       ? question.correctOptionIndexesSnapshot
       : [question.correctIndexSnapshot];
     const correct = new Set(correctIndexes);
-    const displayedIndexes = Array.isArray(answer)
-      ? [...new Set(answer)]
-      : [];
+    const displayedIndexes = Array.isArray(answer) ? [...new Set(answer)] : [];
     const mappedIndexes = displayedIndexes.map(
       (displayIndex) => optionOrder[displayIndex],
     );
@@ -137,15 +132,14 @@ export function calculateEarnedScore(
       (index) => !Number.isInteger(index),
     ).length;
     const selected = new Set(
-      mappedIndexes.filter((index): index is number =>
-        Number.isInteger(index),
-      ),
+      mappedIndexes.filter((index): index is number => Number.isInteger(index)),
     );
     const correctSelected = [...selected].filter((index) =>
       correct.has(index),
     ).length;
     const wrongSelected =
-      selected.size - correctSelected +
+      selected.size -
+      correctSelected +
       invalidSelections +
       (typeof answer === 'number' ? 1 : 0);
     const isExact =
@@ -176,8 +170,7 @@ export function calculateEarnedScore(
     );
     earned += Math.max(
       0,
-      correctSelected / correct.size -
-        wrongSelected / incorrectOptionCount,
+      correctSelected / correct.size - wrongSelected / incorrectOptionCount,
     );
   }
 
@@ -303,9 +296,7 @@ export async function finalizeExpiredAttempts(
       negativeMarkingPenalty: true,
     },
   });
-  const settingsByExamId = new Map(
-    examSettings.map((exam) => [exam.id, exam]),
-  );
+  const settingsByExamId = new Map(examSettings.map((exam) => [exam.id, exam]));
 
   let finalized = 0;
   for (const a of stale) {

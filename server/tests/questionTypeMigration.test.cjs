@@ -68,7 +68,6 @@ test('question type migration adds typed fields and backfills legacy answers', (
   );
 });
 
-
 test('negative marking migration adds a bounded, disabled-by-default exam policy', () => {
   const exam = modelFields('Exam');
   assert.match(
@@ -87,7 +86,6 @@ test('negative marking migration adds a bounded, disabled-by-default exam policy
   );
   assert.ok(negativeMarkingMigration.includes('BETWEEN 0 AND 1'));
 });
-
 
 test('earned score migration preserves historical results and uses exact decimal storage', () => {
   const attempt = modelFields('ExamAttempt');

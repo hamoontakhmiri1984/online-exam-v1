@@ -54,7 +54,9 @@ function parseCachedQuestions(
         row.optionsSnapshot.every((option) => typeof option === 'string') &&
         Number.isInteger(row.correctIndexSnapshot) &&
         (row.typeSnapshot === undefined ||
-          ['SINGLE', 'MULTI', 'TRUE_FALSE'].includes(String(row.typeSnapshot))) &&
+          ['SINGLE', 'MULTI', 'TRUE_FALSE'].includes(
+            String(row.typeSnapshot),
+          )) &&
         (row.correctOptionIndexesSnapshot === undefined ||
           (Array.isArray(row.correctOptionIndexesSnapshot) &&
             row.correctOptionIndexesSnapshot.every(Number.isInteger)))
@@ -67,8 +69,9 @@ function parseCachedQuestions(
           return {
             ...row,
             typeSnapshot: row.typeSnapshot ?? 'SINGLE',
-            correctOptionIndexesSnapshot:
-              row.correctOptionIndexesSnapshot ?? [row.correctIndexSnapshot],
+            correctOptionIndexesSnapshot: row.correctOptionIndexesSnapshot ?? [
+              row.correctIndexSnapshot,
+            ],
           } as ExamQuestionSnapshot;
         })
       : null;

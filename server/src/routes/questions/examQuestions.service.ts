@@ -22,8 +22,9 @@ export type ExamQuestionInput = {
 function questionTypeSnapshot(input: ExamQuestionInput) {
   return {
     typeSnapshot: input.type ?? 'SINGLE',
-    correctOptionIndexesSnapshot:
-      input.correctOptionIndexes ?? [input.correctOptionIndex],
+    correctOptionIndexesSnapshot: input.correctOptionIndexes ?? [
+      input.correctOptionIndex,
+    ],
   };
 }
 

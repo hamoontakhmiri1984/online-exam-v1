@@ -73,10 +73,10 @@ router.get(
                   correctOptionIndex: optionOrder.indexOf(
                     question.correctIndexSnapshot,
                   ),
-                  correctOptionIndexes: (
-                    question.correctOptionIndexesSnapshot.length > 0
-                      ? question.correctOptionIndexesSnapshot
-                      : [question.correctIndexSnapshot]
+                  correctOptionIndexes: (question.correctOptionIndexesSnapshot
+                    .length > 0
+                    ? question.correctOptionIndexesSnapshot
+                    : [question.correctIndexSnapshot]
                   )
                     .map((index) => optionOrder.indexOf(index))
                     .filter((index) => index >= 0)

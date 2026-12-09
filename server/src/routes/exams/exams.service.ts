@@ -85,7 +85,10 @@ function computeChangesLockedFields(
 
 function assertScoringSettingsEditable(
   attemptCount: number,
-  current: Pick<AccessibleExam, 'multiAnswerScoring' | 'negativeMarkingPenalty'>,
+  current: Pick<
+    AccessibleExam,
+    'multiAnswerScoring' | 'negativeMarkingPenalty'
+  >,
   nextMultiAnswerScoring: AccessibleExam['multiAnswerScoring'],
   nextNegativeMarkingPenalty: number,
 ): void {
@@ -95,7 +98,9 @@ function assertScoringSettingsEditable(
     (current.multiAnswerScoring !== nextMultiAnswerScoring ||
       currentPenalty !== nextNegativeMarkingPenalty)
   ) {
-    throw badRequest('روش نمره‌دهی و ضریب نمره منفی پس از شروع آزمون قابل تغییر نیست');
+    throw badRequest(
+      'روش نمره‌دهی و ضریب نمره منفی پس از شروع آزمون قابل تغییر نیست',
+    );
   }
 }
 
