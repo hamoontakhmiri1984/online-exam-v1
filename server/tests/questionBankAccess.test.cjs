@@ -185,7 +185,7 @@ test('HTTP: typed CSV imports persist MULTI and TRUE_FALSE answer keys', (t) =>
       'Multi question,A,B,C,,,,1,Medium,MULTI,"1,3"',
       'True false question,True,False,,,,,2,Easy,TRUE_FALSE,2',
     ];
-    const rawWorkbook = XLSX.read(csvRows.join('\\n'), { type: 'string' });
+    const rawWorkbook = XLSX.read(csvRows.join('\n'), { type: 'string' });
     const rawRows = XLSX.utils.sheet_to_json(
       rawWorkbook.Sheets[rawWorkbook.SheetNames[0]],
       { header: 1, defval: '' },
