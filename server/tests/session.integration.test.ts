@@ -174,7 +174,9 @@ test('logout هم‌زمان با refresh: بعد از logout هیچ sid ای م
   }
 });
 
-test('logout from one device revokes only that device session chain', async (t) => {
+test(
+  'logout from one device revokes only that device session chain',
+  async (t) => {
   if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
   const userId = newUserId();
   try {
@@ -187,7 +189,10 @@ test('logout from one device revokes only that device session chain', async (t) 
 
     const secondDeviceSession = await createSession(userId);
     assert.equal(await isSessionValid(userId, firstDeviceSession), true);
-    assert.equal(await isSessionValid(userId, firstDeviceCurrentSession!), true);
+    assert.equal(
+      await isSessionValid(userId, firstDeviceCurrentSession!),
+      true,
+    );
     assert.equal(await isSessionValid(userId, secondDeviceSession), true);
 
     // A logout carrying an older refresh SID must revoke its entire logical
@@ -199,7 +204,10 @@ test('logout from one device revokes only that device session chain', async (t) 
       await isSessionValid(userId, firstDeviceCurrentSession!),
       false,
     );
-    assert.equal(await rotateSessionWithGrace(userId, firstDeviceSession), null);
+    assert.equal(
+      await rotateSessionWithGrace(userId, firstDeviceSession),
+      null,
+    );
     assert.equal(await isSessionValid(userId, secondDeviceSession), true);
 
     const secondDeviceRotated = await rotateSessionWithGrace(
@@ -211,7 +219,8 @@ test('logout from one device revokes only that device session chain', async (t) 
   } finally {
     await revokeSession(userId);
   }
-});
+  },
+);
 
 // این دو تست به Redis نیاز ندارن: فقط تبدیل شکستِ مخزن نشست به ۵۰۳ رو چک می‌کنن
 test('withSessionStore: خطای مخزن نشست ۵۰۳ می‌شه، نه یه خطای عمومی/۴۰۱', async () => {
