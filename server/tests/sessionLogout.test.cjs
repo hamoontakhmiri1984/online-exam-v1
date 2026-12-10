@@ -5,6 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
 function load(relative, mocks) {
   const filename = path.join(__dirname, '../src', relative);
   const module = { exports: {} };
@@ -79,7 +81,7 @@ test('logout subject prefers a valid access-token session over the refresh cooki
     cookies: { refresh: 'refresh-token' },
   });
 
-  assert.deepEqual(subject, {
+  assert.deepEqual(plain(subject), {
     userId: 'user-1',
     sessionId: 'access-session',
   });
@@ -100,7 +102,7 @@ test('logout subject falls back to the refresh cookie when the access token is e
     cookies: { refresh: 'valid-refresh-token' },
   });
 
-  assert.deepEqual(subject, {
+  assert.deepEqual(plain(subject), {
     userId: 'user-2',
     sessionId: 'cookie-session',
   });
@@ -120,7 +122,7 @@ test('logout subject falls back to refresh cookie when the access session was re
     cookies: { refresh: 'valid-refresh-token' },
   });
 
-  assert.deepEqual(subject, {
+  assert.deepEqual(plain(subject), {
     userId: 'user-1',
     sessionId: 'valid-cookie-session',
   });
@@ -227,7 +229,7 @@ test('logout revokes and disconnects only the resolved device session', async ()
     ['user-1', 'current-rotated-session', 'logged-out'],
   ]);
   assert.equal(calls.clearCookie, 1);
-  assert.deepEqual(response.body, { message: 'خارج شدی' });
+  assert.deepEqual(plain(response.body), { message: 'خارج شدی' });
 });
 
 test('logout without a valid session still clears the refresh cookie', async () => {
@@ -245,7 +247,7 @@ test('logout without a valid session still clears the refresh cookie', async () 
   assert.deepEqual(calls.revoke, []);
   assert.deepEqual(calls.forceLogout, []);
   assert.equal(calls.clearCookie, 1);
-  assert.deepEqual(response.body, { message: 'خارج شدی' });
+  assert.deepEqual(plain(response.body), { message: 'خارج شدی' });
 });
 
 test('logout clears the refresh cookie when session revocation fails', async () => {
