@@ -99,6 +99,12 @@ for (const member of members) {
       await expect(navigation.getByRole('link', { name: 'مدرس‌ها', exact: true })).toHaveCount(0);
       await expect(navigation.getByRole('link', { name: 'مدیریت آموزشی', exact: true })).toHaveCount(0);
       await expect(
+        navigation.getByRole('button', { name: 'درخواست‌ها و رسیدگی', exact: true }),
+      ).toHaveCount(0);
+      await expect(navigation.locator('a[href="/reports"]')).toHaveCount(0);
+      await expect(navigation.locator('a[href="/instructor-approvals"]')).toHaveCount(0);
+      await expect(navigation.locator('a[href="/admin-events"]')).toHaveCount(0);
+      await expect(
         page.locator('.glass-unified-stat').filter({ hasText: member.statistic }),
       ).toBeVisible();
       const recentExamsRegion = page.getByRole('region', {
