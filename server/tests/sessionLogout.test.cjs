@@ -66,7 +66,9 @@ function loadSessionService({
   return { service, sessionChecks };
 }
 
-test('logout subject prefers a valid access-token session over the refresh cookie', async () => {
+test(
+  'logout subject prefers a valid access-token session over the refresh cookie',
+  async () => {
   let refreshVerified = false;
   const { service, sessionChecks } = loadSessionService({
     accessPayload: { sub: 'user-1', sid: 'access-session' },
@@ -87,9 +89,12 @@ test('logout subject prefers a valid access-token session over the refresh cooki
   });
   assert.equal(refreshVerified, false);
   assert.deepEqual(sessionChecks, [['user-1', 'access-session']]);
-});
+  },
+);
 
-test('logout subject falls back to the refresh cookie when the access token is expired', async () => {
+test(
+  'logout subject falls back to the refresh cookie when the access token is expired',
+  async () => {
   const { service, sessionChecks } = loadSessionService({
     verifyAccessToken: () => {
       throw new Error('jwt expired');
@@ -107,9 +112,12 @@ test('logout subject falls back to the refresh cookie when the access token is e
     sessionId: 'cookie-session',
   });
   assert.deepEqual(sessionChecks, [['user-2', 'cookie-session']]);
-});
+  },
+);
 
-test('logout subject falls back to refresh cookie when the access session was revoked', async () => {
+test(
+  'logout subject falls back to refresh cookie when the access session was revoked',
+  async () => {
   const { service, sessionChecks } = loadSessionService({
     accessPayload: { sub: 'user-1', sid: 'revoked-access-session' },
     refreshPayload: { sub: 'user-1', sid: 'valid-cookie-session' },
@@ -130,9 +138,12 @@ test('logout subject falls back to refresh cookie when the access session was re
     ['user-1', 'revoked-access-session'],
     ['user-1', 'valid-cookie-session'],
   ]);
-});
+  },
+);
 
-test('logout subject is null when both presented sessions are invalid', async () => {
+test(
+  'logout subject is null when both presented sessions are invalid',
+  async () => {
   const { service, sessionChecks } = loadSessionService({
     validSession: async () => false,
   });
@@ -144,9 +155,14 @@ test('logout subject is null when both presented sessions are invalid', async ()
 
   assert.equal(subject, null);
   assert.equal(sessionChecks.length, 2);
-});
+  },
+);
 
-function loadLogoutRoute({ subject, revokedSessionId = 'current-session', revokeError } = {}) {
+function loadLogoutRoute({
+  subject,
+  revokedSessionId = 'current-session',
+  revokeError,
+} = {}) {
   const routes = new Map();
   const calls = {
     revoke: [],
@@ -208,7 +224,9 @@ function loadLogoutRoute({ subject, revokedSessionId = 'current-session', revoke
   return { handlers: routes.get('/logout'), calls };
 }
 
-test('logout revokes and disconnects only the resolved device session', async () => {
+test(
+  'logout revokes and disconnects only the resolved device session',
+  async () => {
   const subject = { userId: 'user-1', sessionId: 'older-refresh-session' };
   const { handlers, calls } = loadLogoutRoute({
     subject,
@@ -230,9 +248,12 @@ test('logout revokes and disconnects only the resolved device session', async ()
   ]);
   assert.equal(calls.clearCookie, 1);
   assert.deepEqual(plain(response.body), { message: 'خارج شدی' });
-});
+  },
+);
 
-test('logout without a valid session still clears the refresh cookie', async () => {
+test(
+  'logout without a valid session still clears the refresh cookie',
+  async () => {
   const { handlers, calls } = loadLogoutRoute({ subject: null });
   const response = {
     body: null,
@@ -248,9 +269,12 @@ test('logout without a valid session still clears the refresh cookie', async () 
   assert.deepEqual(calls.forceLogout, []);
   assert.equal(calls.clearCookie, 1);
   assert.deepEqual(plain(response.body), { message: 'خارج شدی' });
-});
+  },
+);
 
-test('logout clears the refresh cookie when session revocation fails', async () => {
+test(
+  'logout clears the refresh cookie when session revocation fails',
+  async () => {
   const unavailable = new Error('Redis offline');
   const { handlers, calls } = loadLogoutRoute({
     subject: { userId: 'user-1', sessionId: 'session-1' },
@@ -258,7 +282,9 @@ test('logout clears the refresh cookie when session revocation fails', async () 
   });
   const response = {
     json() {
-      throw new Error('logout must not report success after a failed revocation');
+      throw new Error(
+        'logout must not report success after a failed revocation',
+      );
     },
   };
 
@@ -269,4 +295,5 @@ test('logout clears the refresh cookie when session revocation fails', async () 
 
   assert.equal(calls.clearCookie, 1);
   assert.deepEqual(calls.forceLogout, []);
-});
+  },
+);
