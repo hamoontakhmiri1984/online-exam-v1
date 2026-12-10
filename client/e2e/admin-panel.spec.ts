@@ -126,3 +126,71 @@ test('blog post validation stays beside fields and text areas cannot be resized'
   await expect(title).toHaveAttribute('aria-invalid', 'false');
   await expect(content).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('SuperAdmin navigation exposes every admin area and excludes member-only destinations', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/dashboard');
+
+  const navigation = page.getByRole('navigation', { name: 'منوی اصلی' });
+  await expect(page.locator('.admin-sidebar-identity-role')).toHaveText('مدیر سامانه');
+  await expect(navigation.locator('a[href="/workspace"]')).toBeVisible();
+  await expect(navigation.locator('a[href="/reports"]')).toBeVisible();
+
+  const adminAreas = [
+    {
+      label: 'درخواست‌ها و رسیدگی',
+      routes: ['/instructor-approvals', '/group-approvals', '/support'],
+    },
+    {
+      label: 'مدیریت آموزشی',
+      routes: ['/instructors', '/instructor-students', '/exams'],
+    },
+    {
+      label: 'مدیریت محتوا',
+      routes: ['/categories', '/blog-posts', '/site-content'],
+    },
+    {
+      label: 'امور مالی',
+      routes: ['/subscriptions', '/payments'],
+    },
+    {
+      label: 'مدیریت سامانه',
+      routes: ['/admin-events', '/settings'],
+    },
+  ];
+
+  for (const area of adminAreas) {
+    const trigger = navigation.getByRole('button', {
+      name: area.label,
+      exact: true,
+    });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    for (const route of area.routes) {
+      await expect(
+        navigation.locator(`a[href="${route}"]`),
+        `SuperAdmin should have access to ${route}`,
+      ).toBeVisible();
+    }
+  }
+
+  for (const memberOnlyRoute of [
+    '/groups',
+    '/students',
+    '/question-banks',
+    '/plans',
+    '/my-results',
+  ]) {
+    await expect(navigation.locator(`a[href="${memberOnlyRoute}"]`)).toHaveCount(0);
+  }
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  expect(
+    (await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()).violations,
+  ).toEqual([]);
+});
