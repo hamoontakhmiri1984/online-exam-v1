@@ -16,6 +16,11 @@ import {
   loadAccessibleExamForAttempt,
 } from '../src/lib/examAccess';
 import { lockExamForShare, withExamWriteLock } from '../src/lib/examLock';
+import {
+  finalizeAttempt,
+  finalizeExpiredAttempts,
+  FINISH_GRACE_MS,
+} from '../src/lib/attemptFinalize';
 import { unavailable } from './helpers/serviceGuard';
 
 let dbAvailable = false;
@@ -297,5 +302,146 @@ test('start هم‌زمان با تغییر گروه‌ها: بعد از FOR SHA
     assert.equal(await reader, false);
   } finally {
     await cleanup(ctx);
+  }
+});
+
+
+test('finalizer serializes concurrent finishes and mirrors the winning run', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
+  const ctx = await setup();
+  try {
+    const question = await prisma.examQuestion.create({
+      data: {
+        examId: ctx.exam.id,
+        order: 1,
+        textSnapshot: '2 + 2?',
+        optionsSnapshot: ['3', '4'],
+        correctIndexSnapshot: 1,
+        correctOptionIndexesSnapshot: [1],
+      },
+    });
+    const startedAt = new Date();
+    const legacyAttempt = await prisma.examAttempt.create({
+      data: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        answers: {},
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt,
+        expiresAt: new Date(startedAt.getTime() + 30 * 60_000),
+      },
+    });
+    const finishedAt = new Date();
+    const common = {
+      attemptRunId: legacyAttempt.id,
+      examId: ctx.exam.id,
+      questionsRevision: 0,
+      shuffleSeed: null,
+      multiAnswerScoring: 'ALL_OR_NOTHING' as const,
+      negativeMarkingPenalty: 0,
+      endedByTimeout: false,
+    };
+
+    const results = await Promise.all([
+      finalizeAttempt({
+        ...common,
+        answers: { [question.id]: 1 },
+        finishedAt,
+      }),
+      finalizeAttempt({
+        ...common,
+        answers: { [question.id]: 0 },
+        finishedAt: new Date(finishedAt.getTime() + 1),
+      }),
+    ]);
+
+    assert.equal(results.filter((result) => result.won).length, 1);
+    const winner = results.find((result) => result.won)!;
+    const run = await prisma.examAttemptRun.findUniqueOrThrow({
+      where: { id: legacyAttempt.id },
+    });
+    const legacy = await prisma.examAttempt.findUniqueOrThrow({
+      where: { id: legacyAttempt.id },
+    });
+
+    assert.deepEqual(run.answers, winner.attempt.answers);
+    assert.equal(run.correctCount, winner.attempt.correctCount);
+    assert.equal(run.earnedScore.toNumber(), winner.attempt.earnedScore.toNumber());
+    assert.equal(run.finishedAt?.getTime(), legacy.finishedAt?.getTime());
+    assert.deepEqual(legacy.answers, run.answers);
+
+    const retry = await finalizeAttempt({
+      ...common,
+      answers: { [question.id]: winner.attempt.answers === null ? 0 : 1 },
+      finishedAt: new Date(finishedAt.getTime() + 2),
+    });
+    assert.equal(retry.won, false);
+    assert.deepEqual(retry.attempt.answers, run.answers);
+  } finally {
+    try {
+      await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
+    } finally {
+      await cleanup(ctx);
+    }
+  }
+});
+
+test('expired-attempt sweeper grades the latest saved answers from the run ledger', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
+  const ctx = await setup();
+  try {
+    const question = await prisma.examQuestion.create({
+      data: {
+        examId: ctx.exam.id,
+        order: 1,
+        textSnapshot: '2 + 2?',
+        optionsSnapshot: ['3', '4'],
+        correctIndexSnapshot: 1,
+        correctOptionIndexesSnapshot: [1],
+      },
+    });
+    const expiresAt = new Date(Date.now() - FINISH_GRACE_MS - 60_000);
+    const legacyAttempt = await prisma.examAttempt.create({
+      data: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        answers: { [question.id]: 0 },
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt: new Date(expiresAt.getTime() - 30 * 60_000),
+        expiresAt,
+      },
+    });
+
+    // Model a ledger-native answer write while the legacy row is still stale.
+    await prisma.examAttemptRun.update({
+      where: { id: legacyAttempt.id },
+      data: { answers: { [question.id]: 1 }, answersRevision: 2 },
+    });
+
+    assert.equal(
+      await finalizeExpiredAttempts({ examId: ctx.exam.id }),
+      1,
+    );
+
+    const run = await prisma.examAttemptRun.findUniqueOrThrow({
+      where: { id: legacyAttempt.id },
+    });
+    const legacy = await prisma.examAttempt.findUniqueOrThrow({
+      where: { id: legacyAttempt.id },
+    });
+    assert.deepEqual(run.answers, { [question.id]: 1 });
+    assert.equal(run.correctCount, 1);
+    assert.equal(run.earnedScore.toNumber(), 1);
+    assert.equal(run.finishedAt?.getTime(), expiresAt.getTime());
+    assert.deepEqual(legacy.answers, run.answers);
+    assert.equal(legacy.correctCount, run.correctCount);
+  } finally {
+    try {
+      await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
+    } finally {
+      await cleanup(ctx);
+    }
   }
 });
