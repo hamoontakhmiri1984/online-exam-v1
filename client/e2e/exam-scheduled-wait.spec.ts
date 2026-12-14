@@ -34,7 +34,7 @@ test('scheduled exam waits without manual refresh and opens automatically when q
       };
     } else if (pathname === '/exams/scheduled-exam/questions/count') {
       questionCountRequests += 1;
-      body = { count: questionCountRequests >= 3 ? 1 : 0 };
+      body = { count: questionCountRequests >= 4 ? 1 : 0 };
     } else {
       status = 404;
       body = { error: 'not found' };
