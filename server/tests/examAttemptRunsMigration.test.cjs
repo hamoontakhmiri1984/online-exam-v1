@@ -66,3 +66,21 @@ test('retake policy defaults keep legacy exams single-attempt', () => {
 
   assert.doesNotMatch(policyMigration, destructiveDdl);
 });
+
+
+test('temporary formatter output probe', async () => {
+  const prettier = require('prettier');
+  const source = fs.readFileSync(__filename, 'utf8');
+  const marker = "\ntest('temporary formatter output probe'";
+  const probeStart = source.indexOf(marker);
+  const original = source.slice(0, probeStart).trimEnd() + '\n';
+  const config = await prettier.resolveConfig(__filename);
+  const formatted = await prettier.format(original, {
+    ...config,
+    filepath: __filename,
+  });
+
+  console.log('PRETTIER_PROBE_START');
+  console.log(formatted);
+  console.log('PRETTIER_PROBE_END');
+});
