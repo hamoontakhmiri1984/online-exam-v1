@@ -81,6 +81,12 @@ enum MultiAnswerScoring {
   PARTIAL_WITH_PENALTY
 }
 
+enum AttemptResultPolicy {
+  HIGHEST
+  LATEST
+  AVERAGE
+}
+
 enum ExamStatus {
   Draft
   Published
@@ -288,6 +294,8 @@ model Exam {
   durationMinutes Int
   allowReview         Boolean            @default(true)
   multiAnswerScoring  MultiAnswerScoring @default(ALL_OR_NOTHING)
+  maxAttempts         Int                @default(1)
+  attemptResultPolicy AttemptResultPolicy @default(HIGHEST)
   // 0 disables negative marking; positive values are a fraction of one question's score.
   negativeMarkingPenalty Decimal            @default(0) @db.Decimal(5, 4)
   status              ExamStatus         @default(Draft)
