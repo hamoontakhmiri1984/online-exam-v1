@@ -15,7 +15,6 @@ import {
   finalizeAttempt,
   finalizeExpiredAttempts,
   notifyInstructorsAboutFinish,
-  sanitizeAnswers,
 } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import {
@@ -229,17 +228,14 @@ router.post(
     // After the grace period, ignore incoming answers and grade the saved ones.
     const tooLate =
       now.getTime() > existing.expiresAt.getTime() + FINISH_GRACE_MS;
-    const answers = tooLate
-      ? sanitizeAnswers(existing.answers)
-      : parsed.data.answers;
-
     // Only the winning finalizer may send the completion notification.
     const { won, attempt } = await finalizeAttempt({
-      attemptId: existing.id,
+      attemptRunId: existing.id,
       examId: exam.id,
       questionsRevision: exam.questionsRevision,
       shuffleSeed: existing.shuffleSeed,
-      answers,
+      // After the grace period, load the newest saved run answers under lock.
+      answers: tooLate ? undefined : parsed.data.answers,
       multiAnswerScoring: exam.multiAnswerScoring,
       negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
       finishedAt,
