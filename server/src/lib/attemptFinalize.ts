@@ -1,7 +1,7 @@
 import { periodicTask } from './periodicTask';
 import { logEvent } from './logger';
 import { Prisma } from '@prisma/client';
-import type { ExamAttempt } from '@prisma/client';
+import type { ExamAttemptRun } from '@prisma/client';
 import { prisma } from './prisma';
 import { notifyUser } from './notifications';
 import { FINISH_GRACE_MS } from './examTiming';
@@ -180,51 +180,86 @@ export function calculateEarnedScore(
 
 // Only the winning atomic finalizer may emit notifications.
 export async function finalizeAttempt(input: {
-  attemptId: string;
+  attemptRunId: string;
   examId: string;
   questionsRevision: number;
-  answers: AnswersMap;
+  answers?: AnswersMap;
   shuffleSeed?: string | null;
   finishedAt: Date;
   endedByTimeout: boolean;
   multiAnswerScoring: MultiAnswerScoringMode;
   negativeMarkingPenalty: number;
-}): Promise<{ won: boolean; attempt: ExamAttempt }> {
+}): Promise<{ won: boolean; attempt: ExamAttemptRun }> {
   const questions = await getExamQuestionSnapshot(
     input.examId,
     input.questionsRevision,
   );
-  const correctCount = calculateCorrectCount(
-    questions,
-    input.answers,
-    input.shuffleSeed,
-  );
-  const earnedScore = calculateEarnedScore(
-    questions,
-    input.answers,
-    input.shuffleSeed,
-    {
-      multiAnswerScoring: input.multiAnswerScoring,
-      negativeMarkingPenalty: input.negativeMarkingPenalty,
-    },
-  );
 
-  const { count } = await prisma.examAttempt.updateMany({
-    where: { id: input.attemptId, finishedAt: null },
-    data: {
-      answers: input.answers,
+  return prisma.$transaction(async (tx) => {
+    // Match the legacy autosave trigger's lock order to avoid deadlocks:
+    // autosave locks exam_attempts first, then synchronizes exam_attempt_runs.
+    await tx.$queryRaw`
+      SELECT "id" FROM "exam_attempts"
+      WHERE "id" = ${input.attemptRunId}
+      FOR UPDATE
+    `;
+    await tx.$queryRaw`
+      SELECT "id" FROM "exam_attempt_runs"
+      WHERE "id" = ${input.attemptRunId}
+      FOR UPDATE
+    `;
+
+    const current = await tx.examAttemptRun.findUniqueOrThrow({
+      where: { id: input.attemptRunId },
+    });
+    if (current.finishedAt) return { won: false, attempt: current };
+
+    // A timeout finalizer reads the latest saved answers only after both rows
+    // are locked, so a concurrent autosave cannot make it grade stale data.
+    const answers = input.answers ?? sanitizeAnswers(current.answers);
+    const correctCount = calculateCorrectCount(
+      questions,
+      answers,
+      input.shuffleSeed,
+    );
+    const earnedScore = calculateEarnedScore(
+      questions,
+      answers,
+      input.shuffleSeed,
+      {
+        multiAnswerScoring: input.multiAnswerScoring,
+        negativeMarkingPenalty: input.negativeMarkingPenalty,
+      },
+    );
+    const finalData = {
+      answers,
       correctCount,
       earnedScore: new Prisma.Decimal(earnedScore),
       totalQuestions: questions.length,
       finishedAt: input.finishedAt,
       endedByTimeout: input.endedByTimeout,
-    },
-  });
+    };
 
-  const attempt = await prisma.examAttempt.findUniqueOrThrow({
-    where: { id: input.attemptId },
+    const { count } = await tx.examAttemptRun.updateMany({
+      where: { id: input.attemptRunId, finishedAt: null },
+      data: finalData,
+    });
+
+    if (count === 1) {
+      // Keep the old one-attempt API response compatible during the
+      // lifecycle cutover. Its database trigger mirrors this write back to
+      // the run row in the same transaction.
+      await tx.examAttempt.updateMany({
+        where: { id: input.attemptRunId, finishedAt: null },
+        data: finalData,
+      });
+    }
+
+    const attempt = await tx.examAttemptRun.findUniqueOrThrow({
+      where: { id: input.attemptRunId },
+    });
+    return { won: count === 1, attempt };
   });
-  return { won: count === 1, attempt };
 }
 
 export async function notifyInstructorsAboutFinish(attempt: {
@@ -268,7 +303,7 @@ export async function finalizeExpiredAttempts(
     limit?: number;
   } = {},
 ): Promise<number> {
-  const stale = await prisma.examAttempt.findMany({
+  const stale = await prisma.examAttemptRun.findMany({
     where: {
       finishedAt: null,
       expiresAt: { lt: new Date(Date.now() - FINISH_GRACE_MS) },
@@ -305,13 +340,13 @@ export async function finalizeExpiredAttempts(
       throw new Error('Missing exam scoring settings for expired attempt');
     }
     const { won, attempt } = await finalizeAttempt({
-      attemptId: a.id,
+      attemptRunId: a.id,
       examId: a.examId,
       questionsRevision: exam.questionsRevision,
       multiAnswerScoring: exam.multiAnswerScoring,
       negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
       shuffleSeed: a.shuffleSeed,
-      answers: sanitizeAnswers(a.answers),
+      // Resolve saved answers under the finalizer's row locks.
       finishedAt: a.expiresAt,
       endedByTimeout: true,
     });
