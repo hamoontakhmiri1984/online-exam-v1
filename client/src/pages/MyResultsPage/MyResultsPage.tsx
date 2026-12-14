@@ -232,7 +232,15 @@ function MyResultsPage() {
                     key: 'actions',
                     label: 'عملیات',
                     render: (attempt) => attempt.exam.allowReview ? (
-                      <button type="button" onClick={() => navigate(`/exams/${attempt.exam.id}/review`)} className="ui-action-edit inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-violet-200 px-3 py-2 text-xs font-semibold text-brand-ink transition hover:bg-violet-50 dark:border-violet-400/25 dark:hover:bg-violet-500/10">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/exams/${attempt.exam.id}/review?attemptNumber=${attempt.attemptNumber ?? 1}`,
+                          )
+                        }
+                        className="ui-action-edit inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-violet-200 px-3 py-2 text-xs font-semibold text-brand-ink transition hover:bg-violet-50 dark:border-violet-400/25 dark:hover:bg-violet-500/10"
+                      >
                         <Eye size={15}/> مرور پاسخ‌ها
                       </button>
                     ) : <span className="text-xs text-slate-400">—</span>,

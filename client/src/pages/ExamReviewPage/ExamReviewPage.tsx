@@ -1,16 +1,26 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import Spinner from '../../components/Spinner/Spinner';
 import { getExamById, type Exam } from '../../api/examApi';
-import { getMyAttempt, type ExamAttempt } from '../../api/examAttemptApi';
-import { getQuestionsByExamId, type Question } from '../../api/questionApi';
+import type { ExamAttempt } from '../../api/examAttemptApi';
+import type { Question } from '../../api/questionApi';
+import {
+  getMyAttemptForReview,
+  getQuestionsForAttemptReview,
+} from '../../api/examReviewApi';
 
 function ExamReviewPage() {
   const { examId } = useParams<{ examId: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const attemptNumberParam = searchParams.get('attemptNumber');
+  const attemptNumber =
+    attemptNumberParam && /^[1-9]\d*$/.test(attemptNumberParam)
+      ? Number(attemptNumberParam)
+      : undefined;
 
   const [exam, setExam] = useState<Exam | undefined>(undefined);
   const [attempt, setAttempt] = useState<ExamAttempt | undefined>(undefined);
@@ -31,8 +41,8 @@ function ExamReviewPage() {
 
     Promise.all([
       getExamById(examId),
-      getMyAttempt(examId),
-      getQuestionsByExamId(examId),
+      getMyAttemptForReview(examId, attemptNumber),
+      getQuestionsForAttemptReview(examId, attemptNumber),
     ])
       .then(([examData, attemptData, questionsData]) => {
         if (cancelled) return;
@@ -50,7 +60,7 @@ function ExamReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [examId, retryToken]);
+  }, [examId, attemptNumber, retryToken]);
 
   if (loading) {
     return (
@@ -124,6 +134,9 @@ function ExamReviewPage() {
             <h1 className="text-lg font-bold text-gray-900 dark:text-white">
               {exam.title}
             </h1>
+            <p className="mt-1 text-xs text-gray-400">
+              تلاش شماره {(attempt.attemptNumber ?? attemptNumber ?? 1).toLocaleString('fa-IR')}
+            </p>
             <p className="mt-1 text-sm text-gray-400">
               {attempt.earnedScore.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} امتیاز از{' '}
               {attempt.totalQuestions.toLocaleString('fa-IR')} امتیاز ممکن ·{' '}
