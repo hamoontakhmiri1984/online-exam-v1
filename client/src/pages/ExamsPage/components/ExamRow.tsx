@@ -9,12 +9,73 @@ import {
 import type { Exam } from '../../../api/examApi';
 import { formatExamDateTime } from '../../../utils/formatDate';
 
+export type StudentAttemptState = {
+  attemptsUsed: number;
+  maxAttempts: number;
+  remainingAttempts: number;
+  canStart: boolean;
+  buttonLabel: string;
+  disabledReason: string | null;
+};
+
+export function getStudentAttemptState(input: {
+  attemptsUsed?: number;
+  maxAttempts?: number;
+  status: Exam['status'];
+}): StudentAttemptState {
+  const attemptsUsed = Math.max(0, Math.floor(input.attemptsUsed ?? 0));
+  const maxAttempts = Math.max(1, Math.floor(input.maxAttempts ?? 1));
+  const remainingAttempts = Math.max(0, maxAttempts - attemptsUsed);
+
+  if (input.status === 'completed') {
+    return {
+      attemptsUsed,
+      maxAttempts,
+      remainingAttempts,
+      canStart: false,
+      buttonLabel: 'مهلت پایان یافت',
+      disabledReason: 'مهلت شرکت در این آزمون به پایان رسیده است',
+    };
+  }
+
+  if (input.status === 'draft') {
+    return {
+      attemptsUsed,
+      maxAttempts,
+      remainingAttempts,
+      canStart: false,
+      buttonLabel: 'منتشر نشده',
+      disabledReason: 'آزمون هنوز منتشر نشده است',
+    };
+  }
+
+  if (remainingAttempts === 0) {
+    return {
+      attemptsUsed,
+      maxAttempts,
+      remainingAttempts,
+      canStart: false,
+      buttonLabel: 'فرصت تمام شد',
+      disabledReason: 'حداکثر تعداد تلاش مجاز استفاده شده است',
+    };
+  }
+
+  return {
+    attemptsUsed,
+    maxAttempts,
+    remainingAttempts,
+    canStart: true,
+    buttonLabel: attemptsUsed > 0 ? 'تلاش مجدد' : 'شروع آزمون',
+    disabledReason: null,
+  };
+}
+
 type ExamRowProps = {
   exam: Exam;
   canManage: boolean;
   isObserver?: boolean;
   canTake?: boolean;
-  hasFinished?: boolean;
+  attemptsUsed?: number;
   selected?: boolean;
   onSelect?: () => void;
   participantCount: number;
@@ -51,7 +112,7 @@ function ExamRow({
   canManage,
   isObserver = false,
   canTake = false,
-  hasFinished = false,
+  attemptsUsed = 0,
   selected = false,
   onSelect,
   participantCount,
@@ -63,6 +124,11 @@ function ExamRow({
   onUnpublish,
 }: ExamRowProps) {
   const badge = STATUS_BADGE[exam.status];
+  const attemptState = getStudentAttemptState({
+    attemptsUsed,
+    maxAttempts: exam.maxAttempts,
+    status: exam.status,
+  });
 
   return (
     <tr
@@ -84,7 +150,17 @@ function ExamRow({
           ? 'bg-violet-100/80 dark:bg-violet-700/25 hover:bg-violet-100 dark:hover:bg-violet-700/30 ring-1 ring-inset ring-violet-300/35'
           : 'hover:bg-violet-50/70 dark:hover:bg-violet-900/20'}`}
     >
-      <td className="px-3 py-4">{exam.title}</td>
+      <td className="px-3 py-4">
+        <div className="flex flex-col gap-1">
+          <span>{exam.title}</span>
+          {canTake && (
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              {attemptState.attemptsUsed.toLocaleString('fa-IR')} از{' '}
+              {attemptState.maxAttempts.toLocaleString('fa-IR')} تلاش استفاده شده
+            </span>
+          )}
+        </div>
+      </td>
       {isObserver && <td className="py-3">{exam.instructor?.name?.trim() || exam.instructor?.username || 'مدرس بدون نام'}</td>}
       <td className="py-3">{exam.category}</td>
       <td className="py-3">{formatExamDateTime(exam.date)}</td>
@@ -122,9 +198,9 @@ function ExamRow({
               className="inline-flex h-9 w-29 items-center justify-center rounded-lg text-xs font-semibold text-brand-ink transition hover:bg-violet-50 dark:hover:bg-violet-500/10"><ListChecks size={16}/> مشاهده سؤال‌ها</button>
           ) : (
             <button type="button" onClick={() => onTake(exam)}
-              disabled={!canTake || hasFinished || exam.status === 'draft' || exam.status === 'completed'}
-              title={hasFinished ? 'این آزمون را قبلاً به پایان رسانده‌اید' : exam.status === 'draft' ? 'آزمون هنوز منتشر نشده' : exam.status === 'completed' ? 'آزمون پایان یافته' : 'شروع آزمون'}
-              className="inline-flex h-9 min-w-28 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"><PlayCircle size={16}/>{hasFinished ? 'انجام‌شده' : 'شروع آزمون'}</button>
+              disabled={!canTake || !attemptState.canStart}
+              title={attemptState.disabledReason ?? 'شروع یا ادامه آزمون'}
+              className="inline-flex h-9 min-w-28 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"><PlayCircle size={16}/>{attemptState.buttonLabel}</button>
           )}
         </div>
       </td>

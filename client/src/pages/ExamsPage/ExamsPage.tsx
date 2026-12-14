@@ -77,13 +77,18 @@ function ExamsPage() {
       ? 'آزمون‌های گروه‌های خود را بسازید، زمان‌بندی کنید و وضعیت انتشار آن‌ها را مدیریت کنید.'
       : 'آزمون‌های اختصاص‌یافته به گروه‌های خود را ببینید و در زمان مقرر در آن‌ها شرکت کنید.';
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
-  const [finishedExamIds, setFinishedExamIds] = useState<Set<string>>(new Set());
+  const [attemptsUsedByExam, setAttemptsUsedByExam] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (currentUser?.role !== 'Student') return;
     let cancelled = false;
     getMyResultsHistory().then((history) => {
-      if (!cancelled) setFinishedExamIds(new Set(history.map((item) => item.exam.id)));
+      if (cancelled) return;
+      const counts = history.reduce<Record<string, number>>((result, attempt) => {
+        result[attempt.exam.id] = (result[attempt.exam.id] ?? 0) + 1;
+        return result;
+      }, {});
+      setAttemptsUsedByExam(counts);
     }).catch(() => {
       // Keep exam list usable if the results service is temporarily unavailable.
     });
@@ -271,7 +276,7 @@ function ExamsPage() {
                           selected={selectedExamId === exam.id}
                           onSelect={() => setSelectedExamId(exam.id)}
                           canTake={currentUser?.role === 'Student'}
-                          hasFinished={finishedExamIds.has(exam.id)}
+                          attemptsUsed={attemptsUsedByExam[exam.id] ?? 0}
                           participantCount={exam.participants}
                           onTake={(item) => navigate('/exams/' + item.id + '/take')}
                           onOpenQuestions={(item) => navigate('/exams/' + item.id + '/questions')}
