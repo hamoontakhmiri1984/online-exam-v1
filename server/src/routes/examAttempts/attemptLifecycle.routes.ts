@@ -120,7 +120,9 @@ router.post(
       });
       if (activeAttempt) {
         if (Date.now() > activeAttempt.expiresAt.getTime() + FINISH_GRACE_MS) {
-          throw conflict('زمان آزمون تمام شده؛ نتیجه‌ی تلاش قبلی در حال ثبت است');
+          throw conflict(
+            'زمان آزمون تمام شده؛ نتیجه‌ی تلاش قبلی در حال ثبت است',
+          );
         }
         return { attempt: activeAttempt, created: false };
       }
