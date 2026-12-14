@@ -7,6 +7,13 @@ const schema = fs.readFileSync(
   path.resolve(__dirname, '../prisma/schema.prisma'),
   'utf8',
 );
+const retakePolicyMigration = fs.readFileSync(
+  path.resolve(
+    __dirname,
+    '../prisma/migrations/20261214100000_add_exam_retake_policy/migration.sql',
+  ),
+  'utf8',
+);
 const migration = fs.readFileSync(
   path.resolve(
     __dirname,
@@ -41,4 +48,18 @@ test('numbered attempt runs and events are additive and backfill existing histor
   );
   assert.ok(migration.includes('attempt ledger backfill count mismatch'));
   assert.doesNotMatch(migration, /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i);
+});
+
+test('exam retake policy is configurable but legacy exams remain single-attempt', () => {
+  assert.ok(schema.includes('enum AttemptResultPolicy {'));
+  const exam = schema.slice(
+    schema.indexOf('model Exam {'),
+    schema.indexOf('\\n}', schema.indexOf('model Exam {')),
+  );
+  assert.match(exam, /maxAttempts\\s+Int\\s+@default\\(1\\)/);
+  assert.match(exam, /attemptResultPolicy\\s+AttemptResultPolicy\\s+@default\\(HIGHEST\\)/);
+  assert.ok(retakePolicyMigration.includes('ADD COLUMN "maxAttempts" INTEGER NOT NULL DEFAULT 1'));
+  assert.ok(retakePolicyMigration.includes("DEFAULT 'HIGHEST'"));
+  assert.ok(retakePolicyMigration.includes('CHECK ("maxAttempts" BETWEEN 1 AND 10)'));
+  assert.doesNotMatch(retakePolicyMigration, /DROP\\s+(TABLE|COLUMN|TYPE)|ALTER\\s+COLUMN/i);
 });
