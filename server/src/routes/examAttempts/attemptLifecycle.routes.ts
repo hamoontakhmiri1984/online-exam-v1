@@ -53,7 +53,7 @@ router.post(
     if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
 
     const attempt = await prisma.examAttemptRun.findFirst({
-      where: { examId: exam.id, studentId: sub, finishedAt: null },
+      where: { examId: exam.id, studentId: sub },
       orderBy: { attemptNumber: 'desc' },
       select: {
         id: true,
@@ -292,11 +292,7 @@ router.patch(
     if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
 
     const existing = await prisma.examAttemptRun.findFirst({
-      where: {
-        examId: exam.id,
-        studentId: sub,
-        finishedAt: null,
-      },
+      where: { examId: exam.id, studentId: sub },
       orderBy: { attemptNumber: 'desc' },
     });
     if (!existing) throw notFound('هنوز این آزمون رو شروع نکردی');
