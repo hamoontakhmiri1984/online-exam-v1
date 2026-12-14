@@ -187,6 +187,12 @@ test('attempt access loader: narrow fields and original access rules', async (t)
       }),
       1,
     );
+    const lockedAttemptCount = await withExamWriteLock(
+      ctx.exam.id,
+      async (_tx, { attemptCount }) => attemptCount,
+    );
+    assert.equal(lockedAttemptCount, 1);
+
     assert.equal(
       (
         await loadAccessibleExamForAttempt(
