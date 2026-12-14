@@ -4,11 +4,26 @@ import { loadAccessibleExamForAttempt } from '../../lib/examAccess';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden } from '../../lib/errors';
+import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
-import { serializeAttempt } from './examAttempts.service';
+import {
+  serializeAttempt,
+  serializeAttemptWithResultSummary,
+} from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
+
+function parseAttemptNumber(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== 'string' ||
+    !/^[1-9]\d*$/.test(value) ||
+    !Number.isSafeInteger(Number(value))
+  ) {
+    throw badRequest('شماره تلاش معتبر نیست');
+  }
+  return Number(value);
+}
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
@@ -30,7 +45,7 @@ router.get(
     await finalizeExpiredAttempts({ examId: exam.id });
     const where = { examId: exam.id };
     const [attempts, total] = await prisma.$transaction([
-      prisma.examAttempt.findMany({
+      prisma.examAttemptRun.findMany({
         where,
         skip: paging.skip,
         take: paging.take,
@@ -54,7 +69,7 @@ router.get(
           },
         },
       }),
-      prisma.examAttempt.count({ where }),
+      prisma.examAttemptRun.count({ where }),
     ]);
 
     const items = attempts.map((attempt) => ({
@@ -111,7 +126,7 @@ router.get(
 
     await finalizeExpiredAttempts({ examId: exam.id });
 
-    const attempts = await prisma.examAttempt.findMany({
+    const attempts = await prisma.examAttemptRun.findMany({
       where: { examId: exam.id, finishedAt: { not: null } },
       include: {
         events: {
@@ -174,6 +189,7 @@ router.get(
   requireRole('Student'),
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
+    const requestedAttemptNumber = parseAttemptNumber(req.query.attemptNumber);
     const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
@@ -184,17 +200,25 @@ router.get(
 
     await finalizeExpiredAttempts({ examId: exam.id, studentId: sub });
 
-    const attempt = await prisma.examAttempt.findFirst({
-      where: { examId: exam.id, studentId: sub },
+    const attempt = await prisma.examAttemptRun.findFirst({
+      where: {
+        examId: exam.id,
+        studentId: sub,
+        ...(requestedAttemptNumber === undefined
+          ? {}
+          : { attemptNumber: requestedAttemptNumber }),
+      },
+      orderBy: { attemptNumber: 'desc' },
     });
     if (!attempt) throw notFound('هنوز تو این آزمون شرکت نکردی');
     if (!attempt.finishedAt) await requireExamClientLease(req, attempt, false);
 
-    // Unfinished attempts always return saved answers for re-entry, regardless of allowReview.
+    // Include the aggregate result across completed runs alongside the latest run.
+    const serialized = await serializeAttemptWithResultSummary(attempt);
     if (attempt.finishedAt && !exam.allowReview) {
-      return res.json({ ...serializeAttempt(attempt), answers: undefined });
+      return res.json({ ...serialized, answers: undefined });
     }
-    res.json(serializeAttempt(attempt));
+    res.json(serialized);
   }),
 );
 

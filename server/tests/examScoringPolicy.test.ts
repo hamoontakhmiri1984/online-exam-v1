@@ -17,10 +17,12 @@ const validExam = {
   allowReview: true,
 };
 
-test('new exams default to all-or-nothing and no negative marking', () => {
+test('new exams use safe scoring defaults', () => {
   const parsed = createExamSchema.parse(validExam);
   assert.equal(parsed.multiAnswerScoring, 'ALL_OR_NOTHING');
   assert.equal(parsed.negativeMarkingPenalty, 0);
+  assert.equal(parsed.maxAttempts, 1);
+  assert.equal(parsed.attemptResultPolicy, 'HIGHEST');
 });
 
 test('all supported multi-answer scoring policies are accepted', () => {
@@ -45,7 +47,7 @@ test('all supported multi-answer scoring policies are accepted', () => {
   );
 });
 
-test('negative marking accepts only finite values from zero to one at four-decimal precision', () => {
+test('negative marking rejects unsupported values', () => {
   for (const invalid of [
     -0.0001,
     1.0001,
@@ -76,7 +78,7 @@ test('legacy update payloads may omit the scoring fields', () => {
   assert.equal(parsed.negativeMarkingPenalty, undefined);
 });
 
-test('create endpoint persists the validated scoring policy and penalty', () => {
+test('create route persists scoring policy', () => {
   const source = readFileSync(
     resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
     'utf8',
@@ -88,7 +90,7 @@ test('create endpoint persists the validated scoring policy and penalty', () => 
   assert.match(source, /negativeMarkingPenalty:\s*new Prisma\.Decimal\(/);
 });
 
-test('update endpoint protects scoring settings after the first attempt under the exam lock', () => {
+test('update route locks scoring settings after attempts', () => {
   const source = readFileSync(
     resolve(__dirname, '../src/routes/exams/exams.service.ts'),
     'utf8',
@@ -109,4 +111,86 @@ test('update endpoint protects scoring settings after the first attempt under th
     source,
     /return withExamWriteLock\([\s\S]*assertScoringSettingsEditable\(/,
   );
+});
+
+test('retake configuration validates counts and result policies', () => {
+  for (const maxAttempts of [1, 2, 5, 10]) {
+    for (const policy of ['HIGHEST', 'LATEST', 'AVERAGE'] as const) {
+      const parsed = createExamSchema.safeParse({
+        ...validExam,
+        maxAttempts,
+        attemptResultPolicy: policy,
+      });
+      assert.equal(parsed.success, true);
+    }
+  }
+  for (const maxAttempts of [0, 11, 1.5, -1]) {
+    assert.equal(
+      createExamSchema.safeParse({ ...validExam, maxAttempts }).success,
+      false,
+    );
+  }
+  assert.equal(
+    createExamSchema.safeParse({
+      ...validExam,
+      attemptResultPolicy: 'UNSUPPORTED',
+    }).success,
+    false,
+  );
+});
+
+test('legacy update payloads preserve retake settings by omitting them', () => {
+  const parsed = updateExamSchema.parse(validExam);
+  assert.equal(parsed.maxAttempts, undefined);
+  assert.equal(parsed.attemptResultPolicy, undefined);
+  assert.equal(
+    updateExamSchema.safeParse({
+      ...validExam,
+      maxAttempts: 3,
+      attemptResultPolicy: 'LATEST',
+    }).success,
+    true,
+  );
+});
+
+test('retake settings persist and lock after an attempt', () => {
+  const routes = readFileSync(
+    resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
+    'utf8',
+  );
+  const service = readFileSync(
+    resolve(__dirname, '../src/routes/exams/exams.service.ts'),
+    'utf8',
+  );
+  assert.match(routes, /maxAttempts:\s*parsed\.data\.maxAttempts/);
+  assert.match(
+    routes,
+    /attemptResultPolicy:\s*parsed\.data\.attemptResultPolicy/,
+  );
+  assert.match(service, /data\.maxAttempts \?\? current\.maxAttempts/);
+  assert.match(
+    service,
+    /data\.attemptResultPolicy \?\? current\.attemptResultPolicy/,
+  );
+  assert.match(
+    service,
+    /attemptCount > 0[\s\S]*nextMaxAttempts !== current\.maxAttempts/,
+  );
+  assert.match(service, /maxAttempts: nextMaxAttempts/);
+  assert.match(service, /attemptResultPolicy: nextAttemptResultPolicy/);
+});
+
+test('exam read payload includes configured retake settings', () => {
+  const access = readFileSync(
+    resolve(__dirname, '../src/lib/examAccess.ts'),
+    'utf8',
+  );
+  const service = readFileSync(
+    resolve(__dirname, '../src/routes/exams/exams.service.ts'),
+    'utf8',
+  );
+  assert.match(access, /maxAttempts: number/);
+  assert.match(access, /attemptResultPolicy: AttemptResultPolicy/);
+  assert.match(service, /maxAttempts: exam.maxAttempts/);
+  assert.match(service, /attemptResultPolicy: exam.attemptResultPolicy/);
 });

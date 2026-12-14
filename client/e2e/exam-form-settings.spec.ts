@@ -21,6 +21,8 @@ const exam = {
   allowReview: true,
   multiAnswerScoring: 'ALL_OR_NOTHING',
   negativeMarkingPenalty: 0,
+  maxAttempts: 1,
+  attemptResultPolicy: 'HIGHEST',
 };
 
 const group = {
@@ -75,6 +77,8 @@ for (const viewport of [
           allowReview: payload.allowReview,
           multiAnswerScoring: payload.multiAnswerScoring,
           negativeMarkingPenalty: payload.negativeMarkingPenalty,
+          maxAttempts: payload.maxAttempts,
+          attemptResultPolicy: payload.attemptResultPolicy,
         };
       }
 
@@ -153,6 +157,20 @@ for (const viewport of [
     await page.getByRole('option', { name: 'یک‌چهارم امتیاز سؤال', exact: true }).click();
     await expect(negativeMarking).toHaveText('یک‌چهارم امتیاز سؤال');
 
+    const maxAttempts = dialog.getByRole('combobox', {
+      name: 'تعداد دفعات مجاز شرکت در آزمون',
+    });
+    await maxAttempts.click();
+    await page.getByRole('option', { name: '۳ بار', exact: true }).click();
+    await expect(maxAttempts).toHaveText('۳ بار');
+
+    const resultPolicy = dialog.getByRole('combobox', {
+      name: 'روش محاسبه نمره نهایی تلاش‌ها',
+    });
+    await resultPolicy.click();
+    await page.getByRole('option', { name: 'آخرین تلاش', exact: true }).click();
+    await expect(resultPolicy).toHaveText('آخرین تلاش');
+
     await expect(dialog.getByRole('checkbox', { name: 'گروه آزمایشی' })).toBeChecked();
     await expect(dialog.getByRole('button', { name: 'ذخیره تغییرات' })).toBeVisible();
     if (viewport.name === 'mobile') {
@@ -167,6 +185,8 @@ for (const viewport of [
       durationMinutes: 50,
       multiAnswerScoring: 'PARTIAL_CREDIT',
       negativeMarkingPenalty: 0.25,
+      maxAttempts: 3,
+      attemptResultPolicy: 'LATEST',
       groupIds: ['group-1'],
     });
     await expect(dialog).toHaveCount(0);

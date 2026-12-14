@@ -1,21 +1,13 @@
-export function serializeAttempt(a: {
-  id: string;
-  examId: string;
-  studentId: string;
-  answers: unknown;
-  correctCount: number;
-  earnedScore: { toNumber(): number };
-  totalQuestions: number;
-  startedAt: Date;
-  finishedAt: Date | null;
-  expiresAt: Date;
-  endedByTimeout: boolean;
-  answersRevision: number;
-}) {
+import type { ExamAttemptRun } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { summarizeAttemptResults } from '../../lib/attemptResultPolicy';
+
+export function serializeAttempt(a: ExamAttemptRun) {
   return {
     id: a.id,
     examId: a.examId,
     studentId: a.studentId,
+    attemptNumber: a.attemptNumber,
     answers: a.answers,
     answersRevision: a.answersRevision,
     correctCount: a.correctCount,
@@ -25,5 +17,36 @@ export function serializeAttempt(a: {
     finishedAt: a.finishedAt ? a.finishedAt.toISOString() : null,
     expiresAt: a.expiresAt.toISOString(),
     endedByTimeout: a.endedByTimeout,
+  };
+}
+
+export async function serializeAttemptWithResultSummary(a: ExamAttemptRun) {
+  const [exam, completedAttempts] = await Promise.all([
+    prisma.exam.findUniqueOrThrow({
+      where: { id: a.examId },
+      select: { attemptResultPolicy: true },
+    }),
+    prisma.examAttemptRun.findMany({
+      where: {
+        examId: a.examId,
+        studentId: a.studentId,
+        finishedAt: { not: null },
+      },
+      select: {
+        attemptNumber: true,
+        earnedScore: true,
+        totalQuestions: true,
+        finishedAt: true,
+      },
+      orderBy: { attemptNumber: 'asc' },
+    }),
+  ]);
+
+  return {
+    ...serializeAttempt(a),
+    resultSummary: summarizeAttemptResults(
+      completedAttempts,
+      exam.attemptResultPolicy,
+    ),
   };
 }

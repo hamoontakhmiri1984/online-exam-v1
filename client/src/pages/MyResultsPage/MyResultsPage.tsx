@@ -112,7 +112,7 @@ function MyResultsPage() {
 
   const stats = [
     {
-      label: 'آزمون‌های داده‌شده',
+      label: 'تلاش‌های تکمیل‌شده',
       value: records.length.toLocaleString('fa-IR'),
       icon: ListChecks,
       bg: 'bg-violet-500/12 text-brand-ink',
@@ -169,7 +169,7 @@ function MyResultsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">تاریخچه آزمون‌ها</h2>
               <span className="rounded-lg bg-violet-100/80 px-3 py-1.5 text-xs font-semibold text-brand-ink dark:bg-violet-500/15">
-                {sortedAttempts.length.toLocaleString('fa-IR')} نتیجه
+                {sortedAttempts.length.toLocaleString('fa-IR')} تلاش
               </span>
             </div>
             {sortedAttempts.length === 0 ? (
@@ -190,7 +190,16 @@ function MyResultsPage() {
                   {
                     key: 'exam',
                     label: 'آزمون',
-                    render: (attempt) => <span className="font-semibold text-slate-800 dark:text-slate-100">{attempt.exam.title}</span>,
+                    render: (attempt) => (
+                      <div className="flex flex-col gap-1">
+                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                          {attempt.exam.title}
+                        </span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                          تلاش شماره {(attempt.attemptNumber ?? 1).toLocaleString('fa-IR')}
+                        </span>
+                      </div>
+                    ),
                   },
                   {
                     key: 'date',
@@ -223,7 +232,15 @@ function MyResultsPage() {
                     key: 'actions',
                     label: 'عملیات',
                     render: (attempt) => attempt.exam.allowReview ? (
-                      <button type="button" onClick={() => navigate(`/exams/${attempt.exam.id}/review`)} className="ui-action-edit inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-violet-200 px-3 py-2 text-xs font-semibold text-brand-ink transition hover:bg-violet-50 dark:border-violet-400/25 dark:hover:bg-violet-500/10">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/exams/${attempt.exam.id}/review?attemptNumber=${attempt.attemptNumber ?? 1}`,
+                          )
+                        }
+                        className="ui-action-edit inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-violet-200 px-3 py-2 text-xs font-semibold text-brand-ink transition hover:bg-violet-50 dark:border-violet-400/25 dark:hover:bg-violet-500/10"
+                      >
                         <Eye size={15}/> مرور پاسخ‌ها
                       </button>
                     ) : <span className="text-xs text-slate-400">—</span>,

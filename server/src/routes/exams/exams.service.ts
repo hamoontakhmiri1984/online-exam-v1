@@ -30,6 +30,8 @@ export function serializeExam(exam: AccessibleExam) {
     allowReview: exam.allowReview,
     multiAnswerScoring: exam.multiAnswerScoring,
     negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
+    maxAttempts: exam.maxAttempts,
+    attemptResultPolicy: exam.attemptResultPolicy,
   };
 }
 
@@ -170,6 +172,8 @@ export async function updateExam(
         durationMinutes: true,
         multiAnswerScoring: true,
         negativeMarkingPenalty: true,
+        maxAttempts: true,
+        attemptResultPolicy: true,
         groups: { select: { id: true } },
       },
     });
@@ -192,6 +196,18 @@ export async function updateExam(
       nextMultiAnswerScoring,
       nextNegativeMarkingPenalty,
     );
+    const nextMaxAttempts = data.maxAttempts ?? current.maxAttempts;
+    const nextAttemptResultPolicy =
+      data.attemptResultPolicy ?? current.attemptResultPolicy;
+    if (
+      attemptCount > 0 &&
+      (nextMaxAttempts !== current.maxAttempts ||
+        nextAttemptResultPolicy !== current.attemptResultPolicy)
+    ) {
+      throw badRequest(
+        'سیاست تعداد تلاش‌ها و نمره نهایی پس از شروع آزمون قابل تغییر نیست',
+      );
+    }
 
     return tx.exam.update({
       where: { id: examId },
@@ -203,6 +219,8 @@ export async function updateExam(
         allowReview: data.allowReview,
         multiAnswerScoring: nextMultiAnswerScoring,
         negativeMarkingPenalty: new Prisma.Decimal(nextNegativeMarkingPenalty),
+        maxAttempts: nextMaxAttempts,
+        attemptResultPolicy: nextAttemptResultPolicy,
         groups: { set: data.groupIds.map((id) => ({ id })) },
       },
       include: examInclude,

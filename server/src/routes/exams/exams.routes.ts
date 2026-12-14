@@ -178,6 +178,8 @@ router.post(
           negativeMarkingPenalty: new Prisma.Decimal(
             parsed.data.negativeMarkingPenalty,
           ),
+          maxAttempts: parsed.data.maxAttempts,
+          attemptResultPolicy: parsed.data.attemptResultPolicy,
           groups: { connect: parsed.data.groupIds.map((id) => ({ id })) },
         },
         include: examInclude,

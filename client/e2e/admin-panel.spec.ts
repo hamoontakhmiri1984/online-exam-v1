@@ -188,6 +188,12 @@ test('SuperAdmin navigation exposes every admin area and excludes member-only de
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);
+
+  // Wait for the final submenu's entrance animation before measuring contrast.
+  await expect(
+    navigation.locator('#sidebar-navigation-system'),
+  ).toHaveCSS('opacity', '1');
+
   expect(
     (await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

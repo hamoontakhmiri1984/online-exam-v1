@@ -30,7 +30,7 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
       case '/exams/exam/attempts/finish':
         finishCount++;
         expect(route.request().postDataJSON().answers).toEqual({ question: 1 });
-        body = { id: 'attempt', examId: 'exam', studentId: 'student', ...timing, answers, finishedAt: new Date().toISOString(), correctCount: 1, earnedScore: 1, totalQuestions: 1, endedByTimeout: false };
+        body = { id: 'attempt', examId: 'exam', studentId: 'student', attemptNumber: 2, ...timing, answers, finishedAt: new Date().toISOString(), correctCount: 1, earnedScore: 1, totalQuestions: 1, endedByTimeout: false, resultSummary: { policy: 'HIGHEST', attemptCount: 2, selectedAttemptNumber: 1, earnedScore: 1.5, totalQuestions: 2, percentage: 75 } };
         if (temporaryFailure && finishCount === 1) { status = 503; body = { error: 'temporarily unavailable' }; }
         break;
     }
@@ -57,7 +57,11 @@ for (const mobile of [false, true]) for (const temporaryFailure of [false, true]
     await expect(page.getByText(/ثبت نتیجه‌ی آزمون با خطا مواجه شد/)).toBeVisible();
     await page.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
   }
-  await expect(page.getByText('۱ امتیاز از ۱ امتیاز ممکن')).toBeVisible();
+  await expect(page.getByText('۷۵٪')).toBeVisible();
+  await expect(page.getByText('۱٫۵ امتیاز از ۲ امتیاز ممکن')).toBeVisible();
+  await expect(page.getByText('بهترین نمره از ۲ تلاش')).toBeVisible();
+  await expect(page.getByText('نمره از تلاش شماره ۱ انتخاب شده است')).toBeVisible();
+  await expect(page.getByText('تلاش شماره ۲')).toBeVisible();
   expect(finishCount).toBe(temporaryFailure ? 2 : 1);
 });
 

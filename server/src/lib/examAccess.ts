@@ -1,6 +1,10 @@
 import { prisma } from './prisma';
 import type { Role } from './jwt';
-import type { MultiAnswerScoring, Prisma } from '@prisma/client';
+import type {
+  AttemptResultPolicy,
+  MultiAnswerScoring,
+  Prisma,
+} from '@prisma/client';
 
 export const examInclude = {
   groups: { select: { id: true } },
@@ -16,6 +20,8 @@ export type AccessibleExam = {
   allowReview: boolean;
   multiAnswerScoring: MultiAnswerScoring;
   negativeMarkingPenalty: Prisma.Decimal;
+  maxAttempts: number;
+  attemptResultPolicy: AttemptResultPolicy;
   status: 'Draft' | 'Published';
   instructorId: string;
   questionsRevision: number;
@@ -53,7 +59,7 @@ export async function loadAccessibleExam(
   });
   if (isMember > 0) return { exam, allowed: true };
 
-  const hasAttempt = await prisma.examAttempt.count({
+  const hasAttempt = await prisma.examAttemptRun.count({
     where: { examId: exam.id, studentId: userId },
   });
   return { exam, allowed: hasAttempt > 0 };
@@ -110,7 +116,7 @@ export async function loadAccessibleExamForAttempt(
         select: { id: true },
         take: 1,
       },
-      attempts: {
+      attemptRuns: {
         where: { studentId: userId },
         select: { id: true },
         take: 1,
@@ -119,12 +125,12 @@ export async function loadAccessibleExamForAttempt(
   });
   if (!exam) return { exam: null, allowed: false };
 
-  const { groups, attempts, ...details } = exam;
+  const { groups, attemptRuns, ...details } = exam;
   return {
     exam: details,
     allowed:
       details.status === 'Published' &&
-      (groups.length > 0 || attempts.length > 0),
+      (groups.length > 0 || attemptRuns.length > 0),
   };
 }
 

@@ -42,7 +42,7 @@ export async function withExamWriteLock<T>(
   return prisma.$transaction(async (tx) => {
     await opts.beforeExamLock?.(tx);
     await lockExamForUpdate(tx, examId);
-    const attemptCount = await tx.examAttempt.count({ where: { examId } });
+    const attemptCount = await tx.examAttemptRun.count({ where: { examId } });
     return run(tx, { attemptCount });
   });
 }
