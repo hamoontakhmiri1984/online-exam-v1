@@ -337,7 +337,6 @@ test('finalizer serializes concurrent finishes and mirrors the winning run', asy
       attemptRunId: legacyAttempt.id,
       examId: ctx.exam.id,
       questionsRevision: 0,
-      shuffleSeed: null,
       multiAnswerScoring: 'ALL_OR_NOTHING' as const,
       negativeMarkingPenalty: 0,
       endedByTimeout: false,
@@ -373,7 +372,7 @@ test('finalizer serializes concurrent finishes and mirrors the winning run', asy
 
     const retry = await finalizeAttempt({
       ...common,
-      answers: { [question.id]: winner.attempt.answers === null ? 0 : 1 },
+      answers: { [question.id]: winner.attempt.correctCount === 1 ? 0 : 1 },
       finishedAt: new Date(finishedAt.getTime() + 2),
     });
     assert.equal(retry.won, false);
