@@ -28,7 +28,7 @@ const model = (name) => {
   return schema.slice(start, schema.indexOf('\n}', start));
 };
 
-test('numbered attempt runs and events are additive and backfill existing history', () => {
+test('numbered attempt runs backfill legacy attempts and events', () => {
   const run = model('ExamAttemptRun');
   const event = model('ExamAttemptRunEvent');
 
@@ -48,22 +48,38 @@ test('numbered attempt runs and events are additive and backfill existing histor
   );
   assert.ok(migration.includes('attempt ledger backfill count mismatch'));
   assert.ok(migration.includes('CREATE TRIGGER "exam_attempts_sync_run"'));
-  assert.ok(migration.includes('CREATE TRIGGER "exam_attempt_events_sync_run"'));
+  assert.ok(
+    migration.includes('CREATE TRIGGER "exam_attempt_events_sync_run"'),
+  );
   assert.ok(migration.includes('ON CONFLICT ("id") DO UPDATE SET'));
   assert.ok(migration.includes("IF TG_OP = 'DELETE' THEN"));
   assert.doesNotMatch(migration, /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i);
 });
 
-test('exam retake policy is configurable but legacy exams remain single-attempt', () => {
+test('retake policy defaults preserve single-attempt legacy exams', () => {
   assert.ok(schema.includes('enum AttemptResultPolicy {'));
   const exam = schema.slice(
     schema.indexOf('model Exam {'),
     schema.indexOf('\n}', schema.indexOf('model Exam {')),
   );
   assert.match(exam, /maxAttempts\s+Int\s+@default\(1\)/);
-  assert.match(exam, /attemptResultPolicy\s+AttemptResultPolicy\s+@default\(HIGHEST\)/);
-  assert.ok(retakePolicyMigration.includes('ADD COLUMN "maxAttempts" INTEGER NOT NULL DEFAULT 1'));
+  assert.match(
+    exam,
+    /attemptResultPolicy\s+AttemptResultPolicy\s+@default\(HIGHEST\)/,
+  );
+  assert.ok(
+    retakePolicyMigration.includes(
+      'ADD COLUMN "maxAttempts" INTEGER NOT NULL DEFAULT 1',
+    ),
+  );
   assert.ok(retakePolicyMigration.includes("DEFAULT 'HIGHEST'"));
-  assert.ok(retakePolicyMigration.includes('CHECK ("maxAttempts" BETWEEN 1 AND 10)'));
-  assert.doesNotMatch(retakePolicyMigration, /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i);
+  assert.ok(
+    retakePolicyMigration.includes(
+      'CHECK ("maxAttempts" BETWEEN 1 AND 10)',
+    ),
+  );
+  assert.doesNotMatch(
+    retakePolicyMigration,
+    /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i,
+  );
 });
