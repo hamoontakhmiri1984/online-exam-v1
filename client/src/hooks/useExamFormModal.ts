@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Exam, MultiAnswerScoring } from '../api/examApi';
+import type { AttemptResultPolicy, Exam, MultiAnswerScoring } from '../api/examApi';
 
 export const DURATION_PRESETS = [10, 15, 30, 60];
 
@@ -42,6 +42,8 @@ function useExamFormModal({
   const [allowReview, setAllowReview] = useState(true);
   const [multiAnswerScoring, setMultiAnswerScoring] = useState<MultiAnswerScoring>('ALL_OR_NOTHING');
   const [negativeMarkingPenalty, setNegativeMarkingPenalty] = useState(0);
+  const [maxAttempts, setMaxAttempts] = useState(1);
+  const [attemptResultPolicy, setAttemptResultPolicy] = useState<AttemptResultPolicy>('HIGHEST');
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,6 +58,8 @@ function useExamFormModal({
     setAllowReview(true);
     setMultiAnswerScoring('ALL_OR_NOTHING');
     setNegativeMarkingPenalty(0);
+    setMaxAttempts(1);
+    setAttemptResultPolicy('HIGHEST');
     setGroupIds([]);
     setValidationError(null);
     setIsOpen(true);
@@ -72,6 +76,8 @@ function useExamFormModal({
     setAllowReview(exam.allowReview);
     setMultiAnswerScoring(exam.multiAnswerScoring ?? 'ALL_OR_NOTHING');
     setNegativeMarkingPenalty(exam.negativeMarkingPenalty ?? 0);
+    setMaxAttempts(exam.maxAttempts ?? 1);
+    setAttemptResultPolicy(exam.attemptResultPolicy ?? 'HIGHEST');
     setGroupIds(exam.groupIds);
     setValidationError(null);
     setIsOpen(true);
@@ -161,6 +167,8 @@ function useExamFormModal({
       allowReview,
       multiAnswerScoring,
       negativeMarkingPenalty,
+      maxAttempts,
+      attemptResultPolicy,
       groupIds,
     };
 
@@ -213,6 +221,10 @@ function useExamFormModal({
     setMultiAnswerScoring,
     negativeMarkingPenalty,
     setNegativeMarkingPenalty,
+    maxAttempts,
+    setMaxAttempts,
+    attemptResultPolicy,
+    setAttemptResultPolicy,
     groupIds,
     toggleGroup: (id: string) => {
       toggleGroup(id);
