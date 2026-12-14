@@ -162,11 +162,11 @@ test('create and update persist retake settings and lock edits after the first a
     resolve(__dirname, '../src/routes/exams/exams.service.ts'),
     'utf8',
   );
-  assert.match(routes, /maxAttempts:\\s*parsed\\.data\\.maxAttempts/);
-  assert.match(routes, /attemptResultPolicy:\\s*parsed\\.data\\.attemptResultPolicy/);
-  assert.match(service, /data\\.maxAttempts \\?\\? current\\.maxAttempts/);
-  assert.match(service, /data\\.attemptResultPolicy \\?\\? current\\.attemptResultPolicy/);
-  assert.match(service, /attemptCount > 0[\\s\\S]*nextMaxAttempts !== current\\.maxAttempts/);
+  assert.match(routes, /maxAttempts:\s*parsed\.data\.maxAttempts/);
+  assert.match(routes, /attemptResultPolicy:\s*parsed\.data\.attemptResultPolicy/);
+  assert.match(service, /data\.maxAttempts \?\? current\.maxAttempts/);
+  assert.match(service, /data\.attemptResultPolicy \?\? current\.attemptResultPolicy/);
+  assert.match(service, /attemptCount > 0[\s\S]*nextMaxAttempts !== current\.maxAttempts/);
   assert.match(service, /maxAttempts: nextMaxAttempts/);
   assert.match(service, /attemptResultPolicy: nextAttemptResultPolicy/);
 });
