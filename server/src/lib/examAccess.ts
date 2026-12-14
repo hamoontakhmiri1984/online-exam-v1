@@ -1,6 +1,10 @@
 import { prisma } from './prisma';
 import type { Role } from './jwt';
-import type { AttemptResultPolicy, MultiAnswerScoring, Prisma } from '@prisma/client';
+import type {
+  AttemptResultPolicy,
+  MultiAnswerScoring,
+  Prisma,
+} from '@prisma/client';
 
 export const examInclude = {
   groups: { select: { id: true } },
