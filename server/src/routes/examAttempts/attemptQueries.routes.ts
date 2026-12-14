@@ -184,8 +184,9 @@ router.get(
 
     await finalizeExpiredAttempts({ examId: exam.id, studentId: sub });
 
-    const attempt = await prisma.examAttempt.findFirst({
+    const attempt = await prisma.examAttemptRun.findFirst({
       where: { examId: exam.id, studentId: sub },
+      orderBy: { attemptNumber: 'desc' },
     });
     if (!attempt) throw notFound('هنوز تو این آزمون شرکت نکردی');
     if (!attempt.finishedAt) await requireExamClientLease(req, attempt, false);
