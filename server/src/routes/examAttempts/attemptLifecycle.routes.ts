@@ -30,7 +30,10 @@ import {
 import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest, conflict } from '../../lib/errors';
 
-import { serializeAttempt } from './examAttempts.service';
+import {
+  serializeAttempt,
+  serializeAttemptWithResultSummary,
+} from './examAttempts.service';
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
@@ -242,7 +245,7 @@ router.post(
     if (!existing) throw notFound('هنوز این آزمون رو شروع نکردی');
     if (existing.finishedAt) {
       // Return the existing result when finish is retried.
-      return res.json(serializeAttempt(existing));
+      return res.json(await serializeAttemptWithResultSummary(existing));
     }
 
     await requireExamClientLease(req, existing);
@@ -272,7 +275,7 @@ router.post(
       );
     }
 
-    res.json(serializeAttempt(attempt));
+    res.json(await serializeAttemptWithResultSummary(attempt));
   }),
 );
 

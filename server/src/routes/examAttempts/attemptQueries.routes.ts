@@ -7,7 +7,10 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden } from '../../lib/errors';
 import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
-import { serializeAttempt } from './examAttempts.service';
+import {
+  serializeAttempt,
+  serializeAttemptWithResultSummary,
+} from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
 
 const router = Router({ mergeParams: true });
@@ -191,11 +194,12 @@ router.get(
     if (!attempt) throw notFound('هنوز تو این آزمون شرکت نکردی');
     if (!attempt.finishedAt) await requireExamClientLease(req, attempt, false);
 
-    // Unfinished attempts always return saved answers for re-entry, regardless of allowReview.
+    // Include the aggregate result across completed runs alongside the latest run.
+    const serialized = await serializeAttemptWithResultSummary(attempt);
     if (attempt.finishedAt && !exam.allowReview) {
-      return res.json({ ...serializeAttempt(attempt), answers: undefined });
+      return res.json({ ...serialized, answers: undefined });
     }
-    res.json(serializeAttempt(attempt));
+    res.json(serialized);
   }),
 );
 
