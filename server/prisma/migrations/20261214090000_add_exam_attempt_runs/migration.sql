@@ -17,6 +17,42 @@ CREATE TABLE "exam_attempt_runs" (
   CONSTRAINT "exam_attempt_runs_pkey" PRIMARY KEY ("id")
 );
 
+-- Keep the new ledger synchronized while an older API process is still running.
+CREATE OR REPLACE FUNCTION "sync_legacy_exam_attempt_run"()
+RETURNS trigger AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    DELETE FROM "exam_attempt_runs" WHERE "id" = OLD."id";
+    RETURN OLD;
+  END IF;
+
+  INSERT INTO "exam_attempt_runs" (
+    "id", "examId", "studentId", "attemptNumber", "answers", "answersRevision",
+    "correctCount", "totalQuestions", "earnedScore", "startedAt", "finishedAt",
+    "endedByTimeout", "expiresAt", "shuffleSeed"
+  ) VALUES (
+    NEW."id", NEW."examId", NEW."studentId", 1, NEW."answers", NEW."answersRevision",
+    NEW."correctCount", NEW."totalQuestions", NEW."earnedScore", NEW."startedAt",
+    NEW."finishedAt", NEW."endedByTimeout", NEW."expiresAt", NEW."shuffleSeed"
+  )
+  ON CONFLICT ("id") DO UPDATE SET
+    "answers" = EXCLUDED."answers",
+    "answersRevision" = EXCLUDED."answersRevision",
+    "correctCount" = EXCLUDED."correctCount",
+    "totalQuestions" = EXCLUDED."totalQuestions",
+    "earnedScore" = EXCLUDED."earnedScore",
+    "finishedAt" = EXCLUDED."finishedAt",
+    "endedByTimeout" = EXCLUDED."endedByTimeout",
+    "expiresAt" = EXCLUDED."expiresAt",
+    "shuffleSeed" = EXCLUDED."shuffleSeed";
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "exam_attempts_sync_run"
+AFTER INSERT OR UPDATE OR DELETE ON "exam_attempts"
+FOR EACH ROW EXECUTE FUNCTION "sync_legacy_exam_attempt_run"();
+
 INSERT INTO "exam_attempt_runs" (
   "id", "examId", "studentId", "attemptNumber", "answers", "answersRevision",
   "correctCount", "totalQuestions", "earnedScore", "startedAt", "finishedAt",
@@ -26,7 +62,17 @@ SELECT
   "id", "examId", "studentId", 1, "answers", "answersRevision",
   "correctCount", "totalQuestions", "earnedScore", "startedAt", "finishedAt",
   "endedByTimeout", "expiresAt", "shuffleSeed"
-FROM "exam_attempts";
+FROM "exam_attempts"
+ON CONFLICT ("id") DO UPDATE SET
+  "answers" = EXCLUDED."answers",
+  "answersRevision" = EXCLUDED."answersRevision",
+  "correctCount" = EXCLUDED."correctCount",
+  "totalQuestions" = EXCLUDED."totalQuestions",
+  "earnedScore" = EXCLUDED."earnedScore",
+  "finishedAt" = EXCLUDED."finishedAt",
+  "endedByTimeout" = EXCLUDED."endedByTimeout",
+  "expiresAt" = EXCLUDED."expiresAt",
+  "shuffleSeed" = EXCLUDED."shuffleSeed";
 
 CREATE TABLE "exam_attempt_run_events" (
   "id" TEXT NOT NULL,
@@ -35,8 +81,34 @@ CREATE TABLE "exam_attempt_run_events" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "exam_attempt_run_events_pkey" PRIMARY KEY ("id")
 );
+
+CREATE OR REPLACE FUNCTION "sync_legacy_exam_attempt_run_event"()
+RETURNS trigger AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    DELETE FROM "exam_attempt_run_events" WHERE "id" = OLD."id";
+    RETURN OLD;
+  END IF;
+
+  INSERT INTO "exam_attempt_run_events" ("id", "attemptRunId", "type", "createdAt")
+  VALUES (NEW."id", NEW."attemptId", NEW."type", NEW."createdAt")
+  ON CONFLICT ("id") DO UPDATE SET
+    "attemptRunId" = EXCLUDED."attemptRunId",
+    "type" = EXCLUDED."type",
+    "createdAt" = EXCLUDED."createdAt";
+  RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "exam_attempt_events_sync_run"
+AFTER INSERT OR UPDATE OR DELETE ON "exam_attempt_events"
+FOR EACH ROW EXECUTE FUNCTION "sync_legacy_exam_attempt_run_event"();
 INSERT INTO "exam_attempt_run_events" ("id", "attemptRunId", "type", "createdAt")
-SELECT "id", "attemptId", "type", "createdAt" FROM "exam_attempt_events";
+SELECT "id", "attemptId", "type", "createdAt" FROM "exam_attempt_events"
+ON CONFLICT ("id") DO UPDATE SET
+  "attemptRunId" = EXCLUDED."attemptRunId",
+  "type" = EXCLUDED."type",
+  "createdAt" = EXCLUDED."createdAt";
 
 CREATE UNIQUE INDEX "exam_attempt_runs_examId_studentId_attemptNumber_key"
   ON "exam_attempt_runs"("examId", "studentId", "attemptNumber");
