@@ -55,7 +55,7 @@ test('retake policy defaults keep legacy exams single-attempt', () => {
   const exam = model('Exam');
 
   expectIncludes(schema, 'enum AttemptResultPolicy {');
-  expectIncludes(exam, 'maxAttempts Int @default(1)');
+  assert.match(exam, /maxAttempts\s+Int\s+@default\(1\)/);
   expectIncludes(exam, 'attemptResultPolicy AttemptResultPolicy');
   expectIncludes(exam, '@default(HIGHEST)');
 
