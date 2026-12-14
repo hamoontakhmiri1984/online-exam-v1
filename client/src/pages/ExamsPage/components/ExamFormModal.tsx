@@ -371,7 +371,7 @@ function ExamFormModal({
                   </button>
                 </div>
 
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
+                <div className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/40 lg:grid-cols-2">
                   <div className="min-w-0">
                     <label htmlFor="multi-answer-scoring" className={labelClassName}>
                       روش نمره‌دهی سؤال‌های چندپاسخی
