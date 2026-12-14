@@ -19,7 +19,7 @@ CREATE TABLE "exam_attempt_runs" (
 
 -- Keep the new ledger synchronized while an older API process is still running.
 CREATE OR REPLACE FUNCTION "sync_legacy_exam_attempt_run"()
-RETURNS trigger AS $
+RETURNS trigger AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     DELETE FROM "exam_attempt_runs" WHERE "id" = OLD."id";
@@ -47,7 +47,7 @@ BEGIN
     "shuffleSeed" = EXCLUDED."shuffleSeed";
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$function$ LANGUAGE plpgsql;
 
 CREATE TRIGGER "exam_attempts_sync_run"
 AFTER INSERT OR UPDATE OR DELETE ON "exam_attempts"
@@ -83,7 +83,7 @@ CREATE TABLE "exam_attempt_run_events" (
 );
 
 CREATE OR REPLACE FUNCTION "sync_legacy_exam_attempt_run_event"()
-RETURNS trigger AS $
+RETURNS trigger AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     DELETE FROM "exam_attempt_run_events" WHERE "id" = OLD."id";
@@ -98,7 +98,7 @@ BEGIN
     "createdAt" = EXCLUDED."createdAt";
   RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$function$ LANGUAGE plpgsql;
 
 CREATE TRIGGER "exam_attempt_events_sync_run"
 AFTER INSERT OR UPDATE OR DELETE ON "exam_attempt_events"
