@@ -7,9 +7,12 @@ import { revokeSession } from '../../lib/session';
 import { forceLogoutOtherSessions } from '../../realtime/socket';
 import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, badRequest } from '../../lib/errors';
-import type { Prisma } from '@prisma/client';
 import { recordAdminAction } from '../../lib/adminAudit';
 import { invalidateUserAuthCache } from '../../lib/userAuthCache';
+import {
+  instructorIdParamsSchema,
+  instructorStatusQuerySchema,
+} from '../../validation/instructorSchemas';
 
 import { serializeInstructor } from './instructors.service';
 
@@ -18,15 +21,14 @@ const router = Router();
 router.get(
   '/',
   asyncHandler(async (req, res) => {
-    const status = (req.query.status as string) || 'Pending';
-    if (!['Pending', 'Approved', 'Rejected'].includes(status)) {
-      throw badRequest('status نامعتبره');
-    }
+    const parsedQuery = instructorStatusQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) throw badRequest('status نامعتبره');
+    const { status } = parsedQuery.data;
 
     const instructors = await prisma.user.findMany({
       where: {
         role: 'Instructor',
-        approvalStatus: status as Prisma.UserWhereInput['approvalStatus'],
+        approvalStatus: status,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -37,7 +39,9 @@ router.get(
 router.post(
   '/:id/approve',
   asyncHandler(async (req, res) => {
-    const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+    const parsedParams = instructorIdParamsSchema.safeParse(req.params);
+    if (!parsedParams.success) throw badRequest('شناسه مدرس نامعتبره');
+    const user = await prisma.user.findUnique({ where: { id: parsedParams.data.id } });
     if (!user || user.role !== 'Instructor') {
       throw notFound('مدرس پیدا نشد');
     }
