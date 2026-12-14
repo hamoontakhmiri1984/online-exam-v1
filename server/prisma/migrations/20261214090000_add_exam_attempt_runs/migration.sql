@@ -1,109 +1,68 @@
--- Introduce a multi-run ledger without changing or removing legacy attempts.
--- Existing attempt IDs and events are copied so results remain traceable.
+-- Add a new numbered attempt ledger; keep legacy rows and constraints untouched.
 CREATE TABLE "exam_attempt_runs" (
-    "id" TEXT NOT NULL,
-    "examId" TEXT NOT NULL,
-    "studentId" TEXT NOT NULL,
-    "attemptNumber" INTEGER NOT NULL DEFAULT 1,
-    "answers" JSONB NOT NULL,
-    "answersRevision" INTEGER NOT NULL DEFAULT 0,
-    "correctCount" INTEGER NOT NULL,
-    "totalQuestions" INTEGER NOT NULL,
-    "earnedScore" DECIMAL(12,8) NOT NULL DEFAULT 0,
-    "startedAt" TIMESTAMP(3) NOT NULL,
-    "finishedAt" TIMESTAMP(3),
-    "endedByTimeout" BOOLEAN NOT NULL DEFAULT false,
-    "expiresAt" TIMESTAMP(3) NOT NULL,
-    "shuffleSeed" TEXT,
-    CONSTRAINT "exam_attempt_runs_pkey" PRIMARY KEY ("id")
+  "id" TEXT NOT NULL,
+  "examId" TEXT NOT NULL,
+  "studentId" TEXT NOT NULL,
+  "attemptNumber" INTEGER NOT NULL DEFAULT 1,
+  "answers" JSONB NOT NULL,
+  "answersRevision" INTEGER NOT NULL DEFAULT 0,
+  "correctCount" INTEGER NOT NULL,
+  "totalQuestions" INTEGER NOT NULL,
+  "earnedScore" DECIMAL(12,8) NOT NULL DEFAULT 0,
+  "startedAt" TIMESTAMP(3) NOT NULL,
+  "finishedAt" TIMESTAMP(3),
+  "endedByTimeout" BOOLEAN NOT NULL DEFAULT false,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "shuffleSeed" TEXT,
+  CONSTRAINT "exam_attempt_runs_pkey" PRIMARY KEY ("id")
 );
 
 INSERT INTO "exam_attempt_runs" (
-    "id",
-    "examId",
-    "studentId",
-    "attemptNumber",
-    "answers",
-    "answersRevision",
-    "correctCount",
-    "totalQuestions",
-    "earnedScore",
-    "startedAt",
-    "finishedAt",
-    "endedByTimeout",
-    "expiresAt",
-    "shuffleSeed"
+  "id", "examId", "studentId", "attemptNumber", "answers", "answersRevision",
+  "correctCount", "totalQuestions", "earnedScore", "startedAt", "finishedAt",
+  "endedByTimeout", "expiresAt", "shuffleSeed"
 )
 SELECT
-    "id",
-    "examId",
-    "studentId",
-    1,
-    "answers",
-    "answersRevision",
-    "correctCount",
-    "totalQuestions",
-    "earnedScore",
-    "startedAt",
-    "finishedAt",
-    "endedByTimeout",
-    "expiresAt",
-    "shuffleSeed"
+  "id", "examId", "studentId", 1, "answers", "answersRevision",
+  "correctCount", "totalQuestions", "earnedScore", "startedAt", "finishedAt",
+  "endedByTimeout", "expiresAt", "shuffleSeed"
 FROM "exam_attempts";
 
 CREATE TABLE "exam_attempt_run_events" (
-    "id" TEXT NOT NULL,
-    "attemptRunId" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "exam_attempt_run_events_pkey" PRIMARY KEY ("id")
+  "id" TEXT NOT NULL,
+  "attemptRunId" TEXT NOT NULL,
+  "type" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "exam_attempt_run_events_pkey" PRIMARY KEY ("id")
 );
-
 INSERT INTO "exam_attempt_run_events" ("id", "attemptRunId", "type", "createdAt")
-SELECT "id", "attemptId", "type", "createdAt"
-FROM "exam_attempt_events";
+SELECT "id", "attemptId", "type", "createdAt" FROM "exam_attempt_events";
 
 CREATE UNIQUE INDEX "exam_attempt_runs_examId_studentId_attemptNumber_key"
-    ON "exam_attempt_runs"("examId", "studentId", "attemptNumber");
+  ON "exam_attempt_runs"("examId", "studentId", "attemptNumber");
 CREATE INDEX "exam_attempt_runs_studentId_startedAt_idx"
-    ON "exam_attempt_runs"("studentId", "startedAt");
+  ON "exam_attempt_runs"("studentId", "startedAt");
 CREATE INDEX "exam_attempt_runs_examId_startedAt_idx"
-    ON "exam_attempt_runs"("examId", "startedAt");
+  ON "exam_attempt_runs"("examId", "startedAt");
 CREATE INDEX "exam_attempt_run_events_attemptRunId_createdAt_idx"
-    ON "exam_attempt_run_events"("attemptRunId", "createdAt");
+  ON "exam_attempt_run_events"("attemptRunId", "createdAt");
 
-ALTER TABLE "exam_attempt_runs"
-    ADD CONSTRAINT "exam_attempt_runs_examId_fkey"
-    FOREIGN KEY ("examId") REFERENCES "exams"("id")
-    ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE "exam_attempt_runs"
-    ADD CONSTRAINT "exam_attempt_runs_studentId_fkey"
-    FOREIGN KEY ("studentId") REFERENCES "users"("id")
-    ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE "exam_attempt_run_events"
-    ADD CONSTRAINT "exam_attempt_run_events_attemptRunId_fkey"
-    FOREIGN KEY ("attemptRunId") REFERENCES "exam_attempt_runs"("id")
-    ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "exam_attempt_runs" ADD CONSTRAINT "exam_attempt_runs_examId_fkey"
+  FOREIGN KEY ("examId") REFERENCES "exams"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "exam_attempt_runs" ADD CONSTRAINT "exam_attempt_runs_studentId_fkey"
+  FOREIGN KEY ("studentId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "exam_attempt_run_events" ADD CONSTRAINT "exam_attempt_run_events_attemptRunId_fkey"
+  FOREIGN KEY ("attemptRunId") REFERENCES "exam_attempt_runs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 DO $$
-DECLARE
-    legacy_attempts BIGINT;
-    copied_attempts BIGINT;
-    legacy_events BIGINT;
-    copied_events BIGINT;
+DECLARE source_attempts BIGINT; copied_attempts BIGINT;
+        source_events BIGINT; copied_events BIGINT;
 BEGIN
-    SELECT COUNT(*) INTO legacy_attempts FROM "exam_attempts";
-    SELECT COUNT(*) INTO copied_attempts FROM "exam_attempt_runs";
-    SELECT COUNT(*) INTO legacy_events FROM "exam_attempt_events";
-    SELECT COUNT(*) INTO copied_events FROM "exam_attempt_run_events";
-
-    IF legacy_attempts <> copied_attempts THEN
-        RAISE EXCEPTION 'exam attempt backfill mismatch: legacy %, copied %',
-            legacy_attempts, copied_attempts;
-    END IF;
-
-    IF legacy_events <> copied_events THEN
-        RAISE EXCEPTION 'exam attempt event backfill mismatch: legacy %, copied %',
-            legacy_events, copied_events;
-    END IF;
+  SELECT COUNT(*) INTO source_attempts FROM "exam_attempts";
+  SELECT COUNT(*) INTO copied_attempts FROM "exam_attempt_runs";
+  SELECT COUNT(*) INTO source_events FROM "exam_attempt_events";
+  SELECT COUNT(*) INTO copied_events FROM "exam_attempt_run_events";
+  IF source_attempts <> copied_attempts OR source_events <> copied_events THEN
+    RAISE EXCEPTION 'attempt ledger backfill count mismatch';
+  END IF;
 END $$;
