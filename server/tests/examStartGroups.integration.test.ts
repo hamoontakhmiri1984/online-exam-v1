@@ -447,7 +447,7 @@ test('expired sweeper grades latest run answers', async (t) => {
 });
 
 
-test('attempt lifecycle writes and student resume reads use the run ledger', () => {
+test('lifecycle routes use the attempt run ledger', () => {
   const lifecycle = readFileSync(
     resolve(__dirname, '../src/routes/examAttempts/attemptLifecycle.routes.ts'),
     'utf8',
@@ -466,9 +466,7 @@ test('attempt lifecycle writes and student resume reads use the run ledger', () 
   assert.match(queries, /orderBy: \{ attemptNumber: 'desc' \}/);
 });
 
-test(
-  'attempt ledger allows numbered runs while preserving one legacy compatibility row',
-  async (t) => {
+test('numbered runs preserve the legacy row', async (t) => {
   if (!dbAvailable) return unavailable(t, 'PostgreSQL در دسترس نیست');
   const ctx = await setup();
   try {
