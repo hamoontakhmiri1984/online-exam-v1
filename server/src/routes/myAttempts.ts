@@ -17,12 +17,15 @@ router.get(
     // Finalize this student's expired attempts before listing history.
     await finalizeExpiredAttempts({ studentId: sub });
 
-    const attempts = await prisma.examAttempt.findMany({
+    const attempts = await prisma.examAttemptRun.findMany({
       where: { studentId: sub, finishedAt: { not: null } },
       include: {
         exam: { select: { id: true, title: true, allowReview: true } },
       },
-      orderBy: { finishedAt: 'desc' },
+      orderBy: [
+        { finishedAt: 'desc' },
+        { attemptNumber: 'desc' },
+      ],
     });
 
     // History omits answers; the dedicated review endpoint enforces answer release.
@@ -31,6 +34,7 @@ router.get(
         id: a.id,
         examId: a.examId,
         studentId: a.studentId,
+        attemptNumber: a.attemptNumber,
         correctCount: a.correctCount,
         earnedScore: a.earnedScore.toNumber(),
         totalQuestions: a.totalQuestions,
