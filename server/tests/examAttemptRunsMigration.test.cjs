@@ -19,7 +19,7 @@ function modelFields(name) {
   const marker = `model ${name} {`;
   const start = schema.indexOf(marker);
   assert.notEqual(start, -1, `Prisma model ${name} must exist`);
-  const end = schema.indexOf('\\n}', start);
+  const end = schema.indexOf('\n}', start);
   assert.notEqual(end, -1, `Prisma model ${name} must close`);
   return schema.slice(start, end);
 }
