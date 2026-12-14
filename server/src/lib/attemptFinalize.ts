@@ -344,7 +344,6 @@ export async function finalizeExpiredAttempts(
       questionsRevision: exam.questionsRevision,
       multiAnswerScoring: exam.multiAnswerScoring,
       negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
-      shuffleSeed: a.shuffleSeed,
       // Resolve saved answers under the finalizer's row locks.
       finishedAt: a.expiresAt,
       endedByTimeout: true,
