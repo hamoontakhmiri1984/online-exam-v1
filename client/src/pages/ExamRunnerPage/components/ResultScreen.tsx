@@ -85,7 +85,7 @@ function ResultScreen({
             </p>
 
             {policyLabel && summary && (
-              <div className="mb-3 rounded-xl bg-brand-500/5 px-3 py-2 text-xs text-gray-600 dark:bg-brand-500/10 dark:text-gray-300">
+              <div className="mb-3 px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
                 <p className="font-semibold">
                   {policyLabel} از {summary.attemptCount.toLocaleString('fa-IR')} تلاش
                 </p>
