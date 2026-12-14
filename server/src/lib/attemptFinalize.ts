@@ -184,7 +184,6 @@ export async function finalizeAttempt(input: {
   examId: string;
   questionsRevision: number;
   answers?: AnswersMap;
-  shuffleSeed?: string | null;
   finishedAt: Date;
   endedByTimeout: boolean;
   multiAnswerScoring: MultiAnswerScoringMode;
@@ -220,12 +219,12 @@ export async function finalizeAttempt(input: {
     const correctCount = calculateCorrectCount(
       questions,
       answers,
-      input.shuffleSeed,
+      current.shuffleSeed,
     );
     const earnedScore = calculateEarnedScore(
       questions,
       answers,
-      input.shuffleSeed,
+      current.shuffleSeed,
       {
         multiAnswerScoring: input.multiAnswerScoring,
         negativeMarkingPenalty: input.negativeMarkingPenalty,
