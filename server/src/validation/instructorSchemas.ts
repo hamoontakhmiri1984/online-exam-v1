@@ -8,5 +8,5 @@ export const instructorStatusQuerySchema = z.object({
 });
 
 export const instructorIdParamsSchema = z.object({
-  id: z.string().min(1).max(128),
+  id: z.string().trim().min(1).max(128),
 });
