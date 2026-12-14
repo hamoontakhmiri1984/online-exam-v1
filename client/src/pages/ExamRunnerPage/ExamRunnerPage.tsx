@@ -220,16 +220,17 @@ function ExamRunnerSession({ examId }: { examId: string }) {
           {exam && waitingSeconds > 0 ? (
             <>
               <p className="mb-4 text-sm leading-7 text-slate-500 dark:text-slate-400">
-                این آزمون هنوز شروع نشده است. زمان برگزاری: {formatExamDateTime(exam.date)}
+                این آزمون هنوز شروع نشده است. زمان شروع: {formatExamDateTime(exam.date)}
               </p>
               <ScheduledExamCountdown scheduledAt={exam.date} />
             </>
           ) : (
             <p className="text-sm leading-7 text-slate-500 dark:text-slate-400">
-              {exam ? 'در حال بررسی انتشار سؤال‌های آزمون…' : 'این آزمون یافت نشد یا دسترسی به آن ندارید.'}
+              {exam
+                ? 'زمان شروع آزمون رسیده است؛ سؤال‌ها به‌صورت خودکار دریافت می‌شوند. لطفاً چند لحظه صبر کنید.'
+                : 'این آزمون یافت نشد یا دسترسی به آن ندارید.'}
             </p>
           )}
-          {exam && <button type="button" onClick={retryLoadData} className="mt-5 rounded-xl border border-violet-200 px-4 py-2 text-sm font-semibold text-brand-ink dark:border-violet-400/30">بررسی مجدد</button>}
         </div>
       </AppLayout>
     );
