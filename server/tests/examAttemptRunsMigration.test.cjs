@@ -15,13 +15,13 @@ const policyMigration = read(
 );
 
 function model(name) {
-  const start = schema.indexOf(\`model \${name} {\`);
+  const start = schema.indexOf('model ' + name + ' {');
   assert.notEqual(start, -1);
   return schema.slice(start, schema.indexOf('\n}', start));
 }
 
 function expectIncludes(source, fragment) {
-  assert.ok(source.includes(fragment), \`Missing fragment: \${fragment}\`);
+  assert.ok(source.includes(fragment));
 }
 
 const destructiveDdl =
