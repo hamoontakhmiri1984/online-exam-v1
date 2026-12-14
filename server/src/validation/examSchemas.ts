@@ -29,10 +29,15 @@ const examFields = {
   allowReview: z.boolean().default(true),
 };
 
+const maxAttemptsSchema = z.number().int().min(1).max(10);
+const attemptResultPolicySchema = z.enum(['HIGHEST', 'LATEST', 'AVERAGE']);
+
 export const createExamSchema = z.object({
   ...examFields,
   multiAnswerScoring: multiAnswerScoringSchema.default('ALL_OR_NOTHING'),
   negativeMarkingPenalty: negativeMarkingPenaltySchema.default(0),
+  maxAttempts: maxAttemptsSchema.default(1),
+  attemptResultPolicy: attemptResultPolicySchema.default('HIGHEST'),
 });
 
 // Older clients may omit the new fields; updateExam preserves their current values.
@@ -40,4 +45,6 @@ export const updateExamSchema = z.object({
   ...examFields,
   multiAnswerScoring: multiAnswerScoringSchema.optional(),
   negativeMarkingPenalty: negativeMarkingPenaltySchema.optional(),
+  maxAttempts: maxAttemptsSchema.optional(),
+  attemptResultPolicy: attemptResultPolicySchema.optional(),
 });
