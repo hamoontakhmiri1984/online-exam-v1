@@ -30,6 +30,8 @@ export function serializeExam(exam: AccessibleExam) {
     allowReview: exam.allowReview,
     multiAnswerScoring: exam.multiAnswerScoring,
     negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
+    maxAttempts: exam.maxAttempts,
+    attemptResultPolicy: exam.attemptResultPolicy,
   };
 }
 
