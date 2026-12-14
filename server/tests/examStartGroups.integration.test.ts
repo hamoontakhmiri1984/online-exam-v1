@@ -446,7 +446,6 @@ test('expired sweeper grades latest run answers', async (t) => {
   }
 });
 
-
 test('lifecycle routes use the attempt run ledger', () => {
   const lifecycle = readFileSync(
     resolve(__dirname, '../src/routes/examAttempts/attemptLifecycle.routes.ts'),
