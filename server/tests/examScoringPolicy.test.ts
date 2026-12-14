@@ -170,3 +170,18 @@ test('create and update persist retake settings and lock edits after the first a
   assert.match(service, /maxAttempts: nextMaxAttempts/);
   assert.match(service, /attemptResultPolicy: nextAttemptResultPolicy/);
 });
+
+test('exam read payload includes configured retake settings', () => {
+  const access = readFileSync(
+    resolve(__dirname, '../src/lib/examAccess.ts'),
+    'utf8',
+  );
+  const service = readFileSync(
+    resolve(__dirname, '../src/routes/exams/exams.service.ts'),
+    'utf8',
+  );
+  assert.match(access, /maxAttempts: number/);
+  assert.match(access, /attemptResultPolicy: AttemptResultPolicy/);
+  assert.match(service, /maxAttempts: exam.maxAttempts/);
+  assert.match(service, /attemptResultPolicy: exam.attemptResultPolicy/);
+});
