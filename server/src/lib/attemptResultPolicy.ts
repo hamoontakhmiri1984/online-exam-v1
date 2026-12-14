@@ -54,10 +54,8 @@ export function summarizeAttemptResults(
 
   if (policy === 'AVERAGE') {
     const averagePercentage =
-      completed.reduce(
-        (sum, attempt) => sum + scorePercentage(attempt),
-        0,
-      ) / completed.length;
+      completed.reduce((sum, attempt) => sum + scorePercentage(attempt), 0) /
+      completed.length;
     const totalQuestions = latest.totalQuestions;
 
     return {
