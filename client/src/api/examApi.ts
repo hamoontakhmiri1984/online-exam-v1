@@ -6,6 +6,8 @@ export type MultiAnswerScoring =
   | 'PARTIAL_CREDIT'
   | 'PARTIAL_WITH_PENALTY';
 
+export type AttemptResultPolicy = 'HIGHEST' | 'LATEST' | 'AVERAGE';
+
 export type Exam = {
   instructor?: { id: string; name: string | null; username: string | null };
   id: string;
@@ -19,6 +21,8 @@ export type Exam = {
   allowReview: boolean;
   multiAnswerScoring: MultiAnswerScoring;
   negativeMarkingPenalty: number;
+  maxAttempts?: number;
+  attemptResultPolicy?: AttemptResultPolicy;
 };
 
 type ExamWriteBody = {
@@ -30,6 +34,8 @@ type ExamWriteBody = {
   allowReview: boolean;
   multiAnswerScoring: MultiAnswerScoring;
   negativeMarkingPenalty: number;
+  maxAttempts: number;
+  attemptResultPolicy: AttemptResultPolicy;
 };
 
 function toWriteBody(exam: Omit<Exam, 'id'>): ExamWriteBody {
@@ -42,6 +48,8 @@ function toWriteBody(exam: Omit<Exam, 'id'>): ExamWriteBody {
     allowReview: exam.allowReview,
     multiAnswerScoring: exam.multiAnswerScoring,
     negativeMarkingPenalty: exam.negativeMarkingPenalty,
+    maxAttempts: exam.maxAttempts ?? 1,
+    attemptResultPolicy: exam.attemptResultPolicy ?? 'HIGHEST',
   };
 }
 
