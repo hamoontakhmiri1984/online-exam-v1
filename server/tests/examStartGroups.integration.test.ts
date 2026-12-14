@@ -197,10 +197,12 @@ test('attempt access loader: narrow fields and original access rules', async (t)
       ).allowed,
       true,
     );
-    assert.equal(
-      (await loadAccessibleExam(ctx.exam.id, ctx.student.id, 'Student')).allowed,
-      true,
+    const fullAccess = await loadAccessibleExam(
+      ctx.exam.id,
+      ctx.student.id,
+      'Student',
     );
+    assert.equal(fullAccess.allowed, true);
 
     await prisma.exam.update({
       where: { id: ctx.exam.id },
@@ -220,7 +222,9 @@ test('attempt access loader: narrow fields and original access rules', async (t)
     try {
       await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
       assert.equal(
-        await prisma.examAttemptRun.count({ where: { examId: ctx.exam.id } }),
+        await prisma.examAttemptRun.count({
+          where: { examId: ctx.exam.id },
+        }),
         0,
       );
     } finally {
