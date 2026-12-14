@@ -12,7 +12,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Run node scripts/setup-local.cjs}
@@ -24,7 +24,7 @@ services:
 
   # Warm standby for recovery/reads. No automatic promotion: writes stay on redis.
   redis-replica:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     depends_on:
       - redis
