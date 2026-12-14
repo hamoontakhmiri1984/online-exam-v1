@@ -305,8 +305,9 @@ test('start هم‌زمان با تغییر گروه‌ها: بعد از FOR SHA
   }
 });
 
-
-test('finalizer serializes concurrent finishes and mirrors the winning run', async (t) => {
+test(
+  'finalizer serializes concurrent finishes and mirrors the winning run',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
   const ctx = await setup();
   try {
@@ -366,7 +367,10 @@ test('finalizer serializes concurrent finishes and mirrors the winning run', asy
 
     assert.deepEqual(run.answers, winner.attempt.answers);
     assert.equal(run.correctCount, winner.attempt.correctCount);
-    assert.equal(run.earnedScore.toNumber(), winner.attempt.earnedScore.toNumber());
+    assert.equal(
+      run.earnedScore.toNumber(),
+      winner.attempt.earnedScore.toNumber(),
+    );
     assert.equal(run.finishedAt?.getTime(), legacy.finishedAt?.getTime());
     assert.deepEqual(legacy.answers, run.answers);
 
@@ -386,7 +390,9 @@ test('finalizer serializes concurrent finishes and mirrors the winning run', asy
   }
 });
 
-test('expired-attempt sweeper grades the latest saved answers from the run ledger', async (t) => {
+test(
+  'expired-attempt sweeper grades the latest saved answers from the run ledger',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
   const ctx = await setup();
   try {
@@ -419,10 +425,7 @@ test('expired-attempt sweeper grades the latest saved answers from the run ledge
       data: { answers: { [question.id]: 1 }, answersRevision: 2 },
     });
 
-    assert.equal(
-      await finalizeExpiredAttempts({ examId: ctx.exam.id }),
-      1,
-    );
+    assert.equal(await finalizeExpiredAttempts({ examId: ctx.exam.id }), 1);
 
     const run = await prisma.examAttemptRun.findUniqueOrThrow({
       where: { id: legacyAttempt.id },
