@@ -30,7 +30,7 @@ router.get(
     await finalizeExpiredAttempts({ examId: exam.id });
     const where = { examId: exam.id };
     const [attempts, total] = await prisma.$transaction([
-      prisma.examAttempt.findMany({
+      prisma.examAttemptRun.findMany({
         where,
         skip: paging.skip,
         take: paging.take,
@@ -54,7 +54,7 @@ router.get(
           },
         },
       }),
-      prisma.examAttempt.count({ where }),
+      prisma.examAttemptRun.count({ where }),
     ]);
 
     const items = attempts.map((attempt) => ({
@@ -111,7 +111,7 @@ router.get(
 
     await finalizeExpiredAttempts({ examId: exam.id });
 
-    const attempts = await prisma.examAttempt.findMany({
+    const attempts = await prisma.examAttemptRun.findMany({
       where: { examId: exam.id, finishedAt: { not: null } },
       include: {
         events: {
