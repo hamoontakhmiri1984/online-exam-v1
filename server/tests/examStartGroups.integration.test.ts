@@ -305,9 +305,7 @@ test('start هم‌زمان با تغییر گروه‌ها: بعد از FOR SHA
   }
 });
 
-test(
-  'finalizer serializes concurrent finishes and mirrors the winning run',
-  async (t) => {
+test('finalizer is idempotent under concurrent finishes', async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
   const ctx = await setup();
   try {
@@ -390,9 +388,7 @@ test(
   }
 });
 
-test(
-  'expired-attempt sweeper grades the latest saved answers from the run ledger',
-  async (t) => {
+test('expired sweeper grades latest run answers', async (t) => {
   if (!dbAvailable) return unavailable(t, 'دیتابیس در دسترس نیست');
   const ctx = await setup();
   try {
