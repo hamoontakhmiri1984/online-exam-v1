@@ -310,6 +310,10 @@ function ExamsPage() {
         onMultiAnswerScoringChange={form.setMultiAnswerScoring}
         negativeMarkingPenalty={form.negativeMarkingPenalty}
         onNegativeMarkingPenaltyChange={form.setNegativeMarkingPenalty}
+        maxAttempts={form.maxAttempts}
+        onMaxAttemptsChange={form.setMaxAttempts}
+        attemptResultPolicy={form.attemptResultPolicy}
+        onAttemptResultPolicyChange={form.setAttemptResultPolicy}
         availableGroups={availableGroups}
         groupIds={form.groupIds}
         validationError={form.validationError}
