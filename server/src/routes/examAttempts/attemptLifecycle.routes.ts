@@ -233,7 +233,6 @@ router.post(
       attemptRunId: existing.id,
       examId: exam.id,
       questionsRevision: exam.questionsRevision,
-      shuffleSeed: existing.shuffleSeed,
       // After the grace period, load the newest saved run answers under lock.
       answers: tooLate ? undefined : parsed.data.answers,
       multiAnswerScoring: exam.multiAnswerScoring,
