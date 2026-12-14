@@ -556,7 +556,6 @@ test('numbered runs preserve the legacy row', async (t) => {
   }
 });
 
-
 test('student result history includes every completed numbered run', async (t) => {
   if (!dbAvailable) return unavailable(t, 'PostgreSQL در دسترس نیست');
   const ctx = await setup();

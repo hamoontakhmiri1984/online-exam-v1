@@ -22,10 +22,7 @@ router.get(
       include: {
         exam: { select: { id: true, title: true, allowReview: true } },
       },
-      orderBy: [
-        { finishedAt: 'desc' },
-        { attemptNumber: 'desc' },
-      ],
+      orderBy: [{ finishedAt: 'desc' }, { attemptNumber: 'desc' }],
     });
 
     // History omits answers; the dedicated review endpoint enforces answer release.
