@@ -26,16 +26,16 @@ function modelFields(name) {
 
 test('attempt run schema supports numbered runs and separate event history', () => {
   const run = modelFields('ExamAttemptRun');
-  assert.match(run, /attemptNumber\\s+Int\\s+@default\\(1\\)/);
-  assert.match(run, /@@unique\\(\\[examId, studentId, attemptNumber\\]\\)/);
-  assert.match(run, /answersRevision\\s+Int\\s+@default\\(0\\)/);
-  assert.match(run, /earnedScore\\s+Decimal/);
-  assert.match(run, /events\\s+ExamAttemptRunEvent\\[\\]/);
+  assert.match(run, /attemptNumber\s+Int\s+@default\(1\)/);
+  assert.match(run, /@@unique\(\[examId, studentId, attemptNumber\]\)/);
+  assert.match(run, /answersRevision\s+Int\s+@default\(0\)/);
+  assert.match(run, /earnedScore\s+Decimal/);
+  assert.match(run, /events\s+ExamAttemptRunEvent\[\]/);
 
   const event = modelFields('ExamAttemptRunEvent');
-  assert.match(event, /attemptRunId\\s+String/);
-  assert.match(event, /@@index\\(\\[attemptRunId, createdAt\\]\\)/);
-  assert.match(schema, /attemptRuns\\s+ExamAttemptRun\\[\\]/);
+  assert.match(event, /attemptRunId\s+String/);
+  assert.match(event, /@@index\(\[attemptRunId, createdAt\]\)/);
+  assert.match(schema, /attemptRuns\s+ExamAttemptRun\[\]/);
 });
 
 test('additive migration backfills legacy attempts and their events without deleting legacy rows', () => {
@@ -48,6 +48,6 @@ test('additive migration backfills legacy attempts and their events without dele
   assert.ok(migration.includes('legacy_events <> copied_events'));
   assert.ok(migration.includes('ON DELETE RESTRICT'));
   assert.ok(migration.includes('ON DELETE CASCADE'));
-  assert.doesNotMatch(migration, /DROP\\s+(TABLE|COLUMN|TYPE)/i);
-  assert.doesNotMatch(migration, /ALTER\\s+COLUMN/i);
+  assert.doesNotMatch(migration, /DROP\s+(TABLE|COLUMN|TYPE)/i);
+  assert.doesNotMatch(migration, /ALTER\s+COLUMN/i);
 });
