@@ -120,6 +120,7 @@ model User {
   groupsMember       Group[]            @relation("GroupMembers")
   ownedExams         Exam[]             @relation("ExamOwner")
   attempts           ExamAttempt[]
+  attemptRuns        ExamAttemptRun[]
   subscriptions      Subscription[]
   payments           Payment[]
   notifications      Notification[]
@@ -299,6 +300,7 @@ model Exam {
   instructor User           @relation("ExamOwner", fields: [instructorId], references: [id], onDelete: Restrict)
   groups     Group[]        @relation("GroupExams")
   attempts   ExamAttempt[]
+  attemptRuns ExamAttemptRun[]
   questions  ExamQuestion[]
 
   @@index([instructorId])
@@ -402,6 +404,45 @@ model ExamAttemptEvent {
 
   @@index([attemptId, createdAt])
   @@map("exam_attempt_events")
+}
+
+ // New append-only attempt ledger. The legacy ExamAttempt table remains intact.
+model ExamAttemptRun {
+  id              String    @id @default(cuid())
+  examId          String
+  studentId       String
+  attemptNumber   Int       @default(1)
+  answers         Json
+  answersRevision Int       @default(0)
+  correctCount    Int
+  totalQuestions  Int
+  earnedScore     Decimal   @default(0) @db.Decimal(12, 8)
+  startedAt       DateTime
+  finishedAt      DateTime?
+  endedByTimeout  Boolean   @default(false)
+  expiresAt       DateTime
+  shuffleSeed     String?
+
+  exam    Exam                    @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student User                    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  events  ExamAttemptRunEvent[]
+
+  @@unique([examId, studentId, attemptNumber])
+  @@index([studentId, startedAt])
+  @@index([examId, startedAt])
+  @@map("exam_attempt_runs")
+}
+
+model ExamAttemptRunEvent {
+  id           String   @id @default(cuid())
+  attemptRunId String
+  type         String
+  createdAt    DateTime @default(now())
+
+  attemptRun ExamAttemptRun @relation(fields: [attemptRunId], references: [id], onDelete: Cascade)
+
+  @@index([attemptRunId, createdAt])
+  @@map("exam_attempt_run_events")
 }
 
 // Append-only history; the newest startDate defines the current plan.
