@@ -17,7 +17,7 @@ const validExam = {
   allowReview: true,
 };
 
-test('new exams default to all-or-nothing, no negative marking, and one attempt', () => {
+test('new exams use safe scoring defaults', () => {
   const parsed = createExamSchema.parse(validExam);
   assert.equal(parsed.multiAnswerScoring, 'ALL_OR_NOTHING');
   assert.equal(parsed.negativeMarkingPenalty, 0);
@@ -47,7 +47,7 @@ test('all supported multi-answer scoring policies are accepted', () => {
   );
 });
 
-test('negative marking accepts only finite values from zero to one at four-decimal precision', () => {
+test('negative marking rejects unsupported values', () => {
   for (const invalid of [
     -0.0001,
     1.0001,
@@ -78,7 +78,7 @@ test('legacy update payloads may omit the scoring fields', () => {
   assert.equal(parsed.negativeMarkingPenalty, undefined);
 });
 
-test('create endpoint persists the validated scoring policy and penalty', () => {
+test('create route persists scoring policy', () => {
   const source = readFileSync(
     resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
     'utf8',
@@ -90,7 +90,7 @@ test('create endpoint persists the validated scoring policy and penalty', () => 
   assert.match(source, /negativeMarkingPenalty:\s*new Prisma\.Decimal\(/);
 });
 
-test('update endpoint protects scoring settings after the first attempt under the exam lock', () => {
+test('update route locks scoring settings after attempts', () => {
   const source = readFileSync(
     resolve(__dirname, '../src/routes/exams/exams.service.ts'),
     'utf8',
@@ -113,13 +113,13 @@ test('update endpoint protects scoring settings after the first attempt under th
   );
 });
 
-test('retake configuration accepts one to ten attempts and supported result policies', () => {
+test('retake configuration validates counts and result policies', () => {
   for (const maxAttempts of [1, 2, 5, 10]) {
-    for (const attemptResultPolicy of ['HIGHEST', 'LATEST', 'AVERAGE'] as const) {
+    for (const policy of ['HIGHEST', 'LATEST', 'AVERAGE'] as const) {
       const parsed = createExamSchema.safeParse({
         ...validExam,
         maxAttempts,
-        attemptResultPolicy,
+        attemptResultPolicy: policy,
       });
       assert.equal(parsed.success, true);
     }
@@ -153,7 +153,7 @@ test('legacy update payloads preserve retake settings by omitting them', () => {
   );
 });
 
-test('create and update persist retake settings and lock edits after the first attempt', () => {
+test('retake settings persist and lock after an attempt', () => {
   const routes = readFileSync(
     resolve(__dirname, '../src/routes/exams/exams.routes.ts'),
     'utf8',
@@ -163,10 +163,19 @@ test('create and update persist retake settings and lock edits after the first a
     'utf8',
   );
   assert.match(routes, /maxAttempts:\s*parsed\.data\.maxAttempts/);
-  assert.match(routes, /attemptResultPolicy:\s*parsed\.data\.attemptResultPolicy/);
+  assert.match(
+    routes,
+    /attemptResultPolicy:\s*parsed\.data\.attemptResultPolicy/,
+  );
   assert.match(service, /data\.maxAttempts \?\? current\.maxAttempts/);
-  assert.match(service, /data\.attemptResultPolicy \?\? current\.attemptResultPolicy/);
-  assert.match(service, /attemptCount > 0[\s\S]*nextMaxAttempts !== current\.maxAttempts/);
+  assert.match(
+    service,
+    /data\.attemptResultPolicy \?\? current\.attemptResultPolicy/,
+  );
+  assert.match(
+    service,
+    /attemptCount > 0[\s\S]*nextMaxAttempts !== current\.maxAttempts/,
+  );
   assert.match(service, /maxAttempts: nextMaxAttempts/);
   assert.match(service, /attemptResultPolicy: nextAttemptResultPolicy/);
 });
