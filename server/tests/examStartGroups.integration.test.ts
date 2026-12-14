@@ -12,6 +12,7 @@ import crypto from 'crypto';
 import { prisma } from '../src/lib/prisma';
 import {
   isStudentInExamGroups,
+  loadAccessibleExam,
   loadAccessibleExamForAttempt,
 } from '../src/lib/examAccess';
 import { lockExamForShare, withExamWriteLock } from '../src/lib/examLock';
@@ -178,6 +179,14 @@ test('attempt access loader: narrow fields and original access rules', async (t)
         expiresAt: new Date(Date.now() + 60_000),
       },
     });
+
+    // The compatibility trigger mirrors the legacy write into the new ledger.
+    assert.equal(
+      await prisma.examAttemptRun.count({
+        where: { examId: ctx.exam.id, studentId: ctx.student.id },
+      }),
+      1,
+    );
     assert.equal(
       (
         await loadAccessibleExamForAttempt(
@@ -186,6 +195,10 @@ test('attempt access loader: narrow fields and original access rules', async (t)
           'Student',
         )
       ).allowed,
+      true,
+    );
+    assert.equal(
+      (await loadAccessibleExam(ctx.exam.id, ctx.student.id, 'Student')).allowed,
       true,
     );
 
@@ -204,8 +217,15 @@ test('attempt access loader: narrow fields and original access rules', async (t)
       false,
     );
   } finally {
-    await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
-    await cleanup(ctx);
+    try {
+      await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
+      assert.equal(
+        await prisma.examAttemptRun.count({ where: { examId: ctx.exam.id } }),
+        0,
+      );
+    } finally {
+      await cleanup(ctx);
+    }
   }
 });
 
