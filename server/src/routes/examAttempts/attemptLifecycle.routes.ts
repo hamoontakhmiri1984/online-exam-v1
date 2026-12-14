@@ -30,10 +30,7 @@ import {
 import { asyncHandler } from '../../lib/asyncHandler';
 import { notFound, forbidden, badRequest, conflict } from '../../lib/errors';
 
-import {
-  serializeAttempt,
-  serializeAttemptWithResultSummary,
-} from './examAttempts.service';
+import { serializeAttemptWithResultSummary } from './examAttempts.service';
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
