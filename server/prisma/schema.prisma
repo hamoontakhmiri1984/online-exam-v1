@@ -406,7 +406,7 @@ model ExamAttemptEvent {
   @@map("exam_attempt_events")
 }
 
- // New append-only attempt ledger. The legacy ExamAttempt table remains intact.
+// New append-only attempt ledger. The legacy ExamAttempt table remains intact.
 model ExamAttemptRun {
   id              String    @id @default(cuid())
   examId          String
