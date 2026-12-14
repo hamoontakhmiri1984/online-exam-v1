@@ -204,7 +204,9 @@ export async function updateExam(
       (nextMaxAttempts !== current.maxAttempts ||
         nextAttemptResultPolicy !== current.attemptResultPolicy)
     ) {
-      throw badRequest('سیاست تعداد تلاش‌ها و نمره نهایی پس از شروع آزمون قابل تغییر نیست');
+      throw badRequest(
+        'سیاست تعداد تلاش‌ها و نمره نهایی پس از شروع آزمون قابل تغییر نیست',
+      );
     }
 
     return tx.exam.update({
