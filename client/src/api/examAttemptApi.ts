@@ -24,10 +24,21 @@ export function examClientHeaders(examId: string): Record<string, string> {
   return { 'X-Exam-Client': id };
 }
 
+export type AttemptResultSummary = {
+  policy: 'HIGHEST' | 'LATEST' | 'AVERAGE';
+  attemptCount: number;
+  selectedAttemptNumber: number | null;
+  earnedScore: number;
+  totalQuestions: number;
+  percentage: number;
+};
+
 export type ExamAttempt = {
   id: string;
   examId: string;
   studentId: string;
+  attemptNumber?: number;
+  resultSummary?: AttemptResultSummary | null;
   // Answers are omitted from finished attempts when review is disabled.
   answers: Record<string, number | number[]>;
   // Resume autosave revisions from the last value stored by the server.
