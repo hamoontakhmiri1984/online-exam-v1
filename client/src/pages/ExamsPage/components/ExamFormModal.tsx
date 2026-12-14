@@ -15,7 +15,7 @@ import PersianDatePicker from '../../../components/PersianDatePicker/PersianDate
 import TimePicker from '../../../components/TimePicker/TimePicker';
 import UiSelect from '../../../components/UiSelect';
 import type { Group } from '../../../api/groupApi';
-import type { MultiAnswerScoring } from '../../../api/examApi';
+import type { AttemptResultPolicy, MultiAnswerScoring } from '../../../api/examApi';
 
 type ExamFormModalProps = {
   isOpen: boolean;
@@ -37,6 +37,10 @@ type ExamFormModalProps = {
   onMultiAnswerScoringChange: (value: MultiAnswerScoring) => void;
   negativeMarkingPenalty: number;
   onNegativeMarkingPenaltyChange: (value: number) => void;
+  maxAttempts: number;
+  onMaxAttemptsChange: (value: number) => void;
+  attemptResultPolicy: AttemptResultPolicy;
+  onAttemptResultPolicyChange: (value: AttemptResultPolicy) => void;
   availableGroups: Group[];
   groupIds: string[];
   validationError?: string | null;
@@ -75,6 +79,10 @@ function ExamFormModal({
   onMultiAnswerScoringChange,
   negativeMarkingPenalty,
   onNegativeMarkingPenaltyChange,
+  maxAttempts,
+  onMaxAttemptsChange,
+  attemptResultPolicy,
+  onAttemptResultPolicyChange,
   availableGroups,
   groupIds,
   validationError,
@@ -407,6 +415,48 @@ function ExamFormModal({
                     </UiSelect>
                     <p className="mt-1 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
                       پاسخ بدون انتخاب جریمه ندارد.
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <label htmlFor="exam-max-attempts" className={labelClassName}>
+                      تعداد دفعات مجاز شرکت
+                    </label>
+                    <UiSelect
+                      id="exam-max-attempts"
+                      aria-label="تعداد دفعات مجاز شرکت در آزمون"
+                      value={String(maxAttempts)}
+                      onChange={(event) => onMaxAttemptsChange(Number(event.target.value))}
+                      className="w-full"
+                    >
+                      {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => (
+                        <option key={count} value={count}>
+                          {count.toLocaleString('fa-IR')} {count === 1 ? 'بار' : 'بار'}
+                        </option>
+                      ))}
+                    </UiSelect>
+                    <p className="mt-1 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
+                      برای هر دانشجو حداکثر ۱۰ تلاش قابل تعریف است.
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <label htmlFor="exam-attempt-result-policy" className={labelClassName}>
+                      روش محاسبه نمره نهایی
+                    </label>
+                    <UiSelect
+                      id="exam-attempt-result-policy"
+                      aria-label="روش محاسبه نمره نهایی تلاش‌ها"
+                      value={attemptResultPolicy}
+                      onChange={(event) => onAttemptResultPolicyChange(event.target.value as AttemptResultPolicy)}
+                      className="w-full"
+                    >
+                      <option value="HIGHEST">بالاترین نمره</option>
+                      <option value="LATEST">آخرین تلاش</option>
+                      <option value="AVERAGE">میانگین تلاش‌ها</option>
+                    </UiSelect>
+                    <p className="mt-1 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
+                      این قاعده برای نتیجه نهایی دانشجو استفاده می‌شود.
                     </p>
                   </div>
                 </div>
