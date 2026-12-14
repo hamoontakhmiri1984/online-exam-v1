@@ -8,6 +8,8 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { prisma } from '../src/lib/prisma';
 import {
@@ -437,6 +439,110 @@ test('expired sweeper grades latest run answers', async (t) => {
     assert.equal(legacy.correctCount, run.correctCount);
   } finally {
     try {
+      await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
+    } finally {
+      await cleanup(ctx);
+    }
+  }
+});
+
+
+test('attempt lifecycle writes and student resume reads use the run ledger', () => {
+  const lifecycle = readFileSync(
+    resolve(__dirname, '../src/routes/examAttempts/attemptLifecycle.routes.ts'),
+    'utf8',
+  );
+  const queries = readFileSync(
+    resolve(__dirname, '../src/routes/examAttempts/attemptQueries.routes.ts'),
+    'utf8',
+  );
+
+  assert.match(lifecycle, /tx\.examAttemptRun\.aggregate\(/);
+  assert.match(lifecycle, /attemptCount >= settings\.maxAttempts/);
+  assert.match(lifecycle, /tx\.examAttemptRun\.create\(/);
+  assert.match(lifecycle, /examAttemptRunEvent\.create\(/);
+  assert.match(lifecycle, /UPDATE "exam_attempt_runs"/);
+  assert.match(queries, /prisma\.examAttemptRun\.findFirst\(/);
+  assert.match(queries, /orderBy: \{ attemptNumber: 'desc' \}/);
+});
+
+test('attempt ledger allows numbered runs while preserving one legacy compatibility row', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'PostgreSQL در دسترس نیست');
+  const ctx = await setup();
+  try {
+    await prisma.exam.update({
+      where: { id: ctx.exam.id },
+      data: { maxAttempts: 2 },
+    });
+
+    const startedAt = new Date();
+    const legacyAttempt = await prisma.examAttempt.create({
+      data: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        answers: {},
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt,
+        expiresAt: new Date(startedAt.getTime() + 30 * 60_000),
+      },
+    });
+    const secondRun = await prisma.examAttemptRun.create({
+      data: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        attemptNumber: 2,
+        answers: {},
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt: new Date(startedAt.getTime() + 60_000),
+        expiresAt: new Date(startedAt.getTime() + 31 * 60_000),
+      },
+    });
+    const event = await prisma.examAttemptRunEvent.create({
+      data: {
+        attemptRunId: secondRun.id,
+        type: 'TAB_HIDDEN',
+      },
+    });
+
+    const runs = await prisma.examAttemptRun.findMany({
+      where: { examId: ctx.exam.id, studentId: ctx.student.id },
+      orderBy: { attemptNumber: 'asc' },
+    });
+    assert.deepEqual(
+      runs.map((run) => run.attemptNumber),
+      [1, 2],
+    );
+    assert.equal(runs[0].id, legacyAttempt.id);
+    assert.equal(runs[1].id, secondRun.id);
+    assert.equal(
+      await prisma.examAttempt.count({
+        where: { examId: ctx.exam.id, studentId: ctx.student.id },
+      }),
+      1,
+    );
+    assert.equal(
+      await prisma.examAttemptRunEvent.count({
+        where: { attemptRunId: secondRun.id, id: event.id },
+      }),
+      1,
+    );
+    assert.equal(
+      await prisma.examAttemptRun.count({
+        where: {
+          examId: ctx.exam.id,
+          studentId: ctx.student.id,
+          attemptNumber: { gt: 2 },
+        },
+      }),
+      0,
+    );
+  } finally {
+    try {
+      await prisma.examAttemptRun.deleteMany({
+        where: { examId: ctx.exam.id, attemptNumber: { gt: 1 } },
+      });
       await prisma.examAttempt.deleteMany({ where: { examId: ctx.exam.id } });
     } finally {
       await cleanup(ctx);
