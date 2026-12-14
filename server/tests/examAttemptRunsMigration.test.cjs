@@ -54,12 +54,12 @@ test('exam retake policy is configurable but legacy exams remain single-attempt'
   assert.ok(schema.includes('enum AttemptResultPolicy {'));
   const exam = schema.slice(
     schema.indexOf('model Exam {'),
-    schema.indexOf('\\n}', schema.indexOf('model Exam {')),
+    schema.indexOf('\n}', schema.indexOf('model Exam {')),
   );
-  assert.match(exam, /maxAttempts\\s+Int\\s+@default\\(1\\)/);
-  assert.match(exam, /attemptResultPolicy\\s+AttemptResultPolicy\\s+@default\\(HIGHEST\\)/);
+  assert.match(exam, /maxAttempts\s+Int\s+@default\(1\)/);
+  assert.match(exam, /attemptResultPolicy\s+AttemptResultPolicy\s+@default\(HIGHEST\)/);
   assert.ok(retakePolicyMigration.includes('ADD COLUMN "maxAttempts" INTEGER NOT NULL DEFAULT 1'));
   assert.ok(retakePolicyMigration.includes("DEFAULT 'HIGHEST'"));
   assert.ok(retakePolicyMigration.includes('CHECK ("maxAttempts" BETWEEN 1 AND 10)'));
-  assert.doesNotMatch(retakePolicyMigration, /DROP\\s+(TABLE|COLUMN|TYPE)|ALTER\\s+COLUMN/i);
+  assert.doesNotMatch(retakePolicyMigration, /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i);
 });
