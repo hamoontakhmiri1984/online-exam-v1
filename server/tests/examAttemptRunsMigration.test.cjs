@@ -47,6 +47,10 @@ test('numbered attempt runs and events are additive and backfill existing histor
     /SELECT "id", "attemptId", "type", "createdAt" FROM "exam_attempt_events"/,
   );
   assert.ok(migration.includes('attempt ledger backfill count mismatch'));
+  assert.ok(migration.includes('CREATE TRIGGER "exam_attempts_sync_run"'));
+  assert.ok(migration.includes('CREATE TRIGGER "exam_attempt_events_sync_run"'));
+  assert.ok(migration.includes('ON CONFLICT ("id") DO UPDATE SET'));
+  assert.ok(migration.includes("IF TG_OP = 'DELETE' THEN"));
   assert.doesNotMatch(migration, /DROP\s+(TABLE|COLUMN|TYPE)|ALTER\s+COLUMN/i);
 });
 
