@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import type { Role } from './jwt';
-import type { MultiAnswerScoring, Prisma } from '@prisma/client';
+import type { AttemptResultPolicy, MultiAnswerScoring, Prisma } from '@prisma/client';
 
 export const examInclude = {
   groups: { select: { id: true } },
@@ -16,6 +16,8 @@ export type AccessibleExam = {
   allowReview: boolean;
   multiAnswerScoring: MultiAnswerScoring;
   negativeMarkingPenalty: Prisma.Decimal;
+  maxAttempts: number;
+  attemptResultPolicy: AttemptResultPolicy;
   status: 'Draft' | 'Published';
   instructorId: string;
   questionsRevision: number;
