@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { logEvent } from '../../lib/logger';
-import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import {
   loadAccessibleExamForAttempt,
@@ -53,8 +52,9 @@ router.post(
     const parsed = attemptEventSchema.safeParse(req.body);
     if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
 
-    const attempt = await prisma.examAttempt.findUnique({
-      where: { examId_studentId: { examId: exam.id, studentId: sub } },
+    const attempt = await prisma.examAttemptRun.findFirst({
+      where: { examId: exam.id, studentId: sub, finishedAt: null },
+      orderBy: { attemptNumber: 'desc' },
       select: {
         id: true,
         examId: true,
@@ -70,8 +70,8 @@ router.post(
     }
 
     await requireExamClientLease(req, attempt);
-    await prisma.examAttemptEvent.create({
-      data: { attemptId: attempt.id, type: parsed.data.type },
+    await prisma.examAttemptRunEvent.create({
+      data: { attemptRunId: attempt.id, type: parsed.data.type },
     });
     res.status(201).json({ recorded: true });
   }),
@@ -95,65 +95,100 @@ router.post(
       throw forbidden('این آزمون هنوز شروع نشده');
     }
 
-    const existing = await prisma.examAttempt.findUnique({
-      where: { examId_studentId: { examId: exam.id, studentId: sub } },
-    });
+    // Finalize expired runs before deciding whether another numbered run may start.
+    await finalizeExpiredAttempts({ examId: exam.id, studentId: sub });
 
-    if (existing) {
-      if (existing.finishedAt) {
-        throw conflict('قبلاً تو این آزمون شرکت کردی');
-      }
-      // Finalize expired attempts from saved answers rather than resuming them.
-      if (Date.now() > existing.expiresAt.getTime() + FINISH_GRACE_MS) {
-        await finalizeExpiredAttempts({ examId: exam.id, studentId: sub });
-        throw conflict('قبلاً تو این آزمون شرکت کردی');
-      }
-      // The same tab can refresh/resume; a different tab cannot take over.
-      await requireExamClientLease(req, existing);
-      return res.json({
-        startedAt: existing.startedAt.toISOString(),
-        expiresAt: existing.expiresAt.toISOString(),
-        serverNow: new Date().toISOString(),
+    const result = await prisma.$transaction(async (tx) => {
+      // Keep exam edits excluded while checking the question set and starting a run.
+      const locked = await lockExamForShare(tx, exam.id);
+
+      if (locked.status !== 'Published') throw forbidden();
+
+      // Serialize starts for this student/exam. The exam share lock still permits
+      // starts by other students while this row lock prevents duplicate run numbers.
+      await tx.$queryRaw`
+        SELECT "id" FROM "users" WHERE "id" = ${sub} FOR UPDATE
+      `;
+
+      const activeAttempt = await tx.examAttemptRun.findFirst({
+        where: {
+          examId: exam.id,
+          studentId: sub,
+          finishedAt: null,
+        },
+        orderBy: { attemptNumber: 'desc' },
       });
-    }
+      if (activeAttempt) {
+        if (Date.now() > activeAttempt.expiresAt.getTime() + FINISH_GRACE_MS) {
+          throw conflict('زمان آزمون تمام شده؛ نتیجه‌ی تلاش قبلی در حال ثبت است');
+        }
+        return { attempt: activeAttempt, created: false };
+      }
 
-    try {
-      // Create attempts under the shared exam lock; edits use the exclusive lock.
-      const attempt = await prisma.$transaction(async (tx) => {
-        const locked = await lockExamForShare(tx, exam.id);
+      if (Date.now() < locked.scheduledAt.getTime()) {
+        throw forbidden('این آزمون هنوز شروع نشده');
+      }
 
-        // Read current values again after acquiring the exam lock.
-        if (locked.status !== 'Published') throw forbidden();
+      const settings = await tx.exam.findUniqueOrThrow({
+        where: { id: exam.id },
+        select: { maxAttempts: true },
+      });
+      const history = await tx.examAttemptRun.aggregate({
+        where: { examId: exam.id, studentId: sub },
+        _count: { _all: true },
+        _max: { attemptNumber: true },
+      });
+      const attemptCount = history._count._all;
+      if (attemptCount >= settings.maxAttempts) {
+        throw conflict(
+          `حداکثر تعداد مجاز شرکت در این آزمون (${settings.maxAttempts} بار) استفاده شده است`,
+        );
+      }
 
-        // Recheck group membership under the exam lock.
+      // A previous run preserves access if group membership was later removed.
+      if (attemptCount === 0) {
         const stillMember = await isStudentInExamGroups(tx, exam.id, sub);
         if (!stillMember) throw forbidden();
-        if (Date.now() < locked.scheduledAt.getTime()) {
-          throw forbidden('این آزمون هنوز شروع نشده');
-        }
+      }
 
-        const questionCount = await tx.examQuestion.count({
-          where: { examId: exam.id },
-        });
-        if (questionCount === 0) {
-          throw forbidden('این آزمون هنوز سوالی نداره');
-        }
+      const questionCount = await tx.examQuestion.count({
+        where: { examId: exam.id },
+      });
+      if (questionCount === 0) {
+        throw forbidden('این آزمون هنوز سوالی نداره');
+      }
 
-        const windowEnd = getExamWindowEndMs(locked);
-        if (Date.now() >= windowEnd) {
-          throw forbidden('زمان این آزمون تموم شده');
-        }
+      const windowEnd = getExamWindowEndMs(locked);
+      if (Date.now() >= windowEnd) {
+        throw forbidden('زمان این آزمون تموم شده');
+      }
 
-        const now = new Date();
-        // Late starters receive only the time remaining in the shared exam window.
-        const fullDurationEnd = now.getTime() + locked.durationMinutes * 60_000;
-        const expiresAt = new Date(Math.min(fullDurationEnd, windowEnd));
+      const now = new Date();
+      // Every run gets a fresh duration, bounded by the shared exam window.
+      const fullDurationEnd = now.getTime() + locked.durationMinutes * 60_000;
+      const expiresAt = new Date(Math.min(fullDurationEnd, windowEnd));
+      const attemptNumber = (history._max.attemptNumber ?? 0) + 1;
+      const shuffleSeed = randomUUID();
+      const runData = {
+        examId: exam.id,
+        studentId: sub,
+        attemptNumber,
+        shuffleSeed,
+        answers: {},
+        correctCount: 0,
+        totalQuestions: 0,
+        startedAt: now,
+        expiresAt,
+        finishedAt: null,
+      };
 
-        return tx.examAttempt.create({
+      if (attemptNumber === 1) {
+        // Preserve the first legacy row; its database trigger creates run #1.
+        const legacyAttempt = await tx.examAttempt.create({
           data: {
             examId: exam.id,
             studentId: sub,
-            shuffleSeed: randomUUID(),
+            shuffleSeed,
             answers: {},
             correctCount: 0,
             totalQuestions: 0,
@@ -162,35 +197,22 @@ router.post(
             finishedAt: null,
           },
         });
-      });
-
-      await requireExamClientLease(req, attempt);
-      res.status(201).json({
-        startedAt: attempt.startedAt.toISOString(),
-        expiresAt: attempt.expiresAt.toISOString(),
-        // Return server time so device clock skew does not alter the countdown.
-        serverNow: new Date().toISOString(),
-      });
-    } catch (err) {
-      // Concurrent starts return the attempt that won the unique constraint.
-      const isUniqueViolation =
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002';
-      if (isUniqueViolation) {
-        const winner = await prisma.examAttempt.findUnique({
-          where: { examId_studentId: { examId: exam.id, studentId: sub } },
+        const attempt = await tx.examAttemptRun.findUniqueOrThrow({
+          where: { id: legacyAttempt.id },
         });
-        if (winner) {
-          await requireExamClientLease(req, winner);
-          return res.json({
-            startedAt: winner.startedAt.toISOString(),
-            expiresAt: winner.expiresAt.toISOString(),
-            serverNow: new Date().toISOString(),
-          });
-        }
+        return { attempt, created: true };
       }
-      throw err;
-    }
+
+      const attempt = await tx.examAttemptRun.create({ data: runData });
+      return { attempt, created: true };
+    });
+
+    await requireExamClientLease(req, result.attempt);
+    res.status(result.created ? 201 : 200).json({
+      startedAt: result.attempt.startedAt.toISOString(),
+      expiresAt: result.attempt.expiresAt.toISOString(),
+      serverNow: new Date().toISOString(),
+    });
   }),
 );
 
@@ -211,8 +233,9 @@ router.post(
     const parsed = finishAttemptSchema.safeParse(req.body);
     if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
 
-    const existing = await prisma.examAttempt.findUnique({
-      where: { examId_studentId: { examId: exam.id, studentId: sub } },
+    const existing = await prisma.examAttemptRun.findFirst({
+      where: { examId: exam.id, studentId: sub },
+      orderBy: { attemptNumber: 'desc' },
     });
     if (!existing) throw notFound('هنوز این آزمون رو شروع نکردی');
     if (existing.finishedAt) {
@@ -268,8 +291,13 @@ router.patch(
     const parsed = autosaveAnswersSchema.safeParse(req.body);
     if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
 
-    const existing = await prisma.examAttempt.findUnique({
-      where: { examId_studentId: { examId: exam.id, studentId: sub } },
+    const existing = await prisma.examAttemptRun.findFirst({
+      where: {
+        examId: exam.id,
+        studentId: sub,
+        finishedAt: null,
+      },
+      orderBy: { attemptNumber: 'desc' },
     });
     if (!existing) throw notFound('هنوز این آزمون رو شروع نکردی');
     if (existing.finishedAt) throw conflict('این آزمون قبلاً ثبت شده');
@@ -281,7 +309,7 @@ router.patch(
     // Persist only newer revisions on unfinished attempts within the deadline.
     const { answers, revision } = parsed.data;
     const count = await prisma.$executeRaw`
-      UPDATE "exam_attempts"
+      UPDATE "exam_attempt_runs"
       SET "answers" = ${JSON.stringify(answers)}::jsonb,
           "answersRevision" = ${revision}
       WHERE "id" = ${existing.id}
@@ -292,7 +320,7 @@ router.patch(
     `;
 
     if (count === 0) {
-      const current = await prisma.examAttempt.findUnique({
+      const current = await prisma.examAttemptRun.findUnique({
         where: { id: existing.id },
         select: { finishedAt: true, expiresAt: true, answersRevision: true },
       });
