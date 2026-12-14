@@ -459,6 +459,10 @@ test('lifecycle routes use the attempt run ledger', () => {
     resolve(__dirname, '../src/routes/myAttempts.ts'),
     'utf8',
   );
+  const questionReads = readFileSync(
+    resolve(__dirname, '../src/routes/questions/examQuestionsRead.routes.ts'),
+    'utf8',
+  );
 
   assert.match(lifecycle, /tx\.examAttemptRun\.aggregate\(/);
   assert.match(lifecycle, /attemptCount >= settings\.maxAttempts/);
@@ -470,6 +474,11 @@ test('lifecycle routes use the attempt run ledger', () => {
   assert.match(history, /prisma\.examAttemptRun\.findMany\(/);
   assert.match(history, /attemptNumber: a\.attemptNumber/);
   assert.match(history, /attemptNumber: 'desc'/);
+  assert.match(queries, /parseAttemptNumber\(req\.query\.attemptNumber\)/);
+  assert.match(queries, /attemptNumber: requestedAttemptNumber/);
+  assert.match(questionReads, /prisma\.examAttemptRun\.findFirst\(/);
+  assert.match(questionReads, /attemptNumber: requestedAttemptNumber/);
+  assert.doesNotMatch(questionReads, /prisma\.examAttempt\.findUnique\(/);
 });
 
 test('numbered runs preserve the legacy row', async (t) => {
@@ -573,6 +582,7 @@ test('student result history includes every completed numbered run', async (t) =
         startedAt: new Date(firstFinishedAt.getTime() - 30 * 60_000),
         expiresAt: firstFinishedAt,
         finishedAt: firstFinishedAt,
+        shuffleSeed: 'first-run-seed',
       },
     });
     const secondRun = await prisma.examAttemptRun.create({
@@ -587,8 +597,29 @@ test('student result history includes every completed numbered run', async (t) =
         startedAt: new Date(secondFinishedAt.getTime() - 30 * 60_000),
         expiresAt: secondFinishedAt,
         finishedAt: secondFinishedAt,
+        shuffleSeed: 'second-run-seed',
       },
     });
+
+    const selectedFirstRun = await prisma.examAttemptRun.findFirst({
+      where: {
+        examId: ctx.exam.id,
+        studentId: ctx.student.id,
+        attemptNumber: 1,
+      },
+      select: { id: true, attemptNumber: true, shuffleSeed: true },
+      orderBy: { attemptNumber: 'desc' },
+    });
+    const latestRun = await prisma.examAttemptRun.findFirst({
+      where: { examId: ctx.exam.id, studentId: ctx.student.id },
+      select: { id: true, attemptNumber: true, shuffleSeed: true },
+      orderBy: { attemptNumber: 'desc' },
+    });
+
+    assert.equal(selectedFirstRun?.id, legacyAttempt.id);
+    assert.equal(selectedFirstRun?.shuffleSeed, 'first-run-seed');
+    assert.equal(latestRun?.id, secondRun.id);
+    assert.equal(latestRun?.shuffleSeed, 'second-run-seed');
 
     const history = await prisma.examAttemptRun.findMany({
       where: { studentId: ctx.student.id, finishedAt: { not: null } },

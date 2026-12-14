@@ -4,7 +4,7 @@ import { loadAccessibleExamForAttempt } from '../../lib/examAccess';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden } from '../../lib/errors';
+import { notFound, forbidden, badRequest } from '../../lib/errors';
 import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
 import {
@@ -12,6 +12,18 @@ import {
   serializeAttemptWithResultSummary,
 } from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
+
+function parseAttemptNumber(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== 'string' ||
+    !/^[1-9]\d*$/.test(value) ||
+    !Number.isSafeInteger(Number(value))
+  ) {
+    throw badRequest('شماره تلاش معتبر نیست');
+  }
+  return Number(value);
+}
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
@@ -177,6 +189,7 @@ router.get(
   requireRole('Student'),
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
+    const requestedAttemptNumber = parseAttemptNumber(req.query.attemptNumber);
     const { exam, allowed } = await loadAccessibleExamForAttempt(
       req.params.examId,
       sub,
@@ -188,7 +201,13 @@ router.get(
     await finalizeExpiredAttempts({ examId: exam.id, studentId: sub });
 
     const attempt = await prisma.examAttemptRun.findFirst({
-      where: { examId: exam.id, studentId: sub },
+      where: {
+        examId: exam.id,
+        studentId: sub,
+        ...(requestedAttemptNumber === undefined
+          ? {}
+          : { attemptNumber: requestedAttemptNumber }),
+      },
       orderBy: { attemptNumber: 'desc' },
     });
     if (!attempt) throw notFound('هنوز تو این آزمون شرکت نکردی');

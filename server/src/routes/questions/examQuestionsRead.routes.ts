@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
 import { prisma } from '../../lib/prisma';
+import { badRequest } from '../../lib/errors';
 import { isAnswerKeyReleased } from '../../lib/examTiming';
 import { getOptionOrder, shuffleExamQuestions } from '../../lib/examShuffle';
 
@@ -11,6 +12,18 @@ import {
   loadExamOrThrow,
   serializeExamQuestion,
 } from './examQuestions.service';
+
+function parseAttemptNumber(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== 'string' ||
+    !/^[1-9]\d*$/.test(value) ||
+    !Number.isSafeInteger(Number(value))
+  ) {
+    throw badRequest('شماره تلاش معتبر نیست');
+  }
+  return Number(value);
+}
 
 const router = Router({
   mergeParams: true,
@@ -33,11 +46,19 @@ router.get(
     let canSeeAnswerKey = false;
     let shuffleSeed: string | null = null;
     if (role === 'Student') {
-      const attempt = await prisma.examAttempt.findUnique({
+      const requestedAttemptNumber = parseAttemptNumber(
+        req.query.attemptNumber,
+      );
+      const attempt = await prisma.examAttemptRun.findFirst({
         where: {
-          examId_studentId: { examId: exam.id, studentId: sub },
+          examId: exam.id,
+          studentId: sub,
+          ...(requestedAttemptNumber === undefined
+            ? {}
+            : { attemptNumber: requestedAttemptNumber }),
         },
         select: { id: true, finishedAt: true, shuffleSeed: true },
+        orderBy: { attemptNumber: 'desc' },
       });
       if (!attempt) {
         return res.json([]);
