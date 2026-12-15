@@ -91,7 +91,9 @@ async function withUploadEndpoint(
   }
 }
 
-test('تمام parserهای آپلود، فیلد متنی و بیش از یک فایل را رد می‌کنند', async () => {
+test(
+  'تمام parserهای آپلود، فیلد متنی و بیش از یک فایل را رد می‌کنند',
+  async () => {
   for (const uploadCase of uploadCases) {
     await withUploadEndpoint(
       uploadCase.parser,
