@@ -18,26 +18,23 @@ test(
   },
 );
 
-test(
-  'instructor status query accepts only supported approval statuses',
-  () => {
-    for (const status of ['Pending', 'Approved', 'Rejected']) {
-      assert.equal(
-        instructorStatusQuerySchema.parse({ status }).status,
-        status,
-      );
-    }
+test('instructor status query accepts only supported approval statuses', () => {
+  for (const status of ['Pending', 'Approved', 'Rejected']) {
+    assert.equal(
+      instructorStatusQuerySchema.parse({ status }).status,
+      status,
+    );
+  }
 
-    assert.equal(
-      instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
-      false,
-    );
-    assert.equal(
-      instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
-      false,
-    );
-  },
-);
+  assert.equal(
+    instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
+    false,
+  );
+  assert.equal(
+    instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
+    false,
+  );
+});
 
 test('instructor id params require a non-empty bounded string', () => {
   assert.deepEqual(instructorIdParamsSchema.parse({ id: 'user_123' }), {
