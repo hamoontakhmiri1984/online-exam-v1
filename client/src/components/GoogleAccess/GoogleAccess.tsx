@@ -132,16 +132,16 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
                   className="mt-1 h-4 w-4 shrink-0 accent-violet-600 focus:ring-violet-500"
                 />
                 <label htmlFor="google-signup-legal-consent">
-                  با ثبت‌نام،{' '}
-                  <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-violet-700 underline dark:text-violet-300">
-                    شرایط استفاده
-                  </Link>
-                  {' '}و{' '}
-                  <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-violet-700 underline dark:text-violet-300">
-                    سیاست حریم خصوصی
-                  </Link>
-                  {' '}را می‌پذیرم.
+                  شرایط استفاده و سیاست حریم خصوصی را می‌پذیرم.
                 </label>
+              </div>
+              <div className="flex flex-wrap gap-3 pr-6 text-xs">
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-violet-700 underline dark:text-violet-300">
+                  مطالعه شرایط استفاده
+                </Link>
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-violet-700 underline dark:text-violet-300">
+                  مطالعه سیاست حریم خصوصی
+                </Link>
               </div>
               {legalConsentError && (
                 <p id="google-signup-consent-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">
