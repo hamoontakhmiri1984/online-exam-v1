@@ -1,3 +1,4 @@
+import { requiredRouteParam } from '../../lib/errors';
 import { logEvent } from '../../lib/logger';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
@@ -18,7 +19,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = joinGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0].message });
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است' });
 
     const normalizedCode = parsed.data.joinCode.trim().toUpperCase();
     const group = await prisma.group.findUnique({
@@ -70,7 +71,7 @@ router.post(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.group.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) return res.status(404).json({ error: 'گروه یافت نشد' });
     if (
@@ -82,7 +83,7 @@ router.post(
 
     const joinCode = await generateUniqueJoinCode();
     const group = await prisma.group.update({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
       data: { joinCode },
       include: withStudents,
     });
