@@ -7,7 +7,10 @@ import os from 'os';
 import path from 'path';
 import * as XLSX from 'xlsx';
 import express from 'express';
+import { attachmentUpload } from '../src/lib/attachmentUpload';
 import { excelUpload } from '../src/lib/excelUpload';
+import { imageUpload } from '../src/lib/imageUpload';
+import { videoUpload } from '../src/lib/videoUpload';
 import { buildQuestionImportTemplate } from '../src/lib/questionExcel';
 import type { Request, Response } from 'express';
 
@@ -533,4 +536,69 @@ test('HTTP multipart: فایل جعلی پیش از پردازش رد و تمپ�
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
   assert.equal(processed, 1);
+});
+
+test('HTTP multipart: محدودیت فایل و فیلد متنی برای همه آپلودها اعمال می‌شود', async (t) => {
+  const cases = [
+    { parser: videoUpload, fieldName: 'video', mimeType: 'video/mp4' },
+    {
+      parser: attachmentUpload,
+      fieldName: 'attachment',
+      mimeType: 'application/pdf',
+    },
+    { parser: excelUpload, fieldName: 'file', mimeType: 'text/csv' },
+    { parser: imageUpload, fieldName: 'file', mimeType: 'image/png' },
+  ];
+
+  for (const { parser, fieldName, mimeType } of cases) {
+    await t.test(fieldName, async () => {
+      const app = express();
+      app.post('/upload', parser.array(fieldName), (_req, res) =>
+        res.status(204).end(),
+      );
+      app.use(
+        (
+          err: Error & { code?: string },
+          _req: Request,
+          res: Response,
+          _next: unknown,
+        ) => res.status(400).json({ code: err.code ?? 'UNKNOWN' }),
+      );
+
+      const server = app.listen(0, '127.0.0.1');
+      await new Promise<void>((resolve) => server.once('listening', resolve));
+      const address = server.address() as { port: number };
+
+      try {
+        const fields = new FormData();
+        fields.append('unexpected', 'value');
+        const fieldsResponse = await fetch(
+          `http://127.0.0.1:${address.port}/upload`,
+          { method: 'POST', body: fields },
+        );
+        assert.equal(fieldsResponse.status, 400);
+        assert.equal((await fieldsResponse.json()).code, 'LIMIT_FIELD_COUNT');
+
+        const files = new FormData();
+        for (const name of ['first', 'second']) {
+          files.append(
+            fieldName,
+            new Blob([Uint8Array.of(1)], { type: mimeType }),
+            name,
+          );
+        }
+        const filesResponse = await fetch(
+          `http://127.0.0.1:${address.port}/upload`,
+          { method: 'POST', body: files },
+        );
+        assert.equal(filesResponse.status, 400);
+        assert.equal((await filesResponse.json()).code, 'LIMIT_FILE_COUNT');
+      } finally {
+        await new Promise<void>((resolve) => {
+          server.close(() => resolve());
+          server.closeAllConnections();
+        });
+      }
+    });
+  }
 });

@@ -18,7 +18,11 @@ export function extensionForImageMimeType(mimeType: string): string {
 
 export const imageUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE_BYTES },
+  limits: {
+    fileSize: MAX_FILE_SIZE_BYTES,
+    files: 1,
+    fields: 0,
+  },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
       cb(badRequest('فرمت تصویر مجاز نیست؛ فقط JPEG/PNG/WEBP'));
