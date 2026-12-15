@@ -18,12 +18,10 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = joinGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          code: 'INVALID_INPUT',
-          error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
-        });
+      return res.status(400).json({
+        code: 'INVALID_INPUT',
+        error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
+      });
 
     const normalizedCode = parsed.data.joinCode.trim().toUpperCase();
     const group = await prisma.group.findUnique({

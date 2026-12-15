@@ -92,12 +92,10 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = createGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          code: 'INVALID_INPUT',
-          error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
-        });
+      return res.status(400).json({
+        code: 'INVALID_INPUT',
+        error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
+      });
 
     const isAdmin = req.user!.role === 'SuperAdmin';
     const instructorId = isAdmin ? parsed.data.instructorId : req.user!.sub;
@@ -178,12 +176,10 @@ router.put(
 
     const parsed = updateGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          code: 'INVALID_INPUT',
-          error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
-        });
+      return res.status(400).json({
+        code: 'INVALID_INPUT',
+        error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
+      });
 
     const studentSet = await resolveStudentIds(
       parsed.data.studentIds,

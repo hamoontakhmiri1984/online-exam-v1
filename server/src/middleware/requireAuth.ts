@@ -45,12 +45,10 @@ export async function requireAuth(
     return next(err);
   }
   if (!valid) {
-    return res
-      .status(401)
-      .json({
-        code: 'UNAUTHORIZED',
-        error: 'نشست شما پایان یافته است. لطفاً دوباره وارد شوید.',
-      });
+    return res.status(401).json({
+      code: 'UNAUTHORIZED',
+      error: 'نشست شما پایان یافته است. لطفاً دوباره وارد شوید.',
+    });
   }
 
   // Recheck account validity even when session revocation has failed.
@@ -62,12 +60,10 @@ export async function requireAuth(
       }),
     );
     if (!user || user.role !== payload.role) {
-      return res
-        .status(401)
-        .json({
-          code: 'UNAUTHORIZED',
-          error: 'حساب یا نقش کاربر دیگر معتبر نیست',
-        });
+      return res.status(401).json({
+        code: 'UNAUTHORIZED',
+        error: 'حساب یا نقش کاربر دیگر معتبر نیست',
+      });
     }
     const message = instructorApprovalBlockMessage(user);
     if (message)

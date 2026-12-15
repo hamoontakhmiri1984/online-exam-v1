@@ -148,19 +148,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Print Prettier diff for remaining API files (temporary)
-        if: ${{ success() }}
-        working-directory: server
-        run: |
-          npx prettier --write \
-            src/middleware/requireAuth.ts \
-            src/routes/groups/groupMembership.routes.ts \
-            src/routes/groups/groups.routes.ts
-          git diff -- \
-            src/middleware/requireAuth.ts \
-            src/routes/groups/groupMembership.routes.ts \
-            src/routes/groups/groups.routes.ts
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
