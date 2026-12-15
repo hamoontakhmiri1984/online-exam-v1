@@ -1,7 +1,7 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import Spinner from '../../components/Spinner/Spinner';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, ClipboardList, Headphones, MessageSquareText, Plus, Ticket } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Headphones, MessageSquareText, Plus, Send, Ticket } from 'lucide-react';
 import TicketConversation, {
   formatSupportDate as fmt,
   priorityColor,
