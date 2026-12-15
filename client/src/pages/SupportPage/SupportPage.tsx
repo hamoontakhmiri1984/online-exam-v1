@@ -1,5 +1,4 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
-import Spinner from '../../components/Spinner/Spinner';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Headphones, MessageSquareText, Plus, Ticket } from 'lucide-react';
 import TicketConversation, {
