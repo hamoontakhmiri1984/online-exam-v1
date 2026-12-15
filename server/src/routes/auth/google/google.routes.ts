@@ -73,6 +73,7 @@ router.post(
       }
 
       return res.status(401).json({
+        code: 'GOOGLE_AUTH_FAILED',
         error: 'اتصال حساب گوگل ناموفق بود',
       });
     }
