@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { badRequest, requiredRouteParam } from '../lib/errors';
+import { badRequest, requiredRouteParam, requiredRouteParam } from '../lib/errors';
 import { extensionForImageMimeType, imageUpload } from '../lib/imageUpload';
 import { validateUploadedFile } from '../lib/uploadValidation';
 import { uploadPublicObject, getPublicObjectUrl } from '../lib/storage';
@@ -60,7 +60,7 @@ router.delete(
   '/admin/drafts/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(req.params.section);
+    const section = requiredRouteParam(requiredRouteParam(req.params.section));
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
     await prisma.siteContent.upsert({
       where: { section: draftKey(section) },
@@ -76,7 +76,7 @@ router.post(
   '/admin/publish/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(req.params.section);
+    const section = requiredRouteParam(requiredRouteParam(req.params.section));
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
 
     const rows = await prisma.siteContent.findMany();
@@ -113,7 +113,7 @@ router.post(
   '/admin/unpublish/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(req.params.section);
+    const section = requiredRouteParam(requiredRouteParam(req.params.section));
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
 
     await prisma.siteContent.upsert({
@@ -167,7 +167,7 @@ router.put(
   '/admin/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(req.params.section);
+    const section = requiredRouteParam(requiredRouteParam(req.params.section));
     if (!isSiteContentSection(section)) {
       throw badRequest('بخش نامعتبره');
     }
@@ -191,7 +191,7 @@ router.post(
   imageUpload.single('file'),
   validateUploadedFile('image'),
   asyncHandler(async (req, res) => {
-    const section = requiredRouteParam(req.params.section);
+    const section = requiredRouteParam(requiredRouteParam(req.params.section));
     if (!isSiteContentSection(section)) {
       throw badRequest('بخش نامعتبره');
     }
