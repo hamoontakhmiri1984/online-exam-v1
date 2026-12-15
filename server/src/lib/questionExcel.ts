@@ -172,6 +172,7 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
   }
 
   const sheet = workbook.Sheets[sheetName];
+  if (!sheet) throw badRequest('شیت انتخاب‌شده در فایل وجود ندارد');
   const sheetRef = sheet['!ref'];
   const usedRange = sheetRef ? XLSX.utils.decode_range(sheetRef) : null;
 
@@ -299,7 +300,11 @@ export function parseQuestionsExcel(buffer: Buffer): QuestionImportResult {
       return;
     }
 
-    if (!Number.isFinite(correctNumber) || !Number.isInteger(correctNumber)) {
+    if (
+      correctNumber === undefined ||
+      !Number.isFinite(correctNumber) ||
+      !Number.isInteger(correctNumber)
+    ) {
       errors.push({
         row: excelRowNumber,
         message: 'شماره‌ی گزینه‌ی صحیح باید یک عدد صحیح باشه',
