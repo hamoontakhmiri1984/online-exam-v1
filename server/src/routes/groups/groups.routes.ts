@@ -17,7 +17,6 @@ import {
   serializeGroup,
   withStudents,
 } from './groups.service';
-
 const router = Router();
 
 router.get(
