@@ -130,7 +130,7 @@ function ExamFormModal({
       hideCloseButton
       label={heading}
     >
-      <div dir="rtl" className="relative flex h-full min-h-0 flex-col">
+      <div dir="rtl" className="relative flex h-full min-h-0 flex-col pt-4 sm:pt-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0 h-20 rounded-2xl bg-brand-50 opacity-70"
@@ -138,7 +138,7 @@ function ExamFormModal({
         />
 
         <div
-          className="absolute top-0 z-10 rounded-full ui-primary-gradient px-7 py-2 text-sm font-bold text-white shadow-sm shadow-brand-600/20"
+          className="absolute top-3 z-10 rounded-full ui-primary-gradient px-7 py-2 text-sm font-bold text-white shadow-sm shadow-brand-600/20"
           style={{ left: '50%', transform: 'translateX(-50%)' }}
         >
           {heading}
