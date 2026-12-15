@@ -182,7 +182,11 @@ test('Google claims from an unverified or invalid token never create accounts', 
   for (const options of [{ verified: false }, { invalidToken: true }]) {
     const s = setup(options);
     await assert.rejects(
-      s.service.loginWithGoogle('bad', { role: 'Student', name: 'User', legalConsent: true }),
+      s.service.loginWithGoogle('bad', {
+        role: 'Student',
+        name: 'User',
+        legalConsent: true,
+      }),
     );
     assert.equal(s.calls.created, 0);
   }
