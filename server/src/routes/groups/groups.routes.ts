@@ -87,7 +87,10 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = createGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است' });
+      return res.status(400).json({
+        error:
+          parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      });
 
     const isAdmin = req.user!.role === 'SuperAdmin';
     const instructorId = isAdmin ? parsed.data.instructorId : req.user!.sub;
@@ -161,7 +164,10 @@ router.put(
 
     const parsed = updateGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است' });
+      return res.status(400).json({
+        error:
+          parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      });
 
     const studentSet = await resolveStudentIds(
       parsed.data.studentIds,
@@ -199,7 +205,9 @@ router.delete(
       return res.status(403).json({ error: 'دسترسی غیرمجاز' });
     }
 
-    await prisma.group.delete({ where: { id: requiredRouteParam(req.params.id) } });
+    await prisma.group.delete({
+      where: { id: requiredRouteParam(req.params.id) },
+    });
     res.status(204).end();
   }),
 );
