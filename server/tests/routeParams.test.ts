@@ -10,14 +10,14 @@ test('requiredRouteParam returns a non-empty route parameter', () => {
 test(
   'requiredRouteParam rejects missing or empty route parameters as bad requests',
   () => {
-  for (const value of [undefined, '']) {
-    assert.throws(
-      () => requiredRouteParam(value),
-      (error: unknown) =>
-        error instanceof AppError &&
-        error.statusCode === 400 &&
-        error.isOperational,
-    );
-  }
+    for (const value of [undefined, '']) {
+      assert.throws(
+        () => requiredRouteParam(value),
+        (error: unknown) =>
+          error instanceof AppError &&
+          error.statusCode === 400 &&
+          error.isOperational,
+      );
+    }
   },
 );
