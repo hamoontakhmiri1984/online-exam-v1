@@ -56,7 +56,9 @@ export function calculateCorrectCount(
       ) {
         return false;
       }
-      const selected = mapped.sort((a, b) => a - b);
+      const selected = mapped
+        .filter((index): index is number => Number.isInteger(index))
+        .sort((a, b) => a - b);
       const correct = [
         ...(question.correctOptionIndexesSnapshot?.length
           ? question.correctOptionIndexesSnapshot
