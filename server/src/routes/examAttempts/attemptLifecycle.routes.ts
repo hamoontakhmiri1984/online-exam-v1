@@ -28,7 +28,7 @@ import {
   autosaveAnswersSchema,
 } from '../../validation/attemptSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, conflict, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, conflict, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
 
 import { serializeAttemptWithResultSummary } from './examAttempts.service';
 
@@ -42,7 +42,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(req.params.examId),
+      requiredRouteParam(requiredRouteParam(req.params.examId)),
       sub,
       'Student',
     );
@@ -84,7 +84,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(req.params.examId),
+      requiredRouteParam(requiredRouteParam(req.params.examId)),
       sub,
       'Student',
     );
@@ -225,7 +225,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(req.params.examId),
+      requiredRouteParam(requiredRouteParam(req.params.examId)),
       sub,
       'Student',
     );
@@ -283,7 +283,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(req.params.examId),
+      requiredRouteParam(requiredRouteParam(req.params.examId)),
       sub,
       'Student',
     );
