@@ -13,7 +13,7 @@ import { getCurrentUser } from '../../api/authApi';
 import { ApiError } from '../../lib/apiClient';
 import { getStudents, type Student } from '../../api/studentApi';
 import { getRemainingGroupQuota } from '../../api/subscriptionApi';
-import { getAdminInstructors, type InstructorSummary } from '../../api/adminInstructorApi';
+import { getAdminInstructors } from '../../api/adminInstructorApi';
 import { collectListPages } from '../../lib/listPagination';
 import { queryKeys } from '../../lib/queryKeys';
 import usePagedCrud from '../../hooks/usePagedCrud';
