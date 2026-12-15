@@ -4,15 +4,29 @@ import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { getSignedDownloadUrl } from '../../lib/storage';
 import { deleteUnreferencedObjects } from '../../lib/objectCleanup';
-import { createHandoutSchema, updateHandoutSchema } from '../../validation/handoutSchemas';
+import {
+  createHandoutSchema,
+  updateHandoutSchema,
+} from '../../validation/handoutSchemas';
 import { withQuotaLock } from '../../lib/quota';
 import { canUseObjectKeys } from '../../lib/objectKeys';
 
-import { serializeHandout, loadStudentGroupContext, studentVisibilityWhere, studentCanSeeHandout, loadOwnedHandout, notifyAudienceAboutHandout } from './handouts.service';
-
+import {
+  serializeHandout,
+  loadStudentGroupContext,
+  studentVisibilityWhere,
+  studentCanSeeHandout,
+  loadOwnedHandout,
+  notifyAudienceAboutHandout,
+} from './handouts.service';
 const router = Router();
 router.use(requireAuth);
 
@@ -44,7 +58,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const handout = await prisma.handout.findUnique({
-      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!handout) throw notFound('جزوه یافت نشد');
 
@@ -66,7 +80,11 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const parsed = createHandoutSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const { sub } = req.user!;
     const { groupId } = parsed.data;
@@ -111,7 +129,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { handout, allowed } = await loadOwnedHandout(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -119,7 +137,11 @@ router.put(
     if (!allowed) throw forbidden();
 
     const parsed = updateHandoutSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const { groupId } = parsed.data;
 
@@ -181,7 +203,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { handout, allowed } = await loadOwnedHandout(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -200,7 +222,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const handout = await prisma.handout.findUnique({
-      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!handout) throw notFound('جزوه یافت نشد');
 
