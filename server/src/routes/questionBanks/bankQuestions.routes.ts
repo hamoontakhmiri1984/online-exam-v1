@@ -3,26 +3,15 @@ import { Router } from 'express';
 import multer from 'multer';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import {
-  createQuestionSchema,
-  updateQuestionSchema,
-  bulkQuestionsSchema,
-} from '../../validation/questionSchemas';
+import { createQuestionSchema, updateQuestionSchema, bulkQuestionsSchema } from '../../validation/questionSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
-import {
-  buildQuestionsExport,
-  parseQuestionsExcel,
-} from '../../lib/questionExcel';
+import { buildQuestionsExport, parseQuestionsExcel } from '../../lib/questionExcel';
 import { withQuotaForRole } from '../../lib/quota';
 
-import {
-  serializeQuestion,
-  loadOwnedBank,
-  loadOwnedQuestion,
-} from './questionBanks.service';
+import { serializeQuestion, loadOwnedBank, loadOwnedQuestion } from './questionBanks.service';
 
 const router = Router();
 router.use(requireAuth, requireRole('Instructor', 'SuperAdmin'));
