@@ -11,9 +11,17 @@ function mapPrismaError(err: Prisma.PrismaClientKnownRequestError): {
 } {
   switch (err.code) {
     case 'P2002':
-      return { status: 409, code: 'DUPLICATE_RESOURCE', message: 'این مقدار قبلاً ثبت شده' };
+      return {
+        status: 409,
+        code: 'DUPLICATE_RESOURCE',
+        message: 'این مقدار قبلاً ثبت شده',
+      };
     case 'P2025':
-      return { status: 404, code: 'NOT_FOUND', message: 'رکورد مورد نظر یافت نشد' };
+      return {
+        status: 404,
+        code: 'NOT_FOUND',
+        message: 'رکورد مورد نظر یافت نشد',
+      };
     case 'P1001':
     case 'P1002':
     case 'P1008':
@@ -37,16 +45,16 @@ function mapPrismaError(err: Prisma.PrismaClientKnownRequestError): {
         message: 'این عملیات با داده‌های وابسته در تعارضه',
       };
     default:
-      return { status: 500, code: 'DATABASE_ERROR', message: 'خطای پایگاه داده' };
+      return {
+        status: 500,
+        code: 'DATABASE_ERROR',
+        message: 'خطای پایگاه داده',
+      };
   }
 }
 
 function errorStringField(err: unknown, field: string): string | undefined {
-  if (
-    typeof err !== 'object' ||
-    err === null ||
-    !(field in err)
-  ) {
+  if (typeof err !== 'object' || err === null || !(field in err)) {
     return undefined;
   }
   const value = (err as Record<string, unknown>)[field];
@@ -68,7 +76,10 @@ export function errorHandler(
   const multipartCode = errorStringField(err, 'code');
 
   // body-parser surfaces typed errors before route handlers can run.
-  if (parserType === 'entity.too.large' || multipartCode === 'LIMIT_FILE_SIZE') {
+  if (
+    parserType === 'entity.too.large' ||
+    multipartCode === 'LIMIT_FILE_SIZE'
+  ) {
     return res.status(413).json({
       code: 'PAYLOAD_TOO_LARGE',
       error: 'حجم درخواست یا فایل بیش از حد مجاز است.',
@@ -130,22 +141,18 @@ export function errorHandler(
   // Initialization/connectivity errors are not KnownRequestError instances.
   if (err instanceof Prisma.PrismaClientInitializationError) {
     logEvent('error', '[database unavailable]', err);
-    return res
-      .status(503)
-      .json({
-        code: 'DATABASE_UNAVAILABLE',
-        error: 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
-      });
+    return res.status(503).json({
+      code: 'DATABASE_UNAVAILABLE',
+      error: 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
+    });
   }
 
   // Never return runtime messages, source paths or SQL to the browser, even in development.
   logEvent('error', '[unhandled error]', err);
-  res
-    .status(500)
-    .json({
-      code: 'INTERNAL_SERVER_ERROR',
-      error: 'خطای غیرمنتظره‌ای رخ داد؛ دوباره تلاش کنید.',
-    });
+  res.status(500).json({
+    code: 'INTERNAL_SERVER_ERROR',
+    error: 'خطای غیرمنتظره‌ای رخ داد؛ دوباره تلاش کنید.',
+  });
 }
 
 export function notFoundHandler(_req: Request, res: Response) {
