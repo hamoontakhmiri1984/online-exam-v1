@@ -148,10 +148,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Print formatted auth error test (temporary diagnostic)
-        run: npx prettier tests/authErrors.test.cjs
-        working-directory: server
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
