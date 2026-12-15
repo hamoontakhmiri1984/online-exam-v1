@@ -1,18 +1,9 @@
 import { Router } from 'express';
 
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
-import {
-  listCategoriesForAdmin,
-  adminCreateCategory,
-  approveCategory,
-  deleteOrRejectCategory,
-  renameCategory,
-} from '../../lib/categories';
-import {
-  proposeCategorySchema,
-  renameCategorySchema,
-} from '../../validation/categorySchemas';
+import { badRequest, requiredRouteParam } from '../../lib/errors';
+import { listCategoriesForAdmin, adminCreateCategory, approveCategory, deleteOrRejectCategory, renameCategory } from '../../lib/categories';
+import { proposeCategorySchema, renameCategorySchema } from '../../validation/categorySchemas';
 import type { CategoryStatus } from '@prisma/client';
 
 const router = Router();
