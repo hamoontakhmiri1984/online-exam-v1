@@ -89,7 +89,7 @@ export default function TicketConversation({
             <span>{ticketCategoryLabels[selectedTicket.category]}</span>
             <span>·</span>
             <span className={`rounded-full px-2.5 py-1 ${priorityColor[selectedTicket.priority]}`}>اولویت {ticketPriorityLabels[selectedTicket.priority]}</span>
-            <span>·</span><span>{fmt(selectedTicket.createdAt)}</span>
+            <span>·</span><span>{formatSupportDate(selectedTicket.createdAt)}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +113,7 @@ export default function TicketConversation({
                   : 'border-slate-200/80 bg-gradient-to-br from-white to-slate-50 text-slate-800 shadow-[0_4px_14px_rgba(15,23,42,0.06)] dark:border-slate-700 dark:from-slate-800 dark:to-slate-800 dark:text-white dark:shadow-none'}`}>
                   <p className={`text-[11px] font-bold ${isAdmin ? 'opacity-75' : 'mb-2 opacity-70'}`}>{message.fromStaff ? (isAdmin ? 'پشتیبانی' : isTeacher ? (teacherIsRespondingToStudent ? 'مدرس' : 'پشتیبانی') : selectedTicket.assignedInstructorId ? 'مدرس / پشتیبانی' : 'پشتیبانی') : isAdmin ? (selectedTicket.user?.role === 'Student' ? 'دانشجو' : 'مدرس') : teacherIsRespondingToStudent ? 'دانشجو' : 'شما'}</p>
                   <p dir="auto" className={`whitespace-pre-wrap [overflow-wrap:anywhere] text-sm ${isAdmin ? 'leading-6' : 'leading-7'}`}>{message.body}</p>
-                  <time className={`block text-left ${isAdmin ? 'mt-1 text-[11px] text-slate-600 dark:text-slate-300' : 'mt-2 text-[10px] opacity-60'}`} dateTime={message.createdAt}>{isAdmin ? sentAt.toLocaleTimeString('fa-IR', { timeStyle: 'short' }) : fmt(message.createdAt)}</time>
+                  <time className={`block text-left ${isAdmin ? 'mt-1 text-[11px] text-slate-600 dark:text-slate-300' : 'mt-2 text-[10px] opacity-60'}`} dateTime={message.createdAt}>{isAdmin ? sentAt.toLocaleTimeString('fa-IR', { timeStyle: 'short' }) : formatSupportDate(message.createdAt)}</time>
                 </div>
               </div>
             </Fragment>
