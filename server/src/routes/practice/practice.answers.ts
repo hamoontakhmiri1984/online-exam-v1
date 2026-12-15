@@ -89,9 +89,10 @@ export async function questionStats(
     _count: { _all: true },
   });
   for (const row of counts) {
-    stats[row.questionId].attempts += row._count._all;
-    stats[row.questionId][row.isCorrect ? 'correct' : 'incorrect'] +=
-      row._count._all;
+    const stat = stats[row.questionId];
+    if (!stat) continue;
+    stat.attempts += row._count._all;
+    stat[row.isCorrect ? 'correct' : 'incorrect'] += row._count._all;
   }
   const latest = await db.$queryRaw<
     { questionId: string; isCorrect: boolean; createdAt: Date }[]
@@ -101,8 +102,10 @@ export async function questionStats(
     AND "questionId" IN (${Prisma.join(ids)})
     ORDER BY "questionId", "createdAt" DESC, id DESC`;
   for (const row of latest) {
-    stats[row.questionId].lastCorrect = row.isCorrect;
-    stats[row.questionId].lastAttemptAt = row.createdAt;
+    const stat = stats[row.questionId];
+    if (!stat) continue;
+    stat.lastCorrect = row.isCorrect;
+    stat.lastAttemptAt = row.createdAt;
   }
   return stats;
 }
