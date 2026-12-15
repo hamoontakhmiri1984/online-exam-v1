@@ -9,7 +9,6 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { joinGroupSchema } from '../../validation/groupSchemas';
 import { joinGroupLimiter } from '../../middleware/rateLimiters';
 import { serializeGroup, withStudents } from './groups.service';
-
 const router = Router();
 
 router.post(
