@@ -5,6 +5,13 @@ import {
 
 import { isPasswordWithinByteLimit, isPasswordPolicyValid } from '../../utils/passwordPolicy';
 
+export const LEGAL_CONSENT_ERROR =
+  'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است';
+
+export function validateLegalConsent(accepted: boolean): string | null {
+  return accepted ? null : LEGAL_CONSENT_ERROR;
+}
+
 export type IdentityField = 'identifier' | 'password' | 'confirmPassword';
 
 export type IdentityValues = Record<IdentityField, string>;
