@@ -94,53 +94,54 @@ async function withUploadEndpoint(
 test(
   'تمام parserهای آپلود، فیلد متنی و بیش از یک فایل را رد می‌کنند',
   async () => {
-  for (const uploadCase of uploadCases) {
-    await withUploadEndpoint(
-      uploadCase.parser,
-      uploadCase.fieldName,
-      async (url) => {
-        const fields = new FormData();
-        fields.append('unexpected', 'value');
-
-        const fieldsResponse = await fetch(url, {
-          method: 'POST',
-          body: fields,
-        });
-        assert.equal(
-          fieldsResponse.status,
-          400,
-          `${uploadCase.name}: multipart fields must be rejected`,
-        );
-        assert.equal(
-          (await fieldsResponse.json()).code,
-          'LIMIT_FIELD_COUNT',
-          `${uploadCase.name}: unexpected multipart field`,
-        );
-
-        const files = new FormData();
-        for (const name of ['first', 'second']) {
-          files.append(
-            uploadCase.fieldName,
-            new Blob([Uint8Array.of(1)], { type: uploadCase.mimeType }),
-            `${name}.${uploadCase.extension}`,
+    for (const uploadCase of uploadCases) {
+      await withUploadEndpoint(
+        uploadCase.parser,
+        uploadCase.fieldName,
+        async (url) => {
+          const fields = new FormData();
+          fields.append('unexpected', 'value');
+  
+          const fieldsResponse = await fetch(url, {
+            method: 'POST',
+            body: fields,
+          });
+          assert.equal(
+            fieldsResponse.status,
+            400,
+            `${uploadCase.name}: multipart fields must be rejected`,
           );
-        }
-
-        const filesResponse = await fetch(url, {
-          method: 'POST',
-          body: files,
-        });
-        assert.equal(
-          filesResponse.status,
-          400,
-          `${uploadCase.name}: multiple files must be rejected`,
-        );
-        assert.equal(
-          (await filesResponse.json()).code,
-          'LIMIT_FILE_COUNT',
-          `${uploadCase.name}: more than one file`,
-        );
-      },
-    );
-  }
-});
+          assert.equal(
+            (await fieldsResponse.json()).code,
+            'LIMIT_FIELD_COUNT',
+            `${uploadCase.name}: unexpected multipart field`,
+          );
+  
+          const files = new FormData();
+          for (const name of ['first', 'second']) {
+            files.append(
+              uploadCase.fieldName,
+              new Blob([Uint8Array.of(1)], { type: uploadCase.mimeType }),
+              `${name}.${uploadCase.extension}`,
+            );
+          }
+  
+          const filesResponse = await fetch(url, {
+            method: 'POST',
+            body: files,
+          });
+          assert.equal(
+            filesResponse.status,
+            400,
+            `${uploadCase.name}: multiple files must be rejected`,
+          );
+          assert.equal(
+            (await filesResponse.json()).code,
+            'LIMIT_FILE_COUNT',
+            `${uploadCase.name}: more than one file`,
+          );
+        },
+      );
+    }
+  },
+);
