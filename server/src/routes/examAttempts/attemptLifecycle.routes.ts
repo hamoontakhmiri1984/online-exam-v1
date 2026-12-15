@@ -2,19 +2,41 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { logEvent } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
-import { loadAccessibleExamForAttempt, isStudentInExamGroups } from '../../lib/examAccess';
+import {
+  loadAccessibleExamForAttempt,
+  isStudentInExamGroups,
+} from '../../lib/examAccess';
 import { lockExamForShare } from '../../lib/examLock';
 import { requireExamClientLease } from '../../lib/examClientLease';
 import { getExamWindowEndMs } from '../../lib/examTiming';
-import { FINISH_GRACE_MS, finalizeAttempt, finalizeExpiredAttempts, notifyInstructorsAboutFinish } from '../../lib/attemptFinalize';
+import {
+  FINISH_GRACE_MS,
+  finalizeAttempt,
+  finalizeExpiredAttempts,
+  notifyInstructorsAboutFinish,
+} from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import { examAttemptAnswersLimiter, examAttemptEventLimiter, examAttemptFinishLimiter, examAttemptStartLimiter } from '../../middleware/rateLimiters';
-import { attemptEventSchema, finishAttemptSchema, autosaveAnswersSchema } from '../../validation/attemptSchemas';
+import {
+  examAttemptAnswersLimiter,
+  examAttemptEventLimiter,
+  examAttemptFinishLimiter,
+  examAttemptStartLimiter,
+} from '../../middleware/rateLimiters';
+import {
+  attemptEventSchema,
+  finishAttemptSchema,
+  autosaveAnswersSchema,
+} from '../../validation/attemptSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, conflict, requiredRouteParam } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  conflict,
+  requiredRouteParam,
+} from '../../lib/errors';
 
 import { serializeAttemptWithResultSummary } from './examAttempts.service';
-
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
 
@@ -25,7 +47,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(requiredRouteParam(req.params.examId)),
+      requiredRouteParam(req.params.examId),
       sub,
       'Student',
     );
@@ -33,7 +55,11 @@ router.post(
     if (!allowed) throw forbidden();
 
     const parsed = attemptEventSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const attempt = await prisma.examAttemptRun.findFirst({
       where: { examId: exam.id, studentId: sub },
@@ -67,7 +93,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(requiredRouteParam(req.params.examId)),
+      requiredRouteParam(req.params.examId),
       sub,
       'Student',
     );
@@ -208,7 +234,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(requiredRouteParam(req.params.examId)),
+      requiredRouteParam(req.params.examId),
       sub,
       'Student',
     );
@@ -216,7 +242,11 @@ router.post(
     if (!allowed) throw forbidden();
 
     const parsed = finishAttemptSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const existing = await prisma.examAttemptRun.findFirst({
       where: { examId: exam.id, studentId: sub },
@@ -266,7 +296,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      requiredRouteParam(requiredRouteParam(req.params.examId)),
+      requiredRouteParam(req.params.examId),
       sub,
       'Student',
     );
@@ -274,7 +304,11 @@ router.patch(
     if (!allowed) throw forbidden();
 
     const parsed = autosaveAnswersSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const existing = await prisma.examAttemptRun.findFirst({
       where: { examId: exam.id, studentId: sub },
