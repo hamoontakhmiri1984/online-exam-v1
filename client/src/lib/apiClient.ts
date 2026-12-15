@@ -175,9 +175,22 @@ async function refreshForRetry(): Promise<boolean> {
 }
 
 function errorMessageFrom(data: unknown, fallback: string): string {
-  return data && typeof data === 'object' && 'error' in data
-    ? String((data as { error?: unknown }).error)
+  if (!data || typeof data !== 'object' || !('error' in data)) {
+    return fallback;
+  }
+
+  const message = (data as { error?: unknown }).error;
+  return typeof message === 'string' && message.trim().length > 0
+    ? message.trim()
     : fallback;
+}
+
+function createResponseApiError(
+  status: number,
+  data: unknown,
+  fallback: string,
+): ApiError {
+  return new ApiError(status, errorMessageFrom(data, fallback), data);
 }
 
 export async function apiRequest<T>(
@@ -255,10 +268,10 @@ async function requestJson<T>(
   const data = hasBody ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
-    throw new ApiError(
+    throw createResponseApiError(
       response.status,
-      errorMessageFrom(data, `درخواست با خطا مواجه شد (${response.status})`),
-      data
+      data,
+      `درخواست با خطا مواجه شد (${response.status})`,
     );
   }
 
@@ -310,7 +323,7 @@ export async function apiMultipartRequest<T>(
     const fallback = fallbackMessage
       ? fallbackMessage(response.status)
       : `آپلود با خطا مواجه شد (${response.status})`;
-    throw new ApiError(response.status, errorMessageFrom(data, fallback), data);
+    throw createResponseApiError(response.status, data, fallback);
   }
 
   return data as T;
@@ -355,10 +368,10 @@ export async function apiBlobRequest(
 
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new ApiError(
+    throw createResponseApiError(
       response.status,
-      errorMessageFrom(data, options.fallbackMessage ?? `دریافت فایل با خطا مواجه شد (${response.status})`),
       data,
+      options.fallbackMessage ?? `دریافت فایل با خطا مواجه شد (${response.status})`,
     );
   }
 
