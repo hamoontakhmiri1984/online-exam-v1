@@ -1,16 +1,17 @@
 import PanelBack from '../../components/PanelBack/PanelBack';
 import Spinner from '../../components/Spinner/Spinner';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, ClipboardList, Headphones, MessageSquareText, Plus, Send, Ticket } from 'lucide-react';
+import { Headphones, MessageSquareText, Plus, Ticket } from 'lucide-react';
 import TicketConversation, {
   formatSupportDate as fmt,
   priorityColor,
   TicketStatus as Status,
 } from './components/TicketConversation';
-import UiSelect from '../../components/UiSelect';
+import TicketCreateModal, {
+  type CreateTicketMode,
+} from './components/TicketCreateModal';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import ContentPageHeader from '../../components/ContentPageHeader/ContentPageHeader';
-import Modal from '../../components/Modal/Modal';
 import DataTable from '../../components/AdminUI/DataTable';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -38,7 +39,7 @@ export default function SupportPage() {
   const [teacherStudentsLoading, setTeacherStudentsLoading] = useState(false);
   const [teacherStudentsError, setTeacherStudentsError] = useState('');
   const [targetStudentId, setTargetStudentId] = useState('');
-  const [createMode, setCreateMode] = useState<'own-ticket' | 'student-message' | 'student-ticket'>('own-ticket');
+  const [createMode, setCreateMode] = useState<CreateTicketMode>('own-ticket');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<TicketMessage[]>([]);
@@ -477,136 +478,41 @@ export default function SupportPage() {
         )}
       </div>
 
-      <Modal
+      <TicketCreateModal
         isOpen={createOpen}
-        onClose={() => { if (!saving) setCreateOpen(false); }}
-        wide
-        tall
-        label={createMode === 'student-message' ? 'ارسال پیام به دانشجو' : 'ثبت تیکت پشتیبانی'}
-      >
-        <div dir="rtl">
-          <div className="mb-5 flex items-center gap-2 text-brand-ink">
-            {createMode === 'student-message' ? <MessageSquareText size={20} aria-hidden="true" /> : <Ticket size={20} aria-hidden="true" />}
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              {createMode === 'student-message' ? 'ارسال پیام به دانشجو' : createMode === 'student-ticket' ? 'ثبت تیکت برای دانشجو' : 'ثبت تیکت جدید'}
-            </h2>
-          </div>
-          <form noValidate onSubmit={e => void submitTicket(e)} className="space-y-4">
-            {isTeacher && createMode !== 'own-ticket' && (
-              <div>
-                <label htmlFor="ticket-target-student" className="mb-1.5 block text-sm font-semibold dark:text-white">دانشجو</label>
-                {teacherStudentsLoading ? (
-                  <Spinner label="در حال دریافت فهرست دانشجویان…" compact />
-                ) : teacherStudents.length ? (
-                  <UiSelect
-                    id="ticket-target-student"
-                    aria-label="دانشجوی موردنظر"
-                    value={targetStudentId}
-                    onChange={e => setTargetStudentId(e.target.value)}
-                  >
-                    <option value="">انتخاب دانشجو</option>
-                    {teacherStudents.map(student => (
-                      <option key={student.id} value={student.id}>
-                        {student.name || student.username || 'دانشجوی بدون نام'}
-                      </option>
-                    ))}
-                  </UiSelect>
-                ) : (
-                  <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                    {teacherStudentsError || 'در گروه‌های تأییدشدهٔ شما دانشجویی برای انتخاب وجود ندارد.'}
-                  </p>
-                )}
-              </div>
-            )}
-            {createMode !== 'student-message' && (
-              <div>
-                <label htmlFor="ticket-subject" className="mb-1.5 block text-sm font-semibold dark:text-white">موضوع</label>
-                <input
-                  id="ticket-subject"
-                  required
-                  minLength={3}
-                  maxLength={160}
-                  value={subject}
-                  aria-invalid={Boolean(subjectError)}
-                  aria-describedby={subjectError ? 'ticket-subject-error' : undefined}
-                  onChange={e => {
-                    setSubject(e.target.value);
-                    if (subjectError && e.target.value.trim().length >= 3) setSubjectError('');
-                  }}
-                  placeholder="مثلاً پیگیری وضعیت آموزشی دانشجو"
-                  className={`min-h-11 w-full rounded-xl border bg-slate-50 px-4 text-sm outline-none focus:border-violet-400 dark:bg-slate-800 dark:text-white ${subjectError ? 'border-rose-500 dark:border-rose-400' : 'border-slate-200 dark:border-slate-700'}`}
-                />
-                {subjectError && <p id="ticket-subject-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{subjectError}</p>}
-              </div>
-            )}
-            {isStudent && (
-              <div>
-                <label htmlFor="ticket-assignee" className="mb-1.5 block text-sm font-semibold dark:text-white">مدرس مربوطه</label>
-                {availableInstructors.length ? (
-                  <UiSelect id="ticket-assignee" aria-label="مدرس مربوطه" value={assigneeId} onChange={e => setAssigneeId(e.target.value)}>
-                    <option value="">انتخاب مدرس</option>
-                    {availableInstructors.map(instructor => <option key={instructor.id} value={instructor.id}>{instructor.name || instructor.username || 'مدرس'}</option>)}
-                  </UiSelect>
-                ) : <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">برای ارسال تیکت به مدرس، ابتدا باید عضو یکی از گروه‌های آموزشی باشید.</p>}
-              </div>
-            )}
-            {createMode !== 'student-message' && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="ticket-category" className="mb-1.5 block text-sm font-semibold dark:text-white">دسته‌بندی</label>
-                  <UiSelect id="ticket-category" value={category} onChange={e => setCategory(e.target.value as TicketCategory)} className="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm dark:border-violet-400/25 dark:bg-slate-800 dark:text-white">
-                    {(Object.keys(ticketCategoryLabels) as TicketCategory[]).map(key => <option key={key} value={key}>{ticketCategoryLabels[key]}</option>)}
-                  </UiSelect>
-                </div>
-                <div>
-                  <label htmlFor="ticket-priority" className="mb-1.5 block text-sm font-semibold dark:text-white">درجه اهمیت</label>
-                  <UiSelect id="ticket-priority" value={priority} onChange={e => setPriority(e.target.value as TicketPriority)} className="min-h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm dark:border-violet-400/25 dark:bg-slate-800 dark:text-white">
-                    {(Object.keys(ticketPriorityLabels) as TicketPriority[]).map(key => <option key={key} value={key}>{ticketPriorityLabels[key]}</option>)}
-                  </UiSelect>
-                </div>
-              </div>
-            )}
-            <div>
-              <label htmlFor="ticket-body" className="mb-1.5 block text-sm font-semibold dark:text-white">{createMode === 'student-message' ? 'متن پیام' : 'شرح درخواست'}</label>
-              <textarea
-                id="ticket-body"
-                required
-                minLength={5}
-                maxLength={2000}
-                rows={5}
-                value={body}
-                aria-invalid={Boolean(bodyError)}
-                aria-describedby={bodyError ? 'ticket-body-error' : undefined}
-                onChange={e => {
-                  setBody(e.target.value);
-                  if (bodyError && e.target.value.trim().length >= 5) setBodyError('');
-                }}
-                placeholder={createMode === 'student-message' ? 'پیام خود را برای دانشجو بنویسید…' : 'درخواست را با جزئیات توضیح دهید…'}
-                className={`w-full resize-none rounded-xl border bg-slate-50 p-4 text-sm leading-7 outline-none focus:border-violet-400 dark:bg-slate-800 dark:text-white ${bodyError ? 'border-rose-500 dark:border-rose-400' : 'border-slate-200 dark:border-slate-700'}`}
-              />
-              {bodyError && <p id="ticket-body-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-300">{bodyError}</p>}
-            </div>
-            <p className="flex items-center gap-2 text-xs text-slate-500">
-              <ClipboardList size={15} aria-hidden="true" />
-              {createMode === 'student-message'
-                ? 'این پیام به‌صورت گفت‌وگوی جدید در مرکز پشتیبانی دانشجو ثبت می‌شود.'
-                : 'پس از ثبت، کد رهگیری یکتا دریافت می‌کنید.'}
-            </p>
-            <button
-              type="submit"
-              disabled={
-                saving ||
-                (isStudent && !assigneeId) ||
-                (isTeacher && createMode !== 'own-ticket' && (!targetStudentId || teacherStudentsLoading || teacherStudents.length === 0))
-              }
-              className="ui-primary-gradient inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-bold disabled:opacity-40"
-            >
-              {createMode === 'student-message' ? <Send size={17} aria-hidden="true" /> : <CheckCircle2 size={17} aria-hidden="true" />}
-              {saving ? 'در حال ثبت…' : createMode === 'student-message' ? 'ارسال پیام' : 'ثبت تیکت'}
-            </button>
-          </form>
-        </div>
-      </Modal>
+        saving={saving}
+        isTeacher={isTeacher}
+        isStudent={isStudent}
+        mode={createMode}
+        teacherStudents={teacherStudents}
+        teacherStudentsLoading={teacherStudentsLoading}
+        teacherStudentsError={teacherStudentsError}
+        targetStudentId={targetStudentId}
+        availableInstructors={availableInstructors}
+        assigneeId={assigneeId}
+        subject={subject}
+        subjectError={subjectError}
+        category={category}
+        priority={priority}
+        body={body}
+        bodyError={bodyError}
+        onClose={() => {
+          if (!saving) setCreateOpen(false);
+        }}
+        onSubmit={(event) => void submitTicket(event)}
+        onTargetStudentChange={setTargetStudentId}
+        onAssigneeChange={setAssigneeId}
+        onSubjectChange={(value) => {
+          setSubject(value);
+          if (subjectError && value.trim().length >= 3) setSubjectError('');
+        }}
+        onCategoryChange={setCategory}
+        onPriorityChange={setPriority}
+        onBodyChange={(value) => {
+          setBody(value);
+          if (bodyError && value.trim().length >= 5) setBodyError('');
+        }}
+      />
     </AppLayout>
   );
 }
