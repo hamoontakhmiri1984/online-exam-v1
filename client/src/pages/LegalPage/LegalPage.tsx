@@ -172,25 +172,25 @@ export default function LegalPage({
   return (
     <main
       dir="rtl"
-      className="min-h-dvh bg-gray-50 px-4 py-8 text-gray-900 dark:bg-slate-950 dark:text-gray-100 sm:px-6 sm:py-12"
+      className="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 dark:bg-surface-dark dark:text-gray-100 sm:px-6 sm:py-12"
     >
       <div className="mx-auto max-w-4xl">
         <header className="mb-8 flex items-center justify-between gap-4">
           <Logo />
           <Link
             to="/"
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:border-violet-400"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-violet-400"
           >
             بازگشت به صفحه اصلی
           </Link>
         </header>
 
-        <article className="rounded-3xl border border-violet-100 bg-white p-5 shadow-[0_18px_60px_rgba(74,49,120,0.08)] dark:border-violet-300/15 dark:bg-slate-900/90 dark:shadow-[0_20px_70px_rgba(0,0,0,0.3)] sm:p-9">
+        <article className="rounded-3xl border border-gray-100 bg-white p-5 shadow-md dark:border-gray-800 dark:bg-gray-900 sm:p-8">
           <div className="mb-7">
             <p className="mb-3 text-xs font-semibold text-violet-700 dark:text-violet-300">
               سند عمومی سامانه آزمون آنلاین
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight text-gray-950 dark:text-white sm:text-3xl">
+            <h1 className="text-2xl font-extrabold leading-tight text-gray-900 dark:text-gray-100 sm:text-3xl">
               {document.title}
             </h1>
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -203,7 +203,7 @@ export default function LegalPage({
 
           <aside
             role="note"
-            className="mb-8 rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm leading-7 text-amber-950 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100"
+            className="mb-8 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm leading-7 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
             <strong className="block font-bold">پیش‌نویس — نیازمند بازبینی و تأیید وکیل</strong>
             این متن برای شروع مستندسازی تهیه شده و مشاوره حقوقی یا اعلام انطباق با قوانین کشور خاصی نیست. پیش از استفاده عمومی، باید توسط مشاور حقوقی بررسی و با هویت بهره‌بردار، حوزه قضایی، قراردادهای ارائه‌دهندگان و شیوه واقعی پردازش داده‌ها تطبیق داده شود.
