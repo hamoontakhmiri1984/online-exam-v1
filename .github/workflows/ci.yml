@@ -148,6 +148,10 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Print formatted instructor schema test (temporary diagnostic)
+        run: npx prettier tests/instructorSchemas.test.ts
+        working-directory: server
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
