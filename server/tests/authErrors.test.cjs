@@ -121,6 +121,10 @@ test('HTTP errors: database outage, Prisma validation and unknown failures never
     const response = await request('/' + i);
     assert.equal(response.status, i < 2 ? 503 : 500);
     const body = await response.json();
+    assert.equal(
+      body.code,
+      ['DATABASE_UNAVAILABLE', 'DATABASE_UNAVAILABLE', 'INTERNAL_SERVER_ERROR', 'INTERNAL_SERVER_ERROR'][i],
+    );
     assert.match(body.error, /[\u0600-\u06ff]/);
     assert.doesNotMatch(
       JSON.stringify(body),
@@ -151,10 +155,17 @@ test('HTTP errors: conflict and operational flags preserved; English validation 
   );
   app.use(errorHandler);
   const request = await listen(t, app);
-  assert.equal((await (await request('/0')).json()).captchaRequired, true);
-  assert.equal((await (await request('/1')).json()).reason, 'limit_reached');
-  assert.equal((await request('/2')).status, 409);
+  const captchaBody = await (await request('/0')).json();
+  assert.equal(captchaBody.captchaRequired, true);
+  assert.equal(captchaBody.code, 'BAD_REQUEST');
+  const forbiddenBody = await (await request('/1')).json();
+  assert.equal(forbiddenBody.reason, 'limit_reached');
+  assert.equal(forbiddenBody.code, 'FORBIDDEN');
+  const conflictResponse = await request('/2');
+  assert.equal(conflictResponse.status, 409);
+  assert.equal((await conflictResponse.json()).code, 'DUPLICATE_RESOURCE');
   const body = await (await request('/3')).json();
+  assert.equal(body.code, 'INVALID_INPUT');
   assert.match(body.error, /[\u0600-\u06ff]/);
   assert.doesNotMatch(body.error, /Invalid|email/);
 });

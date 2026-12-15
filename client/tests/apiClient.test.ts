@@ -436,3 +436,71 @@ test('Codespaces: production-style /api config must use the Vite proxy', () => {
   assert.equal(resolveServiceBaseUrl('/__api', location), '');
   assert.equal(buildApiUrl('/auth/login/password', resolveServiceBaseUrl('/api', location)), '/__api/auth/login/password');
 });
+
+
+test('JSON, multipart and blob requests share one error fallback and preserve the error code', async () => {
+  const responseBody = {
+    code: 'PAYLOAD_TOO_LARGE',
+    error: 'حجم فایل از حد مجاز بیشتر است.',
+    maxBytes: 1024,
+  };
+  const requests = [
+    () => apiRequest('/exams'),
+    () => apiMultipartRequest('/uploads/video', fileForm()),
+    () => apiBlobRequest('/banks/import-template'),
+  ];
+
+  for (const request of requests) {
+    calls = [];
+    install(() => json(413, responseBody));
+    await assert.rejects(
+      request(),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.status === 413 &&
+        error.code === responseBody.code &&
+        error.message === responseBody.error &&
+        (error.body as typeof responseBody).maxBytes === 1024,
+    );
+  }
+
+  const fallbacks: string[] = [];
+  for (const request of requests) {
+    calls = [];
+    install(() => json(429, {}));
+    await assert.rejects(
+      request(),
+      (error: unknown) => {
+        if (!(error instanceof ApiError)) return false;
+        fallbacks.push(error.message);
+        return error.status === 429;
+      },
+    );
+  }
+  assert.equal(new Set(fallbacks).size, 1);
+  assert.equal(
+    fallbacks[0],
+    'درخواست‌های زیادی ارسال شده است. کمی بعد دوباره تلاش کنید.',
+  );
+});
+
+test('API error parser ignores non-string messages and non-JSON proxy responses', async () => {
+  install(() => json(403, { error: { unexpected: true }, code: 'FORBIDDEN' }));
+  await assert.rejects(
+    apiRequest('/exams'),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.code === 'FORBIDDEN' &&
+      error.message === 'برای انجام این عملیات دسترسی ندارید.',
+  );
+
+  calls = [];
+  install(() => new Response('<html>proxy failure</html>', { status: 502 }));
+  await assert.rejects(
+    apiBlobRequest('/banks/import-template'),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.status === 502 &&
+      error.message === 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
+  );
+});
