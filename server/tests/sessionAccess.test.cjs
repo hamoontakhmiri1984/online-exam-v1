@@ -239,6 +239,17 @@ test('Reject retry retries revocation after partial failure', async () => {
     },
     '../../lib/asyncHandler': { asyncHandler: (fn) => fn },
     '../../lib/errors': errors,
+    '../../validation/instructorSchemas': {
+      instructorIdParamsSchema: {
+        safeParse: (input) => ({ success: true, data: input }),
+      },
+      instructorStatusQuerySchema: {
+        safeParse: (input) => ({
+          success: true,
+          data: { status: input?.status ?? 'Pending' },
+        }),
+      },
+    },
     './instructors.service': { serializeInstructor: (u) => u },
   });
   const handler = routes['/:id/reject'];
