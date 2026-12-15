@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { register, requestOtp, verifyOtp } from '../../api/authApi';
 import { useOtpCaptcha } from '../../hooks/useOtpCaptcha';
 import { detectIdentifierType } from '../../utils/identifier';
-import { validateIdentityField } from './signup.validation';
+import {
+  validateIdentityField,
+  validateLegalConsent,
+} from './signup.validation';
 import type { AccountRole } from './signup.types';
 
 export default function useSimpleSignup(identifier: string) {
@@ -14,6 +17,8 @@ export default function useSimpleSignup(identifier: string) {
   const [code, setCodeState] = useState('');
   const [error, setError] = useState('');
   const [roleError, setRoleError] = useState('');
+  const [legalConsentAccepted, setLegalConsentAcceptedState] = useState(false);
+  const [legalConsentError, setLegalConsentError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [captchaError, setCaptchaError] = useState('');
   const [pendingMessage, setPendingMessage] = useState('');
@@ -24,6 +29,17 @@ export default function useSimpleSignup(identifier: string) {
   const issued = useRef('');
   const captcha = useOtpCaptcha();
   const email = detectIdentifierType(identifier) === 'EMAIL';
+
+  function setLegalConsentAccepted(value: boolean) {
+    setLegalConsentAcceptedState(value);
+    if (value) setLegalConsentError('');
+  }
+
+  function requireLegalConsent() {
+    const message = validateLegalConsent(legalConsentAccepted);
+    setLegalConsentError(message ?? '');
+    return message === null;
+  }
 
   function setRole(value: AccountRole) {
     setRoleState(value);
@@ -51,6 +67,7 @@ export default function useSimpleSignup(identifier: string) {
     setRoleError('');
     setPasswordError('');
     setCaptchaError('');
+    setLegalConsentError('');
   }
 
   function back() {
@@ -69,6 +86,7 @@ export default function useSimpleSignup(identifier: string) {
       setRoleError('نوع حساب را انتخاب کنید');
       return;
     }
+    if (!requireLegalConsent()) return;
 
     const key = JSON.stringify([role, identifier, email ? password : '']);
     if (issued.current === key) {
@@ -101,6 +119,7 @@ export default function useSimpleSignup(identifier: string) {
       const result = await register({
         identifier,
         role,
+        legalConsent: true,
         ...(email ? { password } : {}),
         captcha: captcha.captcha ?? undefined,
       });
@@ -129,6 +148,7 @@ export default function useSimpleSignup(identifier: string) {
     }
     setRoleError('');
     setError('');
+    if (!requireLegalConsent()) return;
     if (email) setStep('password');
     else void send();
   }
@@ -195,6 +215,9 @@ export default function useSimpleSignup(identifier: string) {
     step,
     role,
     setRole,
+    legalConsentAccepted,
+    setLegalConsentAccepted,
+    legalConsentError,
     password,
     setPassword,
     code,
