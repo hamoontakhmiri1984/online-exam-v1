@@ -65,7 +65,7 @@ export const usernameCheckLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
+  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
 });
 
 // Captcha refreshes use a separate budget from authentication attempts.
@@ -76,7 +76,7 @@ export const captchaLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
+  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
 });
 
 // Count failed join attempts per user so shared classroom IPs are not penalized.
@@ -90,6 +90,7 @@ export const joinGroupLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => req.user?.sub ?? req.ip ?? 'unknown',
   message: {
+    code: 'TOO_MANY_REQUESTS',
     error:
       'تعداد تلاش‌های ناموفق بیش از حد مجاز بود. کمی بعد دوباره امتحان کن.',
   },
@@ -104,6 +105,7 @@ export const checkoutLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => req.user?.sub ?? req.ip ?? 'unknown',
   message: {
+    code: 'TOO_MANY_REQUESTS',
     error:
       'تعداد درخواست‌های پرداخت بیش از حد مجاز بود. کمی بعد دوباره امتحان کن.',
   },
@@ -117,7 +119,7 @@ export const authEntryLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی صبر کنید.' },
+  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی صبر کنید.' },
 });
 
 function createExamAttemptLimiter(
