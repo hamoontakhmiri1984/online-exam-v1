@@ -22,8 +22,9 @@ export async function lockExamForShare(
     SELECT "id", "status", "scheduledAt", "durationMinutes"
     FROM "exams" WHERE "id" = ${examId} FOR SHARE
   `;
-  if (rows.length === 0) throw notFound('آزمون یافت نشد');
-  return rows[0];
+  const row = rows[0];
+  if (!row) throw notFound('آزمون یافت نشد');
+  return row;
 }
 
 export async function lockExamForUpdate(tx: Tx, examId: string): Promise<void> {
