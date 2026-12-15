@@ -7,7 +7,9 @@ test('requiredRouteParam returns a non-empty route parameter', () => {
   assert.equal(requiredRouteParam('exam_123'), 'exam_123');
 });
 
-test('requiredRouteParam rejects missing or empty route parameters as bad requests', () => {
+test(
+  'requiredRouteParam rejects missing or empty route parameters as bad requests',
+  () => {
   for (const value of [undefined, '']) {
     assert.throws(
       () => requiredRouteParam(value),
@@ -17,4 +19,5 @@ test('requiredRouteParam rejects missing or empty route parameters as bad reques
         error.isOperational,
     );
   }
-});
+  },
+);
