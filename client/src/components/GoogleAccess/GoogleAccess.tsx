@@ -80,6 +80,7 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
       ) : credential ? (
         <form
           className="flex flex-col gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             const consentError = validateLegalConsent(legalConsentAccepted);
