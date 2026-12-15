@@ -26,7 +26,7 @@ import {
   selectPlanSchema,
 } from '../validation/subscriptionSchemas';
 import { asyncHandler } from '../lib/asyncHandler';
-import { notFound, badRequest } from '../lib/errors';
+import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
 import { env } from '../config/env';
 
 const router = Router();
@@ -99,7 +99,7 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const parsed = selectPlanSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     if (getPlan(parsed.data.planId).price > 0) {
       throw badRequest(
@@ -120,7 +120,7 @@ router.post(
   checkoutLimiter,
   asyncHandler(async (req, res) => {
     const parsed = checkoutSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     const result = await startCheckout(req.user!.sub, parsed.data.planId);
 
@@ -176,7 +176,7 @@ router.post(
   '/:paymentId/refund',
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
-    const payment = await refundPayment(req.params.paymentId);
+    const payment = await refundPayment(requiredRouteParam(req.params.paymentId));
     res.json(serializePayment(payment));
   }),
 );
@@ -186,7 +186,7 @@ router.post(
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
     const parsed = assignPlanSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     const instructor = await prisma.user.findUnique({
       where: { id: parsed.data.instructorId },
