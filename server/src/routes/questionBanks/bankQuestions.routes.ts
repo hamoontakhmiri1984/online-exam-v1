@@ -200,6 +200,7 @@ router.post(
 
     if (questions.length === 0) {
       return res.status(400).json({
+        code: 'NO_VALID_QUESTIONS',
         error: 'هیچ سوال معتبری تو فایل پیدا نشد',
         created: [],
         errors,
