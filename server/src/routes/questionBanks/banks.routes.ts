@@ -2,13 +2,20 @@ import { parseListQuery } from '../../lib/listPagination';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import { createQuestionBankSchema, updateQuestionBankSchema } from '../../validation/questionBankSchemas';
+import {
+  createQuestionBankSchema,
+  updateQuestionBankSchema,
+} from '../../validation/questionBankSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { buildQuestionImportTemplate } from '../../lib/questionExcel';
 
 import { serializeBank, loadOwnedBank } from './questionBanks.service';
-
 const router = Router();
 router.use(requireAuth, requireRole('Instructor', 'SuperAdmin'));
 
@@ -63,7 +70,7 @@ router.get(
   '/:bankId',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -80,7 +87,11 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const parsed = createQuestionBankSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const bank = await prisma.questionBank.create({
       data: {
@@ -100,12 +111,16 @@ router.put(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
     const parsed = updateQuestionBankSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const updated = await prisma.questionBank.update({
       where: { id: bank.id },
@@ -123,7 +138,7 @@ router.delete(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
