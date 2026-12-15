@@ -148,6 +148,24 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Print exact Prettier output for API contract files (temporary diagnostic)
+        if: ${{ success() }}
+        working-directory: server
+        run: |
+          for file in \
+            src/lib/errors.ts \
+            src/middleware/rateLimiters.ts \
+            src/middleware/requireAuth.ts \
+            src/middleware/sessionOrigin.ts \
+            src/routes/groups/groupMembership.routes.ts \
+            src/routes/groups/groups.routes.ts \
+            src/routes/questionBanks/bankQuestions.routes.ts \
+            src/routes/uploads.ts \
+            tests/authErrors.test.cjs; do
+            echo "===== $file ====="
+            npx prettier "$file"
+          done
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
