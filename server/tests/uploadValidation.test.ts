@@ -538,7 +538,6 @@ test('HTTP multipart: فایل جعلی پیش از پردازش رد و تمپ�
   assert.equal(processed, 1);
 });
 
-
 test('HTTP multipart: محدودیت فایل و فیلد متنی برای همه آپلودها اعمال می‌شود', async (t) => {
   const cases = [
     { parser: videoUpload, fieldName: 'video', mimeType: 'video/mp4' },
@@ -554,10 +553,8 @@ test('HTTP multipart: محدودیت فایل و فیلد متنی برای هم
   for (const { parser, fieldName, mimeType } of cases) {
     await t.test(fieldName, async () => {
       const app = express();
-      app.post(
-        '/upload',
-        parser.array(fieldName),
-        (_req, res) => res.status(204).end(),
+      app.post('/upload', parser.array(fieldName), (_req, res) =>
+        res.status(204).end(),
       );
       app.use(
         (
@@ -569,9 +566,7 @@ test('HTTP multipart: محدودیت فایل و فیلد متنی برای هم
       );
 
       const server = app.listen(0, '127.0.0.1');
-      await new Promise<void>((resolve) =>
-        server.once('listening', resolve),
-      );
+      await new Promise<void>((resolve) => server.once('listening', resolve));
       const address = server.address() as { port: number };
 
       try {
@@ -582,10 +577,7 @@ test('HTTP multipart: محدودیت فایل و فیلد متنی برای هم
           { method: 'POST', body: fields },
         );
         assert.equal(fieldsResponse.status, 400);
-        assert.equal(
-          (await fieldsResponse.json()).code,
-          'LIMIT_FIELD_COUNT',
-        );
+        assert.equal((await fieldsResponse.json()).code, 'LIMIT_FIELD_COUNT');
 
         const files = new FormData();
         for (const name of ['first', 'second']) {
@@ -600,10 +592,7 @@ test('HTTP multipart: محدودیت فایل و فیلد متنی برای هم
           { method: 'POST', body: files },
         );
         assert.equal(filesResponse.status, 400);
-        assert.equal(
-          (await filesResponse.json()).code,
-          'LIMIT_FILE_COUNT',
-        );
+        assert.equal((await filesResponse.json()).code, 'LIMIT_FILE_COUNT');
       } finally {
         await new Promise<void>((resolve) => {
           server.close(() => resolve());

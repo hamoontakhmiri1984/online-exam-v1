@@ -148,10 +148,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Print canonical Prettier output for upload validation tests
-        run: |
-          npx prettier --write server/tests/uploadValidation.test.ts
-          git diff -- server/tests/uploadValidation.test.ts
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
