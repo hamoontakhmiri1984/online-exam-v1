@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/requireAuth';
 import { serializeNotification } from '../lib/notifications';
 import { markAllReadSchema } from '../validation/notificationSchemas';
 import { asyncHandler } from '../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../lib/errors';
+import { notFound, forbidden, badRequest } from '../lib/errors';
 
 const router = Router();
 router.use(requireAuth);
