@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { googleLogin } from '../../api/authApi';
 import Button from '../Button/Button';
 import GoogleSignInButton from '../GoogleSignInButton/GoogleSignInButton';
@@ -12,6 +13,8 @@ type Props = {
 export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
   const [credential, setCredential] = useState('');
   const [role, setRole] = useState<'Student' | 'Instructor'>('Student');
+  const [legalConsentAccepted, setLegalConsentAccepted] = useState(false);
+  const [legalConsentError, setLegalConsentError] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +28,10 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
     onFlowChange(true);
     let keepOpen = Boolean(credential);
     try {
-      const result = await googleLogin(token, register ? { role } : undefined);
+      const result = await googleLogin(
+        token,
+        register ? { role, legalConsent: true } : undefined,
+      );
       if (result.status === 'success')
         onSuccess(result.user.onboardingCompleted);
       else if (result.status === 'registration_required') {
@@ -47,6 +53,8 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
     setCredential('');
     setError('');
     setPending('');
+    setLegalConsentAccepted(false);
+    setLegalConsentError('');
     onFlowChange(false);
   }
   return (
@@ -73,6 +81,12 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+            if (!legalConsentAccepted) {
+              setLegalConsentError(
+                'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
+              );
+              return;
+            }
             void submit(credential, true);
           }}
         >
@@ -101,6 +115,40 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
                 مدرس
               </label>
             </fieldset>
+            <div className="space-y-1.5">
+              <div className="flex items-start gap-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                <input
+                  id="google-signup-legal-consent"
+                  type="checkbox"
+                  required
+                  checked={legalConsentAccepted}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setLegalConsentAccepted(event.target.checked);
+                    if (event.target.checked) setLegalConsentError('');
+                  }}
+                  aria-invalid={legalConsentError ? true : undefined}
+                  aria-describedby={legalConsentError ? 'google-signup-consent-error' : undefined}
+                  className="mt-1 h-4 w-4 shrink-0 accent-violet-600 focus:ring-violet-500"
+                />
+                <label htmlFor="google-signup-legal-consent">
+                  با ثبت‌نام،{' '}
+                  <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-violet-700 underline dark:text-violet-300">
+                    شرایط استفاده
+                  </Link>
+                  {' '}و{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-violet-700 underline dark:text-violet-300">
+                    سیاست حریم خصوصی
+                  </Link>
+                  {' '}را می‌پذیرم.
+                </label>
+              </div>
+              {legalConsentError && (
+                <p id="google-signup-consent-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">
+                  {legalConsentError}
+                </p>
+              )}
+            </div>
             <Button type="submit" disabled={busy}>
               {busy ? 'در حال ساخت حساب…' : 'ادامه'}
             </Button>
