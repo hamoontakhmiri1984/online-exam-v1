@@ -64,21 +64,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-@keyframes fade-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-slide {
-  animation: fade-slide-in 0.45s ease forwards;
-}
-
 @keyframes fade-slide-up {
   from {
     opacity: 0;
@@ -97,52 +82,17 @@ html {
 .stagger-1 {
   animation-delay: 0.08s;
 }
-.stagger-2 {
-  animation-delay: 0.16s;
-}
-.stagger-3 {
-  animation-delay: 0.24s;
-}
-.stagger-4 {
-  animation-delay: 0.32s;
-}
-
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(14px, -18px);
-  }
-}
-
-.animate-drift {
-  animation: drift 11s ease-in-out infinite;
-}
-.animate-drift-slow {
-  animation: drift 16s ease-in-out infinite reverse;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-slide,
-  .animate-fade-slide-up,
-  .animate-drift,
-  .animate-drift-slow {
+  .animate-fade-slide-up {
     animation: none !important;
   }
 }
 
-/* Delay autofill background changes to preserve the theme. Keep vendor selectors separate. */
+/* Delay autofill background changes to preserve the theme in light and dark modes. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-text-fill-color: #1f2937;
-  caret-color: #1f2937;
-  transition: background-color 9999s ease-out 0s;
-}
-
+input:-webkit-autofill:active,
 input:autofill,
 input:autofill:hover,
 input:autofill:focus,
@@ -155,11 +105,7 @@ input:autofill:active {
 .dark input:-webkit-autofill,
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
-.dark input:-webkit-autofill:active {
-  -webkit-text-fill-color: #ffffff;
-  caret-color: #ffffff;
-}
-
+.dark input:-webkit-autofill:active,
 .dark input:autofill,
 .dark input:autofill:hover,
 .dark input:autofill:focus,
@@ -228,10 +174,6 @@ input[type="checkbox"], input[type="radio"] {
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
   outline: 2px solid #a89fe8;
   outline-offset: 2px;
-}
-/* Tailwind accent utilities must not turn native checks blue elsewhere. */
-input[type="checkbox"], input[type="radio"]:checked {
-  accent-color: #5b3bad;
 }
 
 /* Lightweight loading indicator. Scoped to avoid changing other page animations. */
