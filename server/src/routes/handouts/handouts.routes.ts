@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
 import { getSignedDownloadUrl } from '../../lib/storage';
 import { deleteUnreferencedObjects } from '../../lib/objectCleanup';
 import {
@@ -54,7 +54,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const handout = await prisma.handout.findUnique({
-      where: { id: requiredRouteParam(req.params.id) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
     });
     if (!handout) throw notFound('جزوه یافت نشد');
 
@@ -121,7 +121,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { handout, allowed } = await loadOwnedHandout(
-      requiredRouteParam(req.params.id),
+      requiredRouteParam(requiredRouteParam(req.params.id)),
       sub,
       role,
     );
@@ -191,7 +191,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { handout, allowed } = await loadOwnedHandout(
-      requiredRouteParam(req.params.id),
+      requiredRouteParam(requiredRouteParam(req.params.id)),
       sub,
       role,
     );
@@ -210,7 +210,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const handout = await prisma.handout.findUnique({
-      where: { id: requiredRouteParam(req.params.id) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
     });
     if (!handout) throw notFound('جزوه یافت نشد');
 
