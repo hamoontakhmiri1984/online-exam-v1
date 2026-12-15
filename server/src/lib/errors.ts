@@ -54,3 +54,12 @@ export function badRequest(message: string) {
 export function conflict(message: string) {
   return new AppError(409, message);
 }
+
+
+export function payloadTooLarge(message: string) {
+  return new AppError(413, message);
+}
+
+export function uploadLimitExceeded(message: string) {
+  return new AppError(400, message, undefined, 'UPLOAD_LIMIT_EXCEEDED');
+}
