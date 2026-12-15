@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { badRequest } from '../lib/errors';
+import { badRequest, requiredRouteParam } from '../lib/errors';
 import {
   accessiblePractice,
   serializePractice,
@@ -36,7 +36,7 @@ router.use((_req, res, next) => {
 });
 function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.output<T> {
   const value = schema.safeParse(body);
-  if (!value.success) throw badRequest(value.error.issues[0].message);
+  if (!value.success) throw badRequest(value.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
   return value.data;
 }
 router.get(
@@ -76,7 +76,7 @@ router.get(
   asyncHandler(async (req, res) => {
     res.json(
       serializePractice(
-        await accessiblePractice(prisma, req.params.id, req.user!),
+        await accessiblePractice(prisma, requiredRouteParam(req.params.id), req.user!),
         req.user!,
       ),
     );
@@ -88,7 +88,7 @@ router.put(
   asyncHandler(async (req, res) => {
     res.json(
       await updatePractice(
-        req.params.id,
+        requiredRouteParam(req.params.id),
         req.user!.sub,
         parse(updatePracticeSchema, req.body),
       ),
@@ -99,7 +99,7 @@ router.delete(
   '/:id',
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
-    await deletePractice(req.params.id, req.user!.sub);
+    await deletePractice(requiredRouteParam(req.params.id), req.user!.sub);
     res.status(204).end();
   }),
 );
@@ -109,7 +109,7 @@ router.post(
   asyncHandler(async (req, res) => {
     res.json(
       await setPracticeStatus(
-        req.params.id,
+        requiredRouteParam(req.params.id),
         req.user!.sub,
         parse(statusSchema, req.body).status,
       ),
@@ -119,7 +119,7 @@ router.post(
 router.get(
   '/:id/questions',
   asyncHandler(async (req, res) => {
-    res.json(await listPracticeQuestions(req.params.id, req.user!, req.query));
+    res.json(await listPracticeQuestions(requiredRouteParam(req.params.id), req.user!, req.query));
   }),
 );
 router.get(
@@ -128,8 +128,8 @@ router.get(
   asyncHandler(async (req, res) => {
     res.json(
       await practiceHistory(
-        req.params.id,
-        req.params.questionId,
+        requiredRouteParam(req.params.id),
+        requiredRouteParam(req.params.questionId),
         req.user!.sub,
         req.query,
       ),
@@ -142,8 +142,8 @@ router.post(
   asyncHandler(async (req, res) => {
     res.json(
       await answerPractice(
-        req.params.id,
-        req.params.questionId,
+        requiredRouteParam(req.params.id),
+        requiredRouteParam(req.params.questionId),
         req.user!.sub,
         parse(answerSchema, req.body),
       ),
