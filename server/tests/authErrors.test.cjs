@@ -490,3 +490,32 @@ test('HTTP parser errors return stable 400 and 413 codes without exposing parser
     );
   }
 });
+
+
+test('HTTP upload errors use consistent 413 and upload-limit response codes', async (t) => {
+  const { load } = setup();
+  const { payloadTooLarge, uploadLimitExceeded } = load('lib/errors.ts');
+  const { errorHandler } = load('middleware/errorHandler.ts');
+  const errors = [
+    payloadTooLarge('حجم ویدیو بیش از حد مجاز است'),
+    uploadLimitExceeded('آپلود تصویر با خطا مواجه شد'),
+  ];
+  const app = express();
+  app.get('/:index', (req, _res, next) => {
+    next(errors[Number(req.params.index)]);
+  });
+  app.use(errorHandler);
+  const request = await listen(t, app);
+  const expected = [
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [400, 'UPLOAD_LIMIT_EXCEEDED'],
+  ];
+
+  for (let index = 0; index < expected.length; index += 1) {
+    const response = await request('/' + index);
+    assert.equal(response.status, expected[index][0]);
+    const body = await response.json();
+    assert.equal(body.code, expected[index][1]);
+    assert.match(body.error, /[\\u0600-\\u06ff]/);
+  }
+});
