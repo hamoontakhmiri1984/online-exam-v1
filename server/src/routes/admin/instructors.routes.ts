@@ -87,7 +87,9 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsedParams = instructorIdParamsSchema.safeParse(req.params);
     if (!parsedParams.success) throw badRequest('شناسه مدرس نامعتبره');
-    const user = await prisma.user.findUnique({ where: { id: parsedParams.data.id } });
+    const user = await prisma.user.findUnique({
+      where: { id: parsedParams.data.id },
+    });
     if (!user || user.role !== 'Instructor') {
       throw notFound('مدرس پیدا نشد');
     }
