@@ -5,21 +5,9 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { badRequest, requiredRouteParam } from '../../lib/errors';
 import { prepareQuotaGuard } from '../../lib/quota';
 
-import {
-  createQuestionSchema,
-  updateQuestionSchema,
-  bulkQuestionsSchema,
-} from '../../validation/questionSchemas';
+import { createQuestionSchema, updateQuestionSchema, bulkQuestionsSchema } from '../../validation/questionSchemas';
 
-import {
-  assertExamQuestionsEditable,
-  createExamQuestion,
-  createExamQuestionsBulk,
-  deleteExamQuestion,
-  loadExamOrThrow,
-  serializeExamQuestion,
-  updateExamQuestion,
-} from './examQuestions.service';
+import { assertExamQuestionsEditable, createExamQuestion, createExamQuestionsBulk, deleteExamQuestion, loadExamOrThrow, serializeExamQuestion, updateExamQuestion } from './examQuestions.service';
 
 const router = Router({
   mergeParams: true,
