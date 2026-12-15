@@ -148,25 +148,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Print exact Prettier output for indexed-access files (temporary diagnostic)
-        run: |
-          echo "===== src/routes/admin/categories.routes.ts ====="; npx prettier "src/routes/admin/categories.routes.ts";
-          echo "===== src/routes/blog/blog.routes.ts ====="; npx prettier "src/routes/blog/blog.routes.ts";
-          echo "===== src/routes/cms.ts ====="; npx prettier "src/routes/cms.ts";
-          echo "===== src/routes/exams/exams.routes.ts ====="; npx prettier "src/routes/exams/exams.routes.ts";
-          echo "===== src/routes/groups/groupMembership.routes.ts ====="; npx prettier "src/routes/groups/groupMembership.routes.ts";
-          echo "===== src/routes/groups/groups.routes.ts ====="; npx prettier "src/routes/groups/groups.routes.ts";
-          echo "===== src/routes/lessonSessions/lessonSessions.routes.ts ====="; npx prettier "src/routes/lessonSessions/lessonSessions.routes.ts";
-          echo "===== src/routes/practice.ts ====="; npx prettier "src/routes/practice.ts";
-          echo "===== src/routes/questionBanks/bankQuestions.routes.ts ====="; npx prettier "src/routes/questionBanks/bankQuestions.routes.ts";
-          echo "===== src/routes/questionBanks/banks.routes.ts ====="; npx prettier "src/routes/questionBanks/banks.routes.ts";
-          echo "===== src/routes/questions/examQuestionsManage.routes.ts ====="; npx prettier "src/routes/questions/examQuestionsManage.routes.ts";
-          echo "===== src/routes/questions/examQuestionsRead.routes.ts ====="; npx prettier "src/routes/questions/examQuestionsRead.routes.ts";
-          echo "===== src/routes/subscriptions.ts ====="; npx prettier "src/routes/subscriptions.ts";
-          echo "===== src/routes/support.ts ====="; npx prettier "src/routes/support.ts";
-          echo "===== tests/routeParams.test.ts ====="; npx prettier "tests/routeParams.test.ts";
-        working-directory: server
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
