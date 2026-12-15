@@ -25,6 +25,7 @@ router.post(
 
     if (result.status === 'username_taken') {
       return res.status(409).json({
+        code: 'USERNAME_TAKEN',
         error: result.message,
         suggestions: result.usernameSuggestions,
       });

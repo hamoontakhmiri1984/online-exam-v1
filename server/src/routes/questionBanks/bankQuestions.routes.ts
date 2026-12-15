@@ -13,6 +13,8 @@ import {
   notFound,
   forbidden,
   badRequest,
+  payloadTooLarge,
+  uploadLimitExceeded,
   requiredRouteParam,
 } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
@@ -199,9 +201,11 @@ router.post(
     excelUpload.single('file')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(badRequest('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'));
+          return next(
+            payloadTooLarge('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'),
+          );
         }
-        return next(badRequest('آپلود فایل با خطا مواجه شد'));
+        return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }
       if (err) return next(err);
       next();
@@ -226,6 +230,7 @@ router.post(
 
     if (questions.length === 0) {
       return res.status(400).json({
+        code: 'NO_VALID_QUESTIONS',
         error: 'هیچ سوال معتبری تو فایل پیدا نشد',
         created: [],
         errors,

@@ -33,6 +33,7 @@ test('cookie session endpoints reject foreign, missing and opaque origins before
           },
         });
         assert.equal(response.status, 403);
+        assert.equal((await response.json()).code, 'FORBIDDEN');
         assert.equal(response.headers.get('set-cookie'), null);
       }
       assert.equal(mutations, path.endsWith('refresh') ? 0 : 1);

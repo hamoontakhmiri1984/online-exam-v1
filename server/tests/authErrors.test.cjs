@@ -121,6 +121,15 @@ test('HTTP errors: database outage, Prisma validation and unknown failures never
     const response = await request('/' + i);
     assert.equal(response.status, i < 2 ? 503 : 500);
     const body = await response.json();
+    assert.equal(
+      body.code,
+      [
+        'DATABASE_UNAVAILABLE',
+        'DATABASE_UNAVAILABLE',
+        'INTERNAL_SERVER_ERROR',
+        'INTERNAL_SERVER_ERROR',
+      ][i],
+    );
     assert.match(body.error, /[\u0600-\u06ff]/);
     assert.doesNotMatch(
       JSON.stringify(body),
@@ -151,10 +160,17 @@ test('HTTP errors: conflict and operational flags preserved; English validation 
   );
   app.use(errorHandler);
   const request = await listen(t, app);
-  assert.equal((await (await request('/0')).json()).captchaRequired, true);
-  assert.equal((await (await request('/1')).json()).reason, 'limit_reached');
-  assert.equal((await request('/2')).status, 409);
+  const captchaBody = await (await request('/0')).json();
+  assert.equal(captchaBody.captchaRequired, true);
+  assert.equal(captchaBody.code, 'BAD_REQUEST');
+  const forbiddenBody = await (await request('/1')).json();
+  assert.equal(forbiddenBody.reason, 'limit_reached');
+  assert.equal(forbiddenBody.code, 'FORBIDDEN');
+  const conflictResponse = await request('/2');
+  assert.equal(conflictResponse.status, 409);
+  assert.equal((await conflictResponse.json()).code, 'DUPLICATE_RESOURCE');
   const body = await (await request('/3')).json();
+  assert.equal(body.code, 'INVALID_INPUT');
   assert.match(body.error, /[\u0600-\u06ff]/);
   assert.doesNotMatch(body.error, /Invalid|email/);
 });
@@ -422,7 +438,110 @@ test('HTTP auth entry: successful lookups count toward the limit and unavailable
   const request = await listen(t, app);
   for (let i = 0; i < 20; i++)
     assert.equal((await request('/entry')).status, 200);
-  assert.equal((await request('/entry')).status, 429);
+  const limited = await request('/entry');
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).code, 'TOO_MANY_REQUESTS');
   redis.isReady = false;
   assert.equal((await request('/entry')).status, 503);
+});
+
+test('HTTP parser errors return stable 400 and 413 codes without exposing parser internals', async (t) => {
+  const { load } = setup();
+  const { errorHandler } = load('middleware/errorHandler.ts');
+  const oversizedJson = Object.assign(new Error('body too large /private'), {
+    type: 'entity.too.large',
+    status: 413,
+  });
+  const invalidJson = Object.assign(
+    new SyntaxError('unexpected token /private'),
+    {
+      type: 'entity.parse.failed',
+      status: 400,
+    },
+  );
+  const oversizedFile = Object.assign(new Error('file too large /private'), {
+    code: 'LIMIT_FILE_SIZE',
+  });
+  const tooManyFiles = Object.assign(new Error('too many files /private'), {
+    code: 'LIMIT_FILE_COUNT',
+  });
+  const errors = [oversizedJson, invalidJson, oversizedFile, tooManyFiles];
+  const app = express();
+  app.post('/:index', (req, _res, next) => {
+    const error = errors[Number(req.params.index)];
+    next(error);
+  });
+  app.use(errorHandler);
+  const request = await listen(t, app);
+  const expected = [
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [400, 'INVALID_JSON'],
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [400, 'UPLOAD_LIMIT_EXCEEDED'],
+  ];
+
+  for (let index = 0; index < expected.length; index += 1) {
+    const response = await request('/' + index);
+    assert.equal(response.status, expected[index][0]);
+    const body = await response.json();
+    assert.equal(body.code, expected[index][1]);
+    assert.match(body.error, /[\u0600-\u06ff]/);
+    assert.doesNotMatch(
+      JSON.stringify(body),
+      /private|unexpected token|body too large/,
+    );
+  }
+});
+
+test('HTTP upload errors use consistent 413 and upload-limit response codes', async (t) => {
+  const { load } = setup();
+  const { payloadTooLarge, uploadLimitExceeded } = load('lib/errors.ts');
+  const { errorHandler } = load('middleware/errorHandler.ts');
+  const errors = [
+    payloadTooLarge('حجم ویدیو بیش از حد مجاز است'),
+    uploadLimitExceeded('آپلود تصویر با خطا مواجه شد'),
+  ];
+  const app = express();
+  app.post('/:index', (req, _res, next) => {
+    next(errors[Number(req.params.index)]);
+  });
+  app.use(errorHandler);
+  const request = await listen(t, app);
+  const expected = [
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [400, 'UPLOAD_LIMIT_EXCEEDED'],
+  ];
+
+  for (let index = 0; index < expected.length; index += 1) {
+    const response = await request('/' + index);
+    assert.equal(response.status, expected[index][0]);
+    const body = await response.json();
+    assert.equal(body.code, expected[index][1]);
+    assert.ok(/[\u0600-\u06ff]/.test(body.error));
+  }
+});
+
+test('HTTP auth guards return stable unauthorized and forbidden codes', async (t) => {
+  const { load } = setup({
+    'lib/jwt.ts': { verifyAccessToken: () => ({}) },
+    'lib/session.ts': { isSessionValid: async () => true },
+    'lib/userAuthCache.ts': { getUserAuthSnapshot: async () => null },
+    'lib/prisma.ts': { prisma: {} },
+    'lib/accountAccess.ts': { instructorApprovalBlockMessage: () => null },
+  });
+  const { requireAuth, requireRole } = load('middleware/requireAuth.ts');
+  const app = express();
+  app.post('/auth', requireAuth, (_req, res) => res.status(204).end());
+  app.post('/role', requireRole('Instructor'), (_req, res) =>
+    res.status(204).end(),
+  );
+  const request = await listen(t, app);
+
+  const unauthorized = await request('/auth');
+  assert.equal(unauthorized.status, 401);
+  assert.equal((await unauthorized.json()).code, 'UNAUTHORIZED');
+
+  const forbidden = await request('/role');
+  assert.equal(forbidden.status, 403);
+  assert.equal((await forbidden.json()).code, 'FORBIDDEN');
 });
