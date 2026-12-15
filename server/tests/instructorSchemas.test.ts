@@ -38,7 +38,10 @@ test('instructor id params require a non-empty bounded string', () => {
     id: 'user_123',
   });
   assert.equal(instructorIdParamsSchema.safeParse({ id: '' }).success, false);
-  assert.equal(instructorIdParamsSchema.safeParse({ id: '   ' }).success, false);
+  assert.equal(
+    instructorIdParamsSchema.safeParse({ id: '   ' }).success,
+    false,
+  );
   assert.equal(
     instructorIdParamsSchema.safeParse({ id: 'x'.repeat(129) }).success,
     false,
