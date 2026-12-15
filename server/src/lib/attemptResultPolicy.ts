@@ -50,7 +50,8 @@ export function summarizeAttemptResults(
 
   if (completed.length === 0) return null;
 
-  const latest = completed[completed.length - 1];
+  const latest = completed.at(-1);
+  if (!latest) return null;
 
   if (policy === 'AVERAGE') {
     const averagePercentage =
