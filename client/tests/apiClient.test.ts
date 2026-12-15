@@ -436,3 +436,46 @@ test('Codespaces: production-style /api config must use the Vite proxy', () => {
   assert.equal(resolveServiceBaseUrl('/__api', location), '');
   assert.equal(buildApiUrl('/auth/login/password', resolveServiceBaseUrl('/api', location)), '/__api/auth/login/password');
 });
+
+
+test('API error payloads: only non-empty string messages are exposed', async () => {
+  const cases: Array<{ body: unknown; expected: string }> = [
+    { body: { error: { message: 'internal detail' } }, expected: 'درخواست با خطا مواجه شد (400)' },
+    { body: { error: ['invalid'] }, expected: 'درخواست با خطا مواجه شد (400)' },
+    { body: { error: '   ' }, expected: 'درخواست با خطا مواجه شد (400)' },
+    { body: { error: 'ورودی نامعتبر است' }, expected: 'ورودی نامعتبر است' },
+  ];
+
+  for (const item of cases) {
+    install(() => json(400, item.body));
+    await assert.rejects(
+      apiRequest('/exams'),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.status === 400 &&
+        error.message === item.expected,
+    );
+  }
+});
+
+test('multipart and blob errors use the same safe error-message normalization', async () => {
+  install(() => json(413, { error: { message: 'private server detail' } }));
+  await assert.rejects(
+    apiMultipartRequest('/uploads/video', fileForm()),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.status === 413 &&
+      error.message === 'آپلود با خطا مواجه شد (413)' &&
+      typeof error.body === 'object',
+  );
+
+  calls = [];
+  install(() => json(503, { error: null }));
+  await assert.rejects(
+    apiBlobRequest('/banks/import-template', { fallbackMessage: 'دانلود موقتاً در دسترس نیست' }),
+    (error: unknown) =>
+      error instanceof ApiError &&
+      error.status === 503 &&
+      error.message === 'دانلود موقتاً در دسترس نیست',
+  );
+});
