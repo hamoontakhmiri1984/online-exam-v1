@@ -55,7 +55,6 @@ export function conflict(message: string) {
   return new AppError(409, message);
 }
 
-
 export function payloadTooLarge(message: string) {
   return new AppError(413, message);
 }

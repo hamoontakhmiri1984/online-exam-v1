@@ -18,17 +18,27 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = joinGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ code: 'INVALID_INPUT', error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است' });
+      return res
+        .status(400)
+        .json({
+          code: 'INVALID_INPUT',
+          error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است',
+        });
 
     const normalizedCode = parsed.data.joinCode.trim().toUpperCase();
     const group = await prisma.group.findUnique({
       where: { joinCode: normalizedCode },
       include: withStudents,
     });
-    if (!group) return res.status(404).json({ code: 'NOT_FOUND', error: 'کد عضویت نامعتبره' });
+    if (!group)
+      return res
+        .status(404)
+        .json({ code: 'NOT_FOUND', error: 'کد عضویت نامعتبره' });
 
     if (group.approvalStatus !== 'Approved')
-      return res.status(403).json({ code: 'FORBIDDEN', error: 'این گروه هنوز تأیید نشده است.' });
+      return res
+        .status(403)
+        .json({ code: 'FORBIDDEN', error: 'این گروه هنوز تأیید نشده است.' });
 
     const alreadyMember = group.students.some((s) => s.id === req.user!.sub);
     if (!alreadyMember) {
@@ -72,12 +82,17 @@ router.post(
     const existing = await prisma.group.findUnique({
       where: { id: req.params.id },
     });
-    if (!existing) return res.status(404).json({ code: 'NOT_FOUND', error: 'گروه یافت نشد' });
+    if (!existing)
+      return res
+        .status(404)
+        .json({ code: 'NOT_FOUND', error: 'گروه یافت نشد' });
     if (
       req.user!.role === 'Instructor' &&
       existing.instructorId !== req.user!.sub
     ) {
-      return res.status(403).json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
+      return res
+        .status(403)
+        .json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
     }
 
     const joinCode = await generateUniqueJoinCode();

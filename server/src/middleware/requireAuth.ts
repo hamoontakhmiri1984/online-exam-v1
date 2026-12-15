@@ -20,7 +20,9 @@ export async function requireAuth(
 ) {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
-    return res.status(401).json({ code: 'UNAUTHORIZED', error: 'توکن ارسال نشده' });
+    return res
+      .status(401)
+      .json({ code: 'UNAUTHORIZED', error: 'توکن ارسال نشده' });
   }
 
   const token = header.slice('Bearer '.length);
@@ -30,7 +32,9 @@ export async function requireAuth(
   try {
     payload = verifyAccessToken(token);
   } catch {
-    return res.status(401).json({ code: 'UNAUTHORIZED', error: 'توکن نامعتبر یا منقضی‌شده' });
+    return res
+      .status(401)
+      .json({ code: 'UNAUTHORIZED', error: 'توکن نامعتبر یا منقضی‌شده' });
   }
 
   // Forward dependency failures explicitly; Express 4 does not catch this async middleware.
@@ -43,7 +47,10 @@ export async function requireAuth(
   if (!valid) {
     return res
       .status(401)
-      .json({ code: 'UNAUTHORIZED', error: 'نشست شما پایان یافته است. لطفاً دوباره وارد شوید.' });
+      .json({
+        code: 'UNAUTHORIZED',
+        error: 'نشست شما پایان یافته است. لطفاً دوباره وارد شوید.',
+      });
   }
 
   // Recheck account validity even when session revocation has failed.
@@ -57,10 +64,14 @@ export async function requireAuth(
     if (!user || user.role !== payload.role) {
       return res
         .status(401)
-        .json({ code: 'UNAUTHORIZED', error: 'حساب یا نقش کاربر دیگر معتبر نیست' });
+        .json({
+          code: 'UNAUTHORIZED',
+          error: 'حساب یا نقش کاربر دیگر معتبر نیست',
+        });
     }
     const message = instructorApprovalBlockMessage(user);
-    if (message) return res.status(401).json({ code: 'UNAUTHORIZED', error: message });
+    if (message)
+      return res.status(401).json({ code: 'UNAUTHORIZED', error: message });
   } catch (err) {
     return next(err);
   }
@@ -72,7 +83,9 @@ export async function requireAuth(
 export function requireRole(...roles: AccessTokenPayload['role'][]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
+      return res
+        .status(403)
+        .json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
     }
     next();
   };

@@ -177,7 +177,9 @@ router.post(
     excelUpload.single('file')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(payloadTooLarge('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'));
+          return next(
+            payloadTooLarge('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'),
+          );
         }
         return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }

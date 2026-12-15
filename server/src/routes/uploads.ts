@@ -5,7 +5,11 @@ import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { videoUpload } from '../lib/videoUpload';
 import { attachmentUpload } from '../lib/attachmentUpload';
 import { uploadObject, uploadObjectFromFile } from '../lib/storage';
-import { badRequest, payloadTooLarge, uploadLimitExceeded } from '../lib/errors';
+import {
+  badRequest,
+  payloadTooLarge,
+  uploadLimitExceeded,
+} from '../lib/errors';
 import { buildObjectKey } from '../lib/objectKeys';
 import { asyncHandler } from '../lib/asyncHandler';
 import { validateUploadedFile } from '../lib/uploadValidation';
@@ -92,7 +96,9 @@ router.post(
     attachmentUpload.single('attachment')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(payloadTooLarge('حجم فایل بیشتر از حد مجاز (۲۰ مگابایت) است'));
+          return next(
+            payloadTooLarge('حجم فایل بیشتر از حد مجاز (۲۰ مگابایت) است'),
+          );
         }
         return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }

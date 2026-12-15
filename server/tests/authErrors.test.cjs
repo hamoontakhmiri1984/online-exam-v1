@@ -493,7 +493,6 @@ test('HTTP parser errors return stable 400 and 413 codes without exposing parser
   }
 });
 
-
 test('HTTP upload errors use consistent 413 and upload-limit response codes', async (t) => {
   const { load } = setup();
   const { payloadTooLarge, uploadLimitExceeded } = load('lib/errors.ts');
@@ -522,7 +521,6 @@ test('HTTP upload errors use consistent 413 and upload-limit response codes', as
   }
 });
 
-
 test('HTTP auth guards return stable unauthorized and forbidden codes', async (t) => {
   const { load } = setup({
     'lib/jwt.ts': { verifyAccessToken: () => ({}) },
@@ -547,3 +545,15 @@ test('HTTP auth guards return stable unauthorized and forbidden codes', async (t
   assert.equal(forbidden.status, 403);
   assert.equal((await forbidden.json()).code, 'FORBIDDEN');
 });
+##[group]Run npm run lint -w server && npm run format:check -w server
+[36;1mnpm run lint -w server && npm run format:check -w server[0m
+shell: /usr/bin/bash -e {0}
+env:
+  NODE_ENV: test
+  REQUIRE_SERVICES: 1
+  DATABASE_URL: ***localhost:5432/examdb?connection_limit=5&pool_timeout=10
+  REDIS_URL: redis://localhost:6379
+  JWT_ACCESS_SECRET: ci-only-dummy-access-secret-not-real-1234567890
+  JWT_REFRESH_SECRET: ci-only-dummy-refresh-secret-not-real-1234567890
+  JWT_RESET_SECRET: ci-only-dummy-reset-secret-not-real-1234567890
+  GOOGLE_CLIENT_ID: ci-placeholder-google-client-id

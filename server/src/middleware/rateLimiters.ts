@@ -54,7 +54,10 @@ export const otpVerifyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `${req.ip}:${req.body?.identifier ?? 'unknown'}`,
-  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود.' },
+  message: {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود.',
+  },
 });
 
 // Username availability checks must not consume the login failure budget.
@@ -65,7 +68,10 @@ export const usernameCheckLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
+  message: {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.',
+  },
 });
 
 // Captcha refreshes use a separate budget from authentication attempts.
@@ -76,7 +82,10 @@ export const captchaLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.' },
+  message: {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد درخواست‌ها بیش از حد مجاز بود. کمی صبر کن.',
+  },
 });
 
 // Count failed join attempts per user so shared classroom IPs are not penalized.
@@ -119,7 +128,10 @@ export const authEntryLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی صبر کنید.' },
+  message: {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی صبر کنید.',
+  },
 });
 
 function createExamAttemptLimiter(
