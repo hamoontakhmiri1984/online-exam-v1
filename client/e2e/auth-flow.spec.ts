@@ -19,6 +19,7 @@ for (const kind of ['phone', 'email'] as const) test(`signup ${kind}: validation
       const data = route.request().postDataJSON();
       expect(data.identifier).toBe(identifier);
       expect(data.role).toBe('Student');
+      expect(data.legalConsent).toBe(true);
       expect(data.name).toBeUndefined();
       if (kind === 'phone') expect(data.password).toBeUndefined();
       else expect(data.password).toBe('StrongPass123!');
@@ -40,6 +41,12 @@ for (const kind of ['phone', 'email'] as const) test(`signup ${kind}: validation
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   await page.getByRole('button', { name: /من دانشجو هستم/ }).click();
   await expect(page.getByRole('button', { name: /من دانشجو هستم/ })).toHaveAttribute('aria-pressed', 'true');
+  const consent = page.locator('#signup-legal-consent');
+  await expect(consent).toBeVisible();
+  await page.getByRole('button', { name: 'ادامه', exact: true }).click();
+  await expect(page.locator('#signup-consent-error')).toHaveText('برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است');
+  expect(registrations).toBe(0);
+  await consent.check();
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   if (kind === 'email') {
     await page.locator('#signup-password').fill('StrongPass123!');
@@ -326,4 +333,28 @@ test('empty password login shows its validation message below without red field 
   expect(borderColor).not.toBe('rgb(248, 113, 113)');
   expect(labelColor).not.toBe('rgb(220, 38, 38)');
   expect(passwordLoginAttempts).toBe(0);
+});
+
+
+test('public legal pages are linked from the landing footer and marked as drafts', async ({ page }) => {
+  await page.route('http://127.0.0.1:4109/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/auth/refresh') {
+      await route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"نشست موجود نیست"}' });
+    } else {
+      await route.fulfill({ contentType: 'application/json', body: '{}' });
+    }
+  });
+
+  await page.goto('/');
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('link', { name: 'شرایط استفاده', exact: true })).toHaveAttribute('href', '/terms');
+  await expect(footer.getByRole('link', { name: 'سیاست حریم خصوصی', exact: true })).toHaveAttribute('href', '/privacy');
+
+  await page.goto('/terms');
+  await expect(page.getByRole('heading', { name: 'شرایط استفاده از سامانه آزمون آنلاین' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('پیش‌نویس');
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { name: 'سیاست حریم خصوصی' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('پیش‌نویس');
 });
