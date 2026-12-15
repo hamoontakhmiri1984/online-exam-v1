@@ -32,3 +32,15 @@ export function badRequest(message: string) {
 export function conflict(message: string) {
   return new AppError(409, message);
 }
+
+
+/**
+ * Return a required route parameter only after checking that Express supplied it.
+ * This keeps missing path segments from reaching database or domain operations.
+ */
+export function requiredRouteParam(value: string | undefined): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw badRequest('پارامتر مسیر نامعتبر است');
+  }
+  return value;
+}
