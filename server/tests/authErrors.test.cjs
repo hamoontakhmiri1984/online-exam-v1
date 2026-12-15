@@ -456,9 +456,11 @@ test('HTTP parser errors return stable 400 and 413 codes without exposing parser
   const tooManyFiles = Object.assign(new Error('too many files /private'), {
     code: 'LIMIT_FILE_COUNT',
   });
+  const errors = [oversizedJson, invalidJson, oversizedFile, tooManyFiles];
   const app = express();
   app.post('/:index', (req, _res, next) => {
-    next([oversizedJson, invalidJson, oversizedFile, tooManyFiles][Number(req.params.index)]);
+    const error = errors[Number(req.params.index)];
+    next(error);
   });
   app.use(errorHandler);
   const request = await listen(t, app);
@@ -467,14 +469,14 @@ test('HTTP parser errors return stable 400 and 413 codes without exposing parser
     [400, 'INVALID_JSON'],
     [413, 'PAYLOAD_TOO_LARGE'],
     [400, 'UPLOAD_LIMIT_EXCEEDED'],
-  ] as const;
+  ];
 
   for (let index = 0; index < expected.length; index += 1) {
     const response = await request('/' + index);
     assert.equal(response.status, expected[index][0]);
     const body = await response.json();
     assert.equal(body.code, expected[index][1]);
-    assert.match(body.error, /[\\u0600-\\u06ff]/);
+    assert.match(body.error, /[\u0600-\u06ff]/);
     assert.doesNotMatch(JSON.stringify(body), /private|unexpected token|body too large/);
   }
 });
