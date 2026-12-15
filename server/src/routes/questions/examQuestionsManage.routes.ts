@@ -2,13 +2,27 @@ import { Router } from 'express';
 
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest, requiredRouteParam } from '../../lib/errors';
+import {
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { prepareQuotaGuard } from '../../lib/quota';
 
-import { createQuestionSchema, updateQuestionSchema, bulkQuestionsSchema } from '../../validation/questionSchemas';
+import {
+  createQuestionSchema,
+  updateQuestionSchema,
+  bulkQuestionsSchema,
+} from '../../validation/questionSchemas';
 
-import { assertExamQuestionsEditable, createExamQuestion, createExamQuestionsBulk, deleteExamQuestion, loadExamOrThrow, serializeExamQuestion, updateExamQuestion } from './examQuestions.service';
-
+import {
+  assertExamQuestionsEditable,
+  createExamQuestion,
+  createExamQuestionsBulk,
+  deleteExamQuestion,
+  loadExamOrThrow,
+  serializeExamQuestion,
+  updateExamQuestion,
+} from './examQuestions.service';
 const router = Router({
   mergeParams: true,
 });
@@ -27,7 +41,9 @@ router.post(
     const parsed = createQuestionSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     // Quota checks and creation must share the instructor-locked transaction.
@@ -53,7 +69,9 @@ router.post(
     const parsed = bulkQuestionsSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const quotaGuard =
@@ -82,7 +100,9 @@ router.put(
     const parsed = updateQuestionSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const question = await updateExamQuestion(
