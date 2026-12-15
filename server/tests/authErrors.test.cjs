@@ -438,7 +438,9 @@ test('HTTP auth entry: successful lookups count toward the limit and unavailable
   const request = await listen(t, app);
   for (let i = 0; i < 20; i++)
     assert.equal((await request('/entry')).status, 200);
-  assert.equal((await request('/entry')).status, 429);
+  const limited = await request('/entry');
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).code, 'TOO_MANY_REQUESTS');
   redis.isReady = false;
   assert.equal((await request('/entry')).status, 503);
 });
@@ -518,4 +520,30 @@ test('HTTP upload errors use consistent 413 and upload-limit response codes', as
     assert.equal(body.code, expected[index][1]);
     assert.match(body.error, /[\\u0600-\\u06ff]/);
   }
+});
+
+
+test('HTTP auth guards return stable unauthorized and forbidden codes', async (t) => {
+  const { load } = setup({
+    'lib/jwt.ts': { verifyAccessToken: () => ({}) },
+    'lib/session.ts': { isSessionValid: async () => true },
+    'lib/userAuthCache.ts': { getUserAuthSnapshot: async () => null },
+    'lib/prisma.ts': { prisma: {} },
+    'lib/accountAccess.ts': { instructorApprovalBlockMessage: () => null },
+  });
+  const { requireAuth, requireRole } = load('middleware/requireAuth.ts');
+  const app = express();
+  app.post('/auth', requireAuth, (_req, res) => res.status(204).end());
+  app.post('/role', requireRole('Instructor'), (_req, res) =>
+    res.status(204).end(),
+  );
+  const request = await listen(t, app);
+
+  const unauthorized = await request('/auth');
+  assert.equal(unauthorized.status, 401);
+  assert.equal((await unauthorized.json()).code, 'UNAUTHORIZED');
+
+  const forbidden = await request('/role');
+  assert.equal(forbidden.status, 403);
+  assert.equal((await forbidden.json()).code, 'FORBIDDEN');
 });
