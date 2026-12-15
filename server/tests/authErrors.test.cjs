@@ -503,7 +503,7 @@ test('HTTP upload errors use consistent 413 and upload-limit response codes', as
     uploadLimitExceeded('آپلود تصویر با خطا مواجه شد'),
   ];
   const app = express();
-  app.get('/:index', (req, _res, next) => {
+  app.post('/:index', (req, _res, next) => {
     next(errors[Number(req.params.index)]);
   });
   app.use(errorHandler);
