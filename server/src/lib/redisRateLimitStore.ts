@@ -81,7 +81,8 @@ export class RedisRateLimitStore implements Store {
     if (!Array.isArray(result) || result.length !== 2) {
       throw new AppError(503, 'پاسخ سرویس کنترل درخواست‌ها نامعتبر است');
     }
-    const [totalHits, ttl] = result.map(Number);
+    const totalHits = Number(result[0]);
+    const ttl = Number(result[1]);
     if (
       !Number.isSafeInteger(totalHits) ||
       totalHits < 1 ||
