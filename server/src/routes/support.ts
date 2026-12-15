@@ -7,13 +7,16 @@ import { rateLimitRedis } from '../lib/rateLimitRedis';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
+import {
+  notFound,
+  badRequest,
+  requiredRouteParam,
+} from '../lib/errors';
 import {
   assistantAnswer,
   assistantConfig,
   assistantInput,
-} from '../lib/supportAssistant';
-const router = Router();
+} from '../lib/supportAssistant';const router = Router();
 const limit = (name: string, max: number, global = false) =>
   rateLimit({
     store: new RedisRateLimitStore(rateLimitRedis, name),
