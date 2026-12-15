@@ -92,12 +92,12 @@ export async function registerUser(data: RegisterData, ip: string) {
     }
   } else {
     const baseUsername =
-      type === 'EMAIL' ? value.split('@')[0] : `user${value.slice(-6)}`;
+      type === 'EMAIL' ? (value.split('@').at(0) ?? 'user') : `user${value.slice(-6)}`;
 
     const suggestions = await suggestUsernameAlternatives(baseUsername);
 
     username =
-      suggestions[0] ??
+      suggestions.at(0) ??
       `${normalizeUsername(baseUsername)}${Date.now().toString().slice(-4)}`;
   }
 
