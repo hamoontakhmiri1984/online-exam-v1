@@ -11,7 +11,7 @@ import { authLimiter } from '../../../middleware/rateLimiters';
 
 import { asyncHandler } from '../../../lib/asyncHandler';
 
-import { AppError, badRequest, requiredRouteParam } from '../../../lib/errors';
+import { AppError, badRequest } from '../../../lib/errors';
 
 import { setRefreshCookie } from '../../../lib/authTokens';
 
