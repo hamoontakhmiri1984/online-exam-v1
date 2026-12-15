@@ -13,6 +13,7 @@ export const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
+    code: 'TOO_MANY_REQUESTS',
     error: 'تعداد تلاش‌های شما بیش از حد مجاز بود. کمی بعد دوباره امتحان کنید.',
   },
 });
@@ -38,6 +39,7 @@ export const otpSendLimiter = rateLimit({
       Math.ceil(Number(res.getHeader('Retry-After')) || 90),
     );
     res.status(429).json({
+      code: 'TOO_MANY_REQUESTS',
       error: `برای درخواست دوبارهٔ کد، ${retryAfterSeconds.toLocaleString('fa-IR')} ثانیه صبر کنید.`,
       retryAfterSeconds,
     });
@@ -52,7 +54,7 @@ export const otpVerifyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `${req.ip}:${req.body?.identifier ?? 'unknown'}`,
-  message: { error: 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود.' },
+  message: { code: 'TOO_MANY_REQUESTS', error: 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود.' },
 });
 
 // Username availability checks must not consume the login failure budget.
@@ -133,6 +135,7 @@ function createExamAttemptLimiter(
     keyGenerator: (req) =>
       `${req.user?.sub ?? 'unknown'}:${req.params.examId ?? 'unknown'}`,
     message: {
+      code: 'TOO_MANY_REQUESTS',
       error:
         'تعداد درخواست‌های آزمون بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
     },
