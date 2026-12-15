@@ -80,14 +80,14 @@ export function createMetrics(token: string) {
     const actual = Buffer.from(req.get('Authorization') ?? '');
     const expected = Buffer.from(`Bearer ${token}`);
     if (!token) {
-      res.sendStatus(404);
+      res.status(404).json({ code: 'NOT_FOUND', error: 'Not found' });
       return;
     }
     if (
       actual.length !== expected.length ||
       !timingSafeEqual(actual, expected)
     ) {
-      res.sendStatus(403);
+      res.status(403).json({ code: 'FORBIDDEN', error: 'Forbidden' });
       return;
     }
     try {

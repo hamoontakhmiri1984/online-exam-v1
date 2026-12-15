@@ -12,9 +12,10 @@ export function sessionOrigin(
     const allowedCodespacesOrigin =
       allowCodespacesDevelopment && isCodespacesClientOrigin(origin);
     if (origin !== allowed && !allowedCodespacesOrigin) {
-      res
-        .status(403)
-        .json({ error: 'مبدأ درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.' });
+      res.status(403).json({
+        code: 'FORBIDDEN',
+        error: 'مبدأ درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.',
+      });
       return;
     }
     next();

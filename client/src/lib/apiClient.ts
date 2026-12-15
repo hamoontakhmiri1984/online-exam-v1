@@ -81,13 +81,58 @@ export function getAuthToken(): string | null {
 export class ApiError extends Error {
   status: number;
   body: unknown;
+  code?: string;
 
-  constructor(status: number, message: string, body?: unknown) {
+  constructor(status: number, message: string, body?: unknown, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
+    this.code = code;
   }
+}
+
+const API_ERROR_FALLBACKS: Record<number, string> = {
+  400: 'اطلاعات واردشده نامعتبر است.',
+  401: 'نشست کاربری معتبر نیست. دوباره وارد شوید.',
+  403: 'برای انجام این عملیات دسترسی ندارید.',
+  404: 'مورد درخواستی یافت نشد.',
+  409: 'این درخواست با وضعیت فعلی اطلاعات تعارض دارد.',
+  413: 'حجم فایل یا درخواست بیش از حد مجاز است.',
+  422: 'اطلاعات واردشده قابل پردازش نیست.',
+  429: 'درخواست‌های زیادی ارسال شده است. کمی بعد دوباره تلاش کنید.',
+  500: 'خطای غیرمنتظره‌ای رخ داد؛ دوباره تلاش کنید.',
+  502: 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
+  503: 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
+  504: 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
+};
+
+function errorFallback(status: number, override?: string): string {
+  return (
+    override?.trim() ||
+    API_ERROR_FALLBACKS[status] ||
+    `درخواست با خطا مواجه شد (${status})`
+  );
+}
+
+async function apiErrorFromResponse(
+  response: Response,
+  fallbackOverride?: string,
+): Promise<ApiError> {
+  const body: unknown = await response.json().catch(() => null);
+  const payload =
+    body && typeof body === 'object'
+      ? (body as { error?: unknown; code?: unknown })
+      : undefined;
+  const message =
+    typeof payload?.error === 'string' && payload.error.trim()
+      ? payload.error
+      : errorFallback(response.status, fallbackOverride);
+  const code =
+    typeof payload?.code === 'string' && payload.code.trim()
+      ? payload.code
+      : undefined;
+  return new ApiError(response.status, message, body, code);
 }
 
 type RequestOptions = {
@@ -170,14 +215,10 @@ async function refreshForRetry(): Promise<boolean> {
   }
   throw new ApiError(
     503,
-    'سرور موقتاً در دسترس نیست، چند لحظه‌ی دیگه دوباره تلاش کن'
+    'سرور موقتاً در دسترس نیست، چند لحظه‌ی دیگه دوباره تلاش کن',
+    undefined,
+    'SESSION_REFRESH_UNAVAILABLE',
   );
-}
-
-function errorMessageFrom(data: unknown, fallback: string): string {
-  return data && typeof data === 'object' && 'error' in data
-    ? String((data as { error?: unknown }).error)
-    : fallback;
 }
 
 export async function apiRequest<T>(
@@ -200,7 +241,12 @@ export async function apiRequest<T>(
     return data;
   } catch (error) {
     if (timeout.aborted) {
-      throw new ApiError(504, 'پاسخ ورود از سرور نرسید. دوباره تلاش کنید.');
+      throw new ApiError(
+        504,
+        'پاسخ ورود از سرور نرسید. دوباره تلاش کنید.',
+        undefined,
+        'REQUEST_TIMEOUT',
+      );
     }
     throw error;
   } finally {
@@ -236,7 +282,12 @@ async function requestJson<T>(
     });
   } catch {
     // Status zero represents a transport failure, not an HTTP response.
-    throw new ApiError(0, 'ارتباط با API برقرار نشد؛ مطمئن شوید سرور پورت ۴۰۰۰ اجراست.');
+    throw new ApiError(
+      0,
+      'ارتباط با API برقرار نشد؛ مطمئن شوید سرور پورت ۴۰۰۰ اجراست.',
+      undefined,
+      'NETWORK_ERROR',
+    );
   }
 
   // Retry protected requests once with the renewed access token.
@@ -251,17 +302,13 @@ async function requestJson<T>(
   }
 
   // Do not parse empty responses such as 204 as JSON.
-  const hasBody = response.status !== 204;
-  const data = hasBody ? await response.json().catch(() => null) : null;
-
   if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      errorMessageFrom(data, `درخواست با خطا مواجه شد (${response.status})`),
-      data
-    );
+    throw await apiErrorFromResponse(response);
   }
 
+  // Do not parse empty responses such as 204 as JSON.
+  const hasBody = response.status !== 204;
+  const data = hasBody ? await response.json().catch(() => null) : null;
   return data as T;
 }
 
@@ -304,15 +351,14 @@ export async function apiMultipartRequest<T>(
     }
   }
 
-  const data = await response.json().catch(() => null);
-
   if (!response.ok) {
-    const fallback = fallbackMessage
-      ? fallbackMessage(response.status)
-      : `آپلود با خطا مواجه شد (${response.status})`;
-    throw new ApiError(response.status, errorMessageFrom(data, fallback), data);
+    throw await apiErrorFromResponse(
+      response,
+      fallbackMessage?.(response.status),
+    );
   }
 
+  const data = await response.json().catch(() => null);
   return data as T;
 }
 
@@ -354,12 +400,7 @@ export async function apiBlobRequest(
   }
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new ApiError(
-      response.status,
-      errorMessageFrom(data, options.fallbackMessage ?? `دریافت فایل با خطا مواجه شد (${response.status})`),
-      data,
-    );
+    throw await apiErrorFromResponse(response, options.fallbackMessage);
   }
 
   return response.blob();
