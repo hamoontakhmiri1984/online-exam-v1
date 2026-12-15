@@ -26,11 +26,7 @@ import {
   selectPlanSchema,
 } from '../validation/subscriptionSchemas';
 import { asyncHandler } from '../lib/asyncHandler';
-import {
-  notFound,
-  badRequest,
-  requiredRouteParam,
-} from '../lib/errors';
+import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
 import { env } from '../config/env';
 const router = Router();
 
@@ -187,7 +183,9 @@ router.post(
   '/:paymentId/refund',
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
-    const payment = await refundPayment(requiredRouteParam(req.params.paymentId));
+    const payment = await refundPayment(
+      requiredRouteParam(req.params.paymentId),
+    );
     res.json(serializePayment(payment));
   }),
 );

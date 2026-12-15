@@ -19,8 +19,7 @@ router.post(
     const parsed = joinGroupSchema.safeParse(req.body);
     if (!parsed.success)
       return res.status(400).json({
-        error:
-          parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+        error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
       });
 
     const normalizedCode = parsed.data.joinCode.trim().toUpperCase();

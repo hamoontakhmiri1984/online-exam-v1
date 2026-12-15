@@ -35,7 +35,11 @@ router.get(
   '/:bankId/questions/export',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -76,7 +80,11 @@ router.get(
   '/:bankId/questions',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -122,7 +130,11 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -146,7 +158,11 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -194,7 +210,11 @@ router.post(
   validateUploadedFile('spreadsheet'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 

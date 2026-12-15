@@ -2,10 +2,7 @@ import { Router } from 'express';
 
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import {
-  badRequest,
-  requiredRouteParam,
-} from '../../lib/errors';
+import { badRequest, requiredRouteParam } from '../../lib/errors';
 import { prepareQuotaGuard } from '../../lib/quota';
 
 import {
@@ -35,7 +32,11 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = createQuestionSchema.safeParse(req.body);
@@ -63,7 +64,11 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = bulkQuestionsSchema.safeParse(req.body);
@@ -94,7 +99,11 @@ router.put(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = updateQuestionSchema.safeParse(req.body);
@@ -120,10 +129,17 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
-    await deleteExamQuestion(exam.id, requiredRouteParam(req.params.questionId));
+    await deleteExamQuestion(
+      exam.id,
+      requiredRouteParam(req.params.questionId),
+    );
 
     return res.status(204).end();
   }),

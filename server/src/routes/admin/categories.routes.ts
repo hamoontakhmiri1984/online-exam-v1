@@ -54,7 +54,9 @@ router.patch(
     if (!parsed.success) {
       throw badRequest(parsed.error.issues[0]?.message ?? 'ورودی نامعتبره');
     }
-    res.json(await renameCategory(requiredRouteParam(req.params.id), parsed.data.name));
+    res.json(
+      await renameCategory(requiredRouteParam(req.params.id), parsed.data.name),
+    );
   }),
 );
 

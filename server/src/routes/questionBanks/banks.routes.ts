@@ -70,7 +70,11 @@ router.get(
   '/:bankId',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -111,7 +115,11 @@ router.put(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -138,7 +146,11 @@ router.delete(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(
+      requiredRouteParam(req.params.bankId),
+      sub,
+      role,
+    );
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 

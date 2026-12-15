@@ -3,10 +3,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
 import { prisma } from '../../lib/prisma';
-import {
-  badRequest,
-  requiredRouteParam,
-} from '../../lib/errors';
+import { badRequest, requiredRouteParam } from '../../lib/errors';
 import { isAnswerKeyReleased } from '../../lib/examTiming';
 import { getOptionOrder, shuffleExamQuestions } from '../../lib/examShuffle';
 
@@ -38,7 +35,11 @@ router.get(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
 
     if (role === 'Student' && Date.now() < exam.scheduledAt.getTime()) {
       return res.json([]);
@@ -120,7 +121,11 @@ router.get(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(requiredRouteParam(req.params.examId), sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
 
     if (role === 'Student' && Date.now() < exam.scheduledAt.getTime()) {
       return res.json({ count: 0 });

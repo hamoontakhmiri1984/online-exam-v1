@@ -321,7 +321,9 @@ router.delete(
     if (!exam) throw notFound('آزمون یافت نشد');
     if (!allowed) throw forbidden();
 
-    await prisma.exam.delete({ where: { id: requiredRouteParam(req.params.id) } });
+    await prisma.exam.delete({
+      where: { id: requiredRouteParam(req.params.id) },
+    });
     res.status(204).end();
   }),
 );

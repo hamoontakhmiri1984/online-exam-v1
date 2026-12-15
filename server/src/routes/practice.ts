@@ -2,10 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import {
-  badRequest,
-  requiredRouteParam,
-} from '../lib/errors';
+import { badRequest, requiredRouteParam } from '../lib/errors';
 import {
   accessiblePractice,
   serializePractice,
@@ -30,7 +27,8 @@ import {
 } from './practice/practice.read';
 import { answerPractice } from './practice/practice.answers';
 import { randomPracticeQuestions } from './practice/practice.random';
-import type { z } from 'zod';const router = Router();
+import type { z } from 'zod';
+const router = Router();
 router.use(requireAuth);
 router.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -38,7 +36,10 @@ router.use((_req, res, next) => {
 });
 function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.output<T> {
   const value = schema.safeParse(body);
-  if (!value.success) throw badRequest(value.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+  if (!value.success)
+    throw badRequest(
+      value.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+    );
   return value.data;
 }
 router.get(
@@ -78,7 +79,11 @@ router.get(
   asyncHandler(async (req, res) => {
     res.json(
       serializePractice(
-        await accessiblePractice(prisma, requiredRouteParam(req.params.id), req.user!),
+        await accessiblePractice(
+          prisma,
+          requiredRouteParam(req.params.id),
+          req.user!,
+        ),
         req.user!,
       ),
     );
@@ -121,7 +126,13 @@ router.post(
 router.get(
   '/:id/questions',
   asyncHandler(async (req, res) => {
-    res.json(await listPracticeQuestions(requiredRouteParam(req.params.id), req.user!, req.query));
+    res.json(
+      await listPracticeQuestions(
+        requiredRouteParam(req.params.id),
+        req.user!,
+        req.query,
+      ),
+    );
   }),
 );
 router.get(

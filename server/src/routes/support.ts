@@ -7,16 +7,13 @@ import { rateLimitRedis } from '../lib/rateLimitRedis';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import {
-  notFound,
-  badRequest,
-  requiredRouteParam,
-} from '../lib/errors';
+import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
 import {
   assistantAnswer,
   assistantConfig,
   assistantInput,
-} from '../lib/supportAssistant';const router = Router();
+} from '../lib/supportAssistant';
+const router = Router();
 const limit = (name: string, max: number, global = false) =>
   rateLimit({
     store: new RedisRateLimitStore(rateLimitRedis, name),
@@ -316,7 +313,10 @@ router.get(
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
     const instructor = await prisma.user.findFirst({
-      where: { id: requiredRouteParam(req.params.instructorId), role: 'Instructor' },
+      where: {
+        id: requiredRouteParam(req.params.instructorId),
+        role: 'Instructor',
+      },
       select: { id: true },
     });
     if (!instructor) throw notFound('مدرس پیدا نشد');
@@ -339,13 +339,23 @@ router.get(
 router.get(
   '/tickets/:id',
   asyncHandler(async (req, res) => {
-    res.json(await ticketAccess(requiredRouteParam(req.params.id), req.user!.sub, req.user!.role));
+    res.json(
+      await ticketAccess(
+        requiredRouteParam(req.params.id),
+        req.user!.sub,
+        req.user!.role,
+      ),
+    );
   }),
 );
 router.get(
   '/tickets/:id/messages',
   asyncHandler(async (req, res) => {
-    await ticketAccess(requiredRouteParam(req.params.id), req.user!.sub, req.user!.role);
+    await ticketAccess(
+      requiredRouteParam(req.params.id),
+      req.user!.sub,
+      req.user!.role,
+    );
     const rows = await prisma.supportTicketMessage.findMany({
       where: { ticketId: requiredRouteParam(req.params.id) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -456,7 +466,11 @@ async function access(id: string, sub: string, role: string) {
 router.get(
   '/:id/messages',
   asyncHandler(async (req, res) => {
-    await access(requiredRouteParam(req.params.id), req.user!.sub, req.user!.role);
+    await access(
+      requiredRouteParam(req.params.id),
+      req.user!.sub,
+      req.user!.role,
+    );
     const before = z.string().datetime().optional().parse(req.query.before);
     const messages = await prisma.supportMessage.findMany({
       where: {
@@ -488,7 +502,11 @@ router.post(
             create: { userId: req.user!.sub },
             update: {},
           })
-        : await access(requiredRouteParam(req.params.id), req.user!.sub, req.user!.role);
+        : await access(
+            requiredRouteParam(req.params.id),
+            req.user!.sub,
+            req.user!.role,
+          );
     await prisma.$transaction(async (tx) => {
       const result = await tx.supportMessage.createMany({
         data: [{ ...input, threadId: thread.id, fromStaff: staff }],
@@ -514,7 +532,11 @@ router.patch(
       .object({ status: z.enum(['closed', 'waiting']) })
       .strict()
       .parse(req.body);
-    await access(requiredRouteParam(req.params.id), req.user!.sub, req.user!.role);
+    await access(
+      requiredRouteParam(req.params.id),
+      req.user!.sub,
+      req.user!.role,
+    );
     res.json(
       await prisma.supportThread.update({
         where: { id: requiredRouteParam(req.params.id) },

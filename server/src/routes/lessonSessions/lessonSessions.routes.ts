@@ -274,7 +274,9 @@ router.delete(
       if (!ownsEveryGroup) throw forbidden();
     }
 
-    await prisma.lessonSession.delete({ where: { id: requiredRouteParam(req.params.id) } });
+    await prisma.lessonSession.delete({
+      where: { id: requiredRouteParam(req.params.id) },
+    });
 
     await deleteUnreferencedObjects([
       existing.videoObjectUrl,
