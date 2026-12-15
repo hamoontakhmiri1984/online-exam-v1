@@ -7,7 +7,7 @@ import {
   updateQuestionBankSchema,
 } from '../../validation/questionBankSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
 import { buildQuestionImportTemplate } from '../../lib/questionExcel';
 
 import { serializeBank, loadOwnedBank } from './questionBanks.service';
@@ -66,7 +66,7 @@ router.get(
   '/:bankId',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -103,7 +103,7 @@ router.put(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -126,7 +126,7 @@ router.delete(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
