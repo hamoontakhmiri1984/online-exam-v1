@@ -41,6 +41,18 @@ function mapPrismaError(err: Prisma.PrismaClientKnownRequestError): {
   }
 }
 
+function errorStringField(err: unknown, field: string): string | undefined {
+  if (
+    typeof err !== 'object' ||
+    err === null ||
+    !(field in err)
+  ) {
+    return undefined;
+  }
+  const value = (err as Record<string, unknown>)[field];
+  return typeof value === 'string' ? value : undefined;
+}
+
 // Express identifies error middleware by its four-argument signature.
 export function errorHandler(
   err: unknown,
@@ -50,6 +62,41 @@ export function errorHandler(
 ) {
   if (res.headersSent) {
     return _next(err);
+  }
+
+  const parserType = errorStringField(err, 'type');
+  const multipartCode = errorStringField(err, 'code');
+
+  // body-parser surfaces typed errors before route handlers can run.
+  if (parserType === 'entity.too.large' || multipartCode === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      code: 'PAYLOAD_TOO_LARGE',
+      error: 'حجم درخواست یا فایل بیش از حد مجاز است.',
+    });
+  }
+
+  if (parserType === 'entity.parse.failed') {
+    return res.status(400).json({
+      code: 'INVALID_JSON',
+      error: 'ساختار JSON درخواست نامعتبر است.',
+    });
+  }
+
+  if (
+    multipartCode &&
+    [
+      'LIMIT_FILE_COUNT',
+      'LIMIT_FIELD_COUNT',
+      'LIMIT_PART_COUNT',
+      'LIMIT_FIELD_KEY',
+      'LIMIT_FIELD_VALUE',
+      'LIMIT_UNEXPECTED_FILE',
+    ].includes(multipartCode)
+  ) {
+    return res.status(400).json({
+      code: 'UPLOAD_LIMIT_EXCEEDED',
+      error: 'تعداد یا مشخصات فایل‌ها و فیلدهای ارسالی مجاز نیست.',
+    });
   }
 
   if (err instanceof AppError) {
