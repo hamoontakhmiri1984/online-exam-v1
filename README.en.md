@@ -26,7 +26,7 @@ A Persian-first online examination platform for instructors, students, and admin
 | Client | React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router |
 | API | Node.js 26, Express 4, TypeScript, Zod |
 | Database | PostgreSQL 16, Prisma 5 |
-| Coordination | Redis 6, Socket.IO 4 |
+| Coordination | Redis 7, Socket.IO 4 |
 | File storage | S3-compatible storage, MinIO for development |
 | Payments | Zarinpal |
 | Quality and delivery | Docker Compose, GitHub Actions, Playwright, axe |
