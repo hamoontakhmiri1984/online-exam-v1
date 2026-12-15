@@ -359,6 +359,7 @@ function loadInstructorActions({ user, txCalls, revoked }) {
   };
   loadFile(src('routes/admin/instructors.routes.ts'), {
     express,
+    zod: require('zod'),
     '../../lib/prisma': { prisma },
     '../../lib/notifications': { notifyUser: async () => {} },
     '../../lib/session': {
