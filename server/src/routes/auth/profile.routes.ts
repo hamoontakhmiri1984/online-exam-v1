@@ -21,7 +21,7 @@ import {
 
 import { asyncHandler } from '../../lib/asyncHandler';
 
-import { AppError, badRequest, requiredRouteParam } from '../../lib/errors';
+import { AppError, badRequest } from '../../lib/errors';
 
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
