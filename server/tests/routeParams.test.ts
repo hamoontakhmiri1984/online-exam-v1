@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 
 import { AppError, requiredRouteParam } from '../src/lib/errors';
 
-test('requiredRouteParam returns a non-empty route parameter', () => {
-  assert.equal(requiredRouteParam('exam_123'), 'exam_123');
-});
+test(
+  'requiredRouteParam returns a non-empty route parameter',
+  () => {
+    assert.equal(requiredRouteParam('exam_123'), 'exam_123');
+  },
+);
 
 test(
   'requiredRouteParam rejects missing or empty route parameters as bad requests',
