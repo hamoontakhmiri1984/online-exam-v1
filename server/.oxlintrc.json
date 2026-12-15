@@ -3,5 +3,11 @@
     "typescript",
     "oxc"
   ],
-  "rules": {}
+  "rules": {
+    "no-debugger": "error",
+    "no-unreachable": "error",
+    "no-unsafe-finally": "error",
+    "no-useless-catch": "error",
+    "valid-typeof": "error"
+  }
 }
