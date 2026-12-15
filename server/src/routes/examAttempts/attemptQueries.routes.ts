@@ -4,13 +4,10 @@ import { loadAccessibleExamForAttempt } from '../../lib/examAccess';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
-import {
-  serializeAttempt,
-  serializeAttemptWithResultSummary,
-} from './examAttempts.service';
+import { serializeAttempt, serializeAttemptWithResultSummary } from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
 
 function parseAttemptNumber(value: unknown): number | undefined {
