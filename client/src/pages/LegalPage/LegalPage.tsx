@@ -172,7 +172,7 @@ export default function LegalPage({
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 dark:bg-surface-dark dark:text-gray-100 sm:px-6 sm:py-12"
+      className="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 dark:bg-surface-dark dark:text-gray-100 sm:px-6"
     >
       <div className="mx-auto max-w-4xl">
         <header className="mb-8 flex items-center justify-between gap-4">
@@ -185,12 +185,12 @@ export default function LegalPage({
           </Link>
         </header>
 
-        <article className="rounded-3xl border border-gray-100 bg-white p-5 shadow-md dark:border-gray-800 dark:bg-gray-900 sm:p-8">
+        <article className="rounded-3xl border border-gray-100 bg-white p-5 shadow-md dark:border-gray-800 dark:bg-gray-900 sm:px-8 sm:py-8">
           <div className="mb-7">
             <p className="mb-3 text-xs font-semibold text-violet-700 dark:text-violet-300">
               سند عمومی سامانه آزمون آنلاین
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight text-gray-900 dark:text-gray-100 sm:text-3xl">
+            <h1 className="text-2xl font-extrabold leading-tight text-gray-900 dark:text-gray-100">
               {document.title}
             </h1>
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
