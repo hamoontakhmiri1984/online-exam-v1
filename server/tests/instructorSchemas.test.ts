@@ -9,9 +9,9 @@ import {
 test(
   'instructor status query defaults missing and empty values to Pending',
   () => {
-  assert.deepEqual(instructorStatusQuerySchema.parse({}), {
-    status: 'Pending',
-  });
+    assert.deepEqual(instructorStatusQuerySchema.parse({}), {
+      status: 'Pending',
+    });
     assert.deepEqual(instructorStatusQuerySchema.parse({ status: '' }), {
       status: 'Pending',
     });
@@ -21,14 +21,17 @@ test(
 test(
   'instructor status query accepts only supported approval statuses',
   () => {
-  for (const status of ['Pending', 'Approved', 'Rejected']) {
-    assert.equal(instructorStatusQuerySchema.parse({ status }).status, status);
-  }
+    for (const status of ['Pending', 'Approved', 'Rejected']) {
+      assert.equal(
+        instructorStatusQuerySchema.parse({ status }).status,
+        status,
+      );
+    }
 
-  assert.equal(
-    instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
-    false,
-  );
+    assert.equal(
+      instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
+      false,
+    );
     assert.equal(
       instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
       false,
