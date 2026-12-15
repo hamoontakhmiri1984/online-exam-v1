@@ -5,15 +5,11 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { badRequest, requiredRouteParam, requiredRouteParam } from '../lib/errors';
+import { badRequest, requiredRouteParam } from '../lib/errors';
 import { extensionForImageMimeType, imageUpload } from '../lib/imageUpload';
 import { validateUploadedFile } from '../lib/uploadValidation';
 import { uploadPublicObject, getPublicObjectUrl } from '../lib/storage';
-import {
-  SITE_CONTENT_SECTIONS,
-  isSiteContentSection,
-  updateSiteContentSchema,
-} from '../validation/cmsSchemas';
+import { SITE_CONTENT_SECTIONS, isSiteContentSection, updateSiteContentSchema } from '../validation/cmsSchemas';
 
 const router = Router();
 
