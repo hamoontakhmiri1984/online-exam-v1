@@ -9,7 +9,13 @@ import {
   bulkQuestionsSchema,
 } from '../../validation/questionSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  payloadTooLarge,
+  uploadLimitExceeded,
+} from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import {
@@ -171,9 +177,9 @@ router.post(
     excelUpload.single('file')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(badRequest('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'));
+          return next(payloadTooLarge('حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است'));
         }
-        return next(badRequest('آپلود فایل با خطا مواجه شد'));
+        return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }
       if (err) return next(err);
       next();
