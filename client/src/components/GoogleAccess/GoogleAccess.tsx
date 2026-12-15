@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { googleLogin } from '../../api/authApi';
 import Button from '../Button/Button';
 import GoogleSignInButton from '../GoogleSignInButton/GoogleSignInButton';
+import { validateLegalConsent } from '../SignupForm/signup.validation';
 
 type Props = {
   onSuccess: (completed: boolean) => void;
@@ -81,10 +82,9 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!legalConsentAccepted) {
-              setLegalConsentError(
-                'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
-              );
+            const consentError = validateLegalConsent(legalConsentAccepted);
+            if (consentError) {
+              setLegalConsentError(consentError);
               return;
             }
             void submit(credential, true);
