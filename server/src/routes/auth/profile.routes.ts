@@ -21,7 +21,12 @@ import {
 
 import { asyncHandler } from '../../lib/asyncHandler';
 
-import { AppError, badRequest } from '../../lib/errors';
+import {
+  AppError,
+  badRequest,
+  payloadTooLarge,
+  uploadLimitExceeded,
+} from '../../lib/errors';
 
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
@@ -59,13 +64,10 @@ function meResponse(user: MeUser) {
 function avatarUpload(req: Request, res: Response, next: NextFunction) {
   imageUpload.single('file')(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
-      return next(
-        badRequest(
-          err.code === 'LIMIT_FILE_SIZE'
-            ? 'حجم تصویر نباید بیشتر از ۵ مگابایت باشد'
-            : 'آپلود تصویر با خطا مواجه شد',
-        ),
-      );
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return next(payloadTooLarge('حجم تصویر نباید بیشتر از ۵ مگابایت باشد'));
+      }
+      return next(uploadLimitExceeded('آپلود تصویر با خطا مواجه شد'));
     }
 
     if (err) return next(err);
