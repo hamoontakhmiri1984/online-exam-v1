@@ -11,7 +11,7 @@ import { authLimiter } from '../../../middleware/rateLimiters';
 
 import { asyncHandler } from '../../../lib/asyncHandler';
 
-import { AppError, badRequest } from '../../../lib/errors';
+import { AppError, badRequest, requiredRouteParam } from '../../../lib/errors';
 
 import { setRefreshCookie } from '../../../lib/authTokens';
 
@@ -60,7 +60,7 @@ router.post(
     const parsed = googleAuthSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
     }
 
     try {
@@ -86,7 +86,7 @@ router.post(
     const parsed = googleAuthSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
     }
 
     try {
