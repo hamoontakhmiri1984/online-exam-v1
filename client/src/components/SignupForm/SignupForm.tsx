@@ -48,26 +48,26 @@ function SimpleSignup({ identifier }: { identifier: string }) {
           className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-violet-600 accent-violet-600 focus:ring-violet-500 dark:border-gray-600"
         />
         <label htmlFor="signup-legal-consent">
-          با ثبت‌نام،{' '}
-          <Link
-            to="/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-violet-700 underline underline-offset-2 dark:text-violet-300"
-          >
-            شرایط استفاده
-          </Link>
-          {' '}و{' '}
-          <Link
-            to="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-violet-700 underline underline-offset-2 dark:text-violet-300"
-          >
-            سیاست حریم خصوصی
-          </Link>
-          {' '}را خوانده‌ام و می‌پذیرم.
+          شرایط استفاده و سیاست حریم خصوصی را خوانده‌ام و می‌پذیرم.
         </label>
+      </div>
+      <div className="flex gap-3 pr-6 text-xs">
+        <Link
+          to="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
+        >
+          مطالعه شرایط استفاده
+        </Link>
+        <Link
+          to="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
+        >
+          مطالعه سیاست حریم خصوصی
+        </Link>
       </div>
       <FieldError id="signup-consent-error" message={form.legalConsentError} />
     </div>
