@@ -2,29 +2,11 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { badRequest, requiredRouteParam, requiredRouteParam } from '../lib/errors';
-import {
-  accessiblePractice,
-  serializePractice,
-} from './practice/practice.access';
-import {
-  answerSchema,
-  createPracticeSchema,
-  randomPracticeQuestionsSchema,
-  statusSchema,
-  updatePracticeSchema,
-} from './practice/practice.validation';
-import {
-  createPractice,
-  deletePractice,
-  setPracticeStatus,
-  updatePractice,
-} from './practice/practice.manage';
-import {
-  listPractices,
-  listPracticeQuestions,
-  practiceHistory,
-} from './practice/practice.read';
+import { badRequest, requiredRouteParam } from '../lib/errors';
+import { accessiblePractice, serializePractice } from './practice/practice.access';
+import { answerSchema, createPracticeSchema, randomPracticeQuestionsSchema, statusSchema, updatePracticeSchema } from './practice/practice.validation';
+import { createPractice, deletePractice, setPracticeStatus, updatePractice } from './practice/practice.manage';
+import { listPractices, listPracticeQuestions, practiceHistory } from './practice/practice.read';
 import { answerPractice } from './practice/practice.answers';
 import { randomPracticeQuestions } from './practice/practice.random';
 import type { z } from 'zod';
