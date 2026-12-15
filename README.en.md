@@ -119,4 +119,6 @@ The Persian [Terms of Service page source](client/src/pages/LegalPage/TermsPage.
 
 ## License
 
-No license has been selected for this repository yet. Until the owner adds a license, do not assume that public source visibility grants permission to reuse, modify, distribute, or commercialize the code.
+This repository is proprietary and is distributed under **Proprietary / All Rights Reserved** terms. Without prior written permission from the copyright holder, you may not copy, modify, distribute, sublicense, publish, create derivative works from, or commercially use the repository's code or materials. Public visibility on GitHub does not grant these rights.
+
+Third-party dependencies and components remain subject to their own licenses. See the [LICENSE](LICENSE) file for the repository's terms.
