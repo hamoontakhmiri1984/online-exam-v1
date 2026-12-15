@@ -2,7 +2,7 @@
 
 [English documentation](README.en.md)
 
-[شرایط استفاده](/terms) · [سیاست حریم خصوصی](/privacy)
+[متن شرایط استفاده](client/src/pages/LegalPage/TermsPage.tsx) · [متن سیاست حریم خصوصی](client/src/pages/LegalPage/PrivacyPage.tsx)
 
 > اسناد حقوقی این سامانه پیش‌نویس هستند و پیش از استفاده عمومی باید توسط وکیل بازبینی و با شیوه واقعی پردازش داده‌ها تطبیق داده شوند.
 
