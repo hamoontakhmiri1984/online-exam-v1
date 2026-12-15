@@ -7,40 +7,40 @@ import {
 } from '../src/validation/instructorSchemas';
 
 test('instructor status query defaults missing and empty values to Pending', () => {
-  const missing = instructorStatusQuerySchema.parse({});
-  const empty = instructorStatusQuerySchema.parse({ status: '' });
-
-  assert.equal(missing.status, 'Pending');
-  assert.equal(empty.status, 'Pending');
+  assert.deepEqual(instructorStatusQuerySchema.parse({}), {
+    status: 'Pending',
+  });
+  assert.deepEqual(instructorStatusQuerySchema.parse({ status: '' }), {
+    status: 'Pending',
+  });
 });
 
 test('instructor status query accepts only supported approval statuses', () => {
   for (const status of ['Pending', 'Approved', 'Rejected']) {
-    const parsed = instructorStatusQuerySchema.parse({ status });
-    assert.equal(parsed.status, status);
+    assert.equal(instructorStatusQuerySchema.parse({ status }).status, status);
   }
 
-  const unsupported = instructorStatusQuerySchema.safeParse({
-    status: 'Suspended',
-  });
-  const repeated = instructorStatusQuerySchema.safeParse({
-    status: ['Pending'],
-  });
-
-  assert.equal(unsupported.success, false);
-  assert.equal(repeated.success, false);
+  assert.equal(
+    instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
+    false,
+  );
+  assert.equal(
+    instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
+    false,
+  );
 });
 
 test('instructor id params require a non-empty bounded string', () => {
-  const valid = instructorIdParamsSchema.parse({ id: 'user_123' });
-  const empty = instructorIdParamsSchema.safeParse({ id: '' });
-  const whitespace = instructorIdParamsSchema.safeParse({ id: '   ' });
-  const tooLong = instructorIdParamsSchema.safeParse({
-    id: 'x'.repeat(129),
+  assert.deepEqual(instructorIdParamsSchema.parse({ id: 'user_123' }), {
+    id: 'user_123',
   });
-
-  assert.equal(valid.id, 'user_123');
-  assert.equal(empty.success, false);
-  assert.equal(whitespace.success, false);
-  assert.equal(tooLong.success, false);
+  assert.equal(instructorIdParamsSchema.safeParse({ id: '' }).success, false);
+  assert.equal(
+    instructorIdParamsSchema.safeParse({ id: '   ' }).success,
+    false,
+  );
+  assert.equal(
+    instructorIdParamsSchema.safeParse({ id: 'x'.repeat(129) }).success,
+    false,
+  );
 });
