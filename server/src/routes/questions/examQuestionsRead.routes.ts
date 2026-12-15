@@ -3,7 +3,10 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
 import { prisma } from '../../lib/prisma';
-import { badRequest, requiredRouteParam } from '../../lib/errors';
+import {
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { isAnswerKeyReleased } from '../../lib/examTiming';
 import { getOptionOrder, shuffleExamQuestions } from '../../lib/examShuffle';
 
@@ -12,7 +15,6 @@ import {
   loadExamOrThrow,
   serializeExamQuestion,
 } from './examQuestions.service';
-
 function parseAttemptNumber(value: unknown): number | undefined {
   if (value === undefined) return undefined;
   if (
