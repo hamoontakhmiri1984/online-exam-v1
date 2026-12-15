@@ -5,7 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest, notFound, conflict, requiredRouteParam } from '../../lib/errors';
+import {
+  badRequest,
+  notFound,
+  conflict,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import { uploadPublicObject, deletePublicObject } from '../../lib/storage';
@@ -20,7 +25,6 @@ import {
   serializeAdmin,
   authorSelect,
 } from './blog.service';
-
 const router = Router();
 
 router.get(
@@ -65,7 +69,11 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const parsed = createBlogPostSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const existing = await prisma.blogPost.findUnique({
       where: { slug: parsed.data.slug },
@@ -98,7 +106,11 @@ router.put(
     if (!existing) throw notFound('پست بلاگ یافت نشد');
 
     const parsed = updateBlogPostSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     if (parsed.data.slug && parsed.data.slug !== existing.slug) {
       const slugTaken = await prisma.blogPost.findUnique({
