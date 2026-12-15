@@ -104,6 +104,15 @@ jobs:
         run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
         working-directory: server
 
+      - name: Install PostgreSQL client for isolated migration recovery tests
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Test Prisma migration recovery paths on isolated databases
+        env:
+          PG_BASE_URL: postgresql://examuser:exampass@localhost:5432
+        run: bash prisma/recovery/test-migration-paths.sh
+        working-directory: server
+
       # Build the client before unrelated server formatting checks, so UI regressions are visible.
       - name: Build client
         run: npm run build -w client
