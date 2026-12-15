@@ -9,7 +9,7 @@ import {
   bulkQuestionsSchema,
 } from '../../validation/questionSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import {
@@ -31,7 +31,7 @@ router.get(
   '/:bankId/questions/export',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -72,7 +72,7 @@ router.get(
   '/:bankId/questions',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -118,12 +118,12 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
     const parsed = createQuestionSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     const question = await withQuotaForRole(role, sub, 'questions', 1, (db) =>
       db.question.create({ data: { ...parsed.data, bankId: bank.id } }),
@@ -138,12 +138,12 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
     const parsed = bulkQuestionsSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     // Create the entire import batch in the quota-check transaction.
     const created = await withQuotaForRole(
@@ -182,7 +182,7 @@ router.post(
   validateUploadedFile('spreadsheet'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(req.params.bankId, sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -227,8 +227,8 @@ router.put(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { bank, allowed, question } = await loadOwnedQuestion(
-      req.params.bankId,
-      req.params.id,
+      requiredRouteParam(req.params.bankId),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -237,7 +237,7 @@ router.put(
     if (!question) throw notFound('سوال یافت نشد');
 
     const parsed = updateQuestionSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     const updated = await prisma.question.update({
       where: { id: question.id },
@@ -254,8 +254,8 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { bank, allowed, question } = await loadOwnedQuestion(
-      req.params.bankId,
-      req.params.id,
+      requiredRouteParam(req.params.bankId),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
