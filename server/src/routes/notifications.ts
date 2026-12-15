@@ -5,7 +5,6 @@ import { serializeNotification } from '../lib/notifications';
 import { markAllReadSchema } from '../validation/notificationSchemas';
 import { asyncHandler } from '../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../lib/errors';
-
 const router = Router();
 router.use(requireAuth);
 
@@ -141,7 +140,11 @@ router.post(
   '/read-all',
   asyncHandler(async (req, res) => {
     const parsed = markAllReadSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const { sub, role } = req.user!;
 
