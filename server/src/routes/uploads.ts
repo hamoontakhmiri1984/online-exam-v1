@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { videoUpload } from '../lib/videoUpload';
 import { attachmentUpload } from '../lib/attachmentUpload';
 import { uploadObject, uploadObjectFromFile } from '../lib/storage';
-import { badRequest } from '../lib/errors';
+import { badRequest, payloadTooLarge, uploadLimitExceeded } from '../lib/errors';
 import { buildObjectKey } from '../lib/objectKeys';
 import { asyncHandler } from '../lib/asyncHandler';
 import { validateUploadedFile } from '../lib/uploadValidation';
@@ -43,10 +43,10 @@ router.post(
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
           return next(
-            badRequest('حجم فایل بیشتر از حد مجاز (۵۰۰ مگابایت) است'),
+            payloadTooLarge('حجم فایل بیشتر از حد مجاز (۵۰۰ مگابایت) است'),
           );
         }
-        return next(badRequest('آپلود فایل با خطا مواجه شد'));
+        return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }
       if (err) return next(err);
       next();
@@ -92,9 +92,9 @@ router.post(
     attachmentUpload.single('attachment')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(badRequest('حجم فایل بیشتر از حد مجاز (۲۰ مگابایت) است'));
+          return next(payloadTooLarge('حجم فایل بیشتر از حد مجاز (۲۰ مگابایت) است'));
         }
-        return next(badRequest('آپلود فایل با خطا مواجه شد'));
+        return next(uploadLimitExceeded('آپلود فایل با خطا مواجه شد'));
       }
       if (err) return next(err);
       next();
