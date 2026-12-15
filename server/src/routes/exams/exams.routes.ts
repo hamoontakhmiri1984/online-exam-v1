@@ -3,27 +3,14 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { loadAccessibleExam, examInclude } from '../../lib/examAccess';
-import {
-  createExamSchema,
-  updateExamSchema,
-} from '../../validation/examSchemas';
+import { createExamSchema, updateExamSchema } from '../../validation/examSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
-import {
-  dashboardAttemptWhere,
-  dashboardExamWhere,
-  emptyDashboardSummary,
-  serializeDashboardSummary,
-} from './dashboardAttempts.service';
+import { dashboardAttemptWhere, dashboardExamWhere, emptyDashboardSummary, serializeDashboardSummary } from './dashboardAttempts.service';
 
-import {
-  serializeExam,
-  assertOwnsAllGroups,
-  assertNotInPast,
-  updateExam,
-} from './exams.service';
+import { serializeExam, assertOwnsAllGroups, assertNotInPast, updateExam } from './exams.service';
 
 const router = Router();
 router.use(requireAuth);
