@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from '../../components/Logo/Logo';
+import './LegalPage.css';
 
 type DocumentSection = {
   heading: string;
@@ -170,61 +171,48 @@ export default function LegalPage({
   const document = DOCUMENTS[documentType];
 
   return (
-    <main
-      dir="rtl"
-      className="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 dark:bg-surface-dark dark:text-gray-100 sm:px-6"
-    >
-      <div className="mx-auto max-w-4xl">
-        <header className="mb-8 flex items-center justify-between gap-4">
+    <main dir="rtl" className="legal-page">
+      <div className="legal-page__container">
+        <header className="legal-page__header">
           <Logo />
-          <Link
-            to="/"
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-violet-400"
-          >
+          <Link to="/" className="legal-page__back-link">
             بازگشت به صفحه اصلی
           </Link>
         </header>
 
-        <article className="rounded-3xl border border-gray-100 bg-white p-5 shadow-md dark:border-gray-800 dark:bg-gray-900 sm:px-8 sm:py-8">
-          <div className="mb-7">
-            <p className="mb-3 text-xs font-semibold text-violet-700 dark:text-violet-300">
+        <article className="legal-page__article">
+          <div className="legal-page__intro">
+            <p className="legal-page__eyebrow">
               سند عمومی سامانه آزمون آنلاین
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight text-gray-900 dark:text-gray-100">
-              {document.title}
-            </h1>
-            <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+            <h1 className="legal-page__title">{document.title}</h1>
+            <p className="legal-page__date">
               نسخه پیش‌نویس ۱.۰ — ۲۴ آذر ۱۴۰۵
             </p>
-            <p className="mt-5 leading-8 text-gray-700 dark:text-gray-300">
-              {document.intro}
-            </p>
+            <p className="legal-page__intro-text">{document.intro}</p>
           </div>
 
-          <aside
-            role="note"
-            className="mb-8 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm leading-7 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-          >
-            <strong className="block font-bold">پیش‌نویس — نیازمند بازبینی و تأیید وکیل</strong>
-            این متن برای شروع مستندسازی تهیه شده و مشاوره حقوقی یا اعلام انطباق با قوانین کشور خاصی نیست. پیش از استفاده عمومی، باید توسط مشاور حقوقی بررسی و با هویت بهره‌بردار، حوزه قضایی، قراردادهای ارائه‌دهندگان و شیوه واقعی پردازش داده‌ها تطبیق داده شود.
+          <aside role="note" className="legal-page__notice">
+            <strong className="legal-page__notice-title">
+              پیش‌نویس — نیازمند بازبینی و تأیید وکیل
+            </strong>
+            این متن برای شروع مستندسازی تهیه شده و مشاوره حقوقی یا اعلام
+            انطباق با قوانین کشور خاصی نیست. پیش از استفاده عمومی، باید توسط
+            مشاور حقوقی بررسی و با هویت بهره‌بردار، حوزه قضایی، قراردادهای
+            ارائه‌دهندگان و شیوه واقعی پردازش داده‌ها تطبیق داده شود.
           </aside>
 
-          <div className="space-y-8">
+          <div>
             {document.sections.map((section) => (
-              <section key={section.heading} className="space-y-3">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                  {section.heading}
-                </h2>
+              <section key={section.heading} className="legal-page__section">
+                <h2 className="legal-page__section-title">{section.heading}</h2>
                 {section.paragraphs.map((paragraph) => (
-                  <p
-                    key={paragraph}
-                    className="text-sm leading-8 text-gray-700 dark:text-gray-300"
-                  >
+                  <p key={paragraph} className="legal-page__paragraph">
                     {paragraph}
                   </p>
                 ))}
                 {section.bullets && (
-                  <ul className="list-disc space-y-2 pr-6 text-sm leading-8 text-gray-700 dark:text-gray-300">
+                  <ul className="legal-page__list">
                     {section.bullets.map((bullet) => (
                       <li key={bullet}>{bullet}</li>
                     ))}
@@ -234,25 +222,15 @@ export default function LegalPage({
             ))}
           </div>
 
-          <div className="mt-10 border-t border-gray-100 pt-6 text-sm dark:border-white/10">
-            <nav aria-label="اسناد حقوقی" className="flex flex-wrap gap-4">
-              <Link
-                to="/terms"
-                className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
-              >
-                شرایط استفاده
-              </Link>
-              <Link
-                to="/privacy"
-                className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
-              >
-                سیاست حریم خصوصی
-              </Link>
+          <footer className="legal-page__footer">
+            <nav aria-label="اسناد حقوقی" className="legal-page__links">
+              <Link to="/terms">شرایط استفاده</Link>
+              <Link to="/privacy">سیاست حریم خصوصی</Link>
             </nav>
-            <p className="mt-4 leading-7 text-gray-500 dark:text-gray-400">
+            <p className="legal-page__footer-text">
               برای ارسال درخواست یا پرسش، از بخش پشتیبانی داخل سامانه استفاده کنید.
             </p>
-          </div>
+          </footer>
         </article>
       </div>
     </main>
