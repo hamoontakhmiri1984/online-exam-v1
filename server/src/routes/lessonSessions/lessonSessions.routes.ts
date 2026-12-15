@@ -8,7 +8,7 @@ import {
   updateSessionSchema,
 } from '../../validation/lessonSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
 import { getSignedDownloadUrl } from '../../lib/storage';
 import { deleteUnreferencedObjects } from '../../lib/objectCleanup';
 
@@ -135,7 +135,7 @@ router.put(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.lessonSession.findUnique({
-      where: { id: requiredRouteParam(req.params.id) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
       include: withGroups,
     });
     if (!existing) throw notFound('جلسه یافت نشد');
@@ -168,7 +168,7 @@ router.put(
     assertFileKeysAllowed(req.user!, parsed.data, existing);
 
     const session = await prisma.lessonSession.update({
-      where: { id: requiredRouteParam(req.params.id) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
       data: {
         category: parsed.data.category,
         title: parsed.data.title,
@@ -203,7 +203,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { session, allowed } = await loadAccessibleSession(
-      requiredRouteParam(req.params.id),
+      requiredRouteParam(requiredRouteParam(req.params.id)),
       sub,
       role,
     );
@@ -226,7 +226,7 @@ router.get(
     const { role, sub } = req.user!;
 
     const attachment = await prisma.lessonAttachment.findUnique({
-      where: { id: requiredRouteParam(req.params.attachmentId) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.attachmentId)) },
     });
     if (!attachment) throw notFound('فایل یافت نشد');
 
@@ -248,7 +248,7 @@ router.delete(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.lessonSession.findUnique({
-      where: { id: requiredRouteParam(req.params.id) },
+      where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) },
       include: withGroups,
     });
     if (!existing) throw notFound('جلسه یافت نشد');
@@ -262,7 +262,7 @@ router.delete(
       if (!ownsEveryGroup) throw forbidden();
     }
 
-    await prisma.lessonSession.delete({ where: { id: requiredRouteParam(req.params.id) } });
+    await prisma.lessonSession.delete({ where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) } });
 
     await deleteUnreferencedObjects([
       existing.videoObjectUrl,
