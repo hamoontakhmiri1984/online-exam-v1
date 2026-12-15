@@ -438,44 +438,69 @@ test('Codespaces: production-style /api config must use the Vite proxy', () => {
 });
 
 
-test('API error payloads: only non-empty string messages are exposed', async () => {
-  const cases: Array<{ body: unknown; expected: string }> = [
-    { body: { error: { message: 'internal detail' } }, expected: 'درخواست با خطا مواجه شد (400)' },
-    { body: { error: ['invalid'] }, expected: 'درخواست با خطا مواجه شد (400)' },
-    { body: { error: '   ' }, expected: 'درخواست با خطا مواجه شد (400)' },
-    { body: { error: 'ورودی نامعتبر است' }, expected: 'ورودی نامعتبر است' },
+test('JSON, multipart and blob requests share one error fallback and preserve the error code', async () => {
+  const responseBody = {
+    code: 'PAYLOAD_TOO_LARGE',
+    error: 'حجم فایل از حد مجاز بیشتر است.',
+    maxBytes: 1024,
+  };
+  const requests = [
+    () => apiRequest('/exams'),
+    () => apiMultipartRequest('/uploads/video', fileForm()),
+    () => apiBlobRequest('/banks/import-template'),
   ];
 
-  for (const item of cases) {
-    install(() => json(400, item.body));
+  for (const request of requests) {
+    calls = [];
+    install(() => json(413, responseBody));
     await assert.rejects(
-      apiRequest('/exams'),
+      request(),
       (error: unknown) =>
         error instanceof ApiError &&
-        error.status === 400 &&
-        error.message === item.expected,
+        error.status === 413 &&
+        error.code === responseBody.code &&
+        error.message === responseBody.error &&
+        (error.body as typeof responseBody).maxBytes === 1024,
     );
   }
+
+  const fallbacks: string[] = [];
+  for (const request of requests) {
+    calls = [];
+    install(() => json(429, {}));
+    await assert.rejects(
+      request(),
+      (error: unknown) => {
+        if (!(error instanceof ApiError)) return false;
+        fallbacks.push(error.message);
+        return error.status === 429;
+      },
+    );
+  }
+  assert.equal(new Set(fallbacks).size, 1);
+  assert.equal(
+    fallbacks[0],
+    'درخواست‌های زیادی ارسال شده است. کمی بعد دوباره تلاش کنید.',
+  );
 });
 
-test('multipart and blob errors use the same safe error-message normalization', async () => {
-  install(() => json(413, { error: { message: 'private server detail' } }));
+test('API error parser ignores non-string messages and non-JSON proxy responses', async () => {
+  install(() => json(403, { error: { unexpected: true }, code: 'FORBIDDEN' }));
   await assert.rejects(
-    apiMultipartRequest('/uploads/video', fileForm()),
+    apiRequest('/exams'),
     (error: unknown) =>
       error instanceof ApiError &&
-      error.status === 413 &&
-      error.message === 'آپلود با خطا مواجه شد (413)' &&
-      typeof error.body === 'object',
+      error.code === 'FORBIDDEN' &&
+      error.message === 'برای انجام این عملیات دسترسی ندارید.',
   );
 
   calls = [];
-  install(() => json(503, { error: null }));
+  install(() => new Response('<html>proxy failure</html>', { status: 502 }));
   await assert.rejects(
-    apiBlobRequest('/banks/import-template', { fallbackMessage: 'دانلود موقتاً در دسترس نیست' }),
+    apiBlobRequest('/banks/import-template'),
     (error: unknown) =>
       error instanceof ApiError &&
-      error.status === 503 &&
-      error.message === 'دانلود موقتاً در دسترس نیست',
+      error.status === 502 &&
+      error.message === 'سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید.',
   );
 });
