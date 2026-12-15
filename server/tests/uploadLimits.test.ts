@@ -101,7 +101,7 @@ test(
         async (url) => {
           const fields = new FormData();
           fields.append('unexpected', 'value');
-  
+
           const fieldsResponse = await fetch(url, {
             method: 'POST',
             body: fields,
@@ -116,7 +116,7 @@ test(
             'LIMIT_FIELD_COUNT',
             `${uploadCase.name}: unexpected multipart field`,
           );
-  
+
           const files = new FormData();
           for (const name of ['first', 'second']) {
             files.append(
@@ -125,7 +125,7 @@ test(
               `${name}.${uploadCase.extension}`,
             );
           }
-  
+
           const filesResponse = await fetch(url, {
             method: 'POST',
             body: files,
