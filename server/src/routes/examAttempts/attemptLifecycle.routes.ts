@@ -2,33 +2,16 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { logEvent } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
-import {
-  loadAccessibleExamForAttempt,
-  isStudentInExamGroups,
-} from '../../lib/examAccess';
+import { loadAccessibleExamForAttempt, isStudentInExamGroups } from '../../lib/examAccess';
 import { lockExamForShare } from '../../lib/examLock';
 import { requireExamClientLease } from '../../lib/examClientLease';
 import { getExamWindowEndMs } from '../../lib/examTiming';
-import {
-  FINISH_GRACE_MS,
-  finalizeAttempt,
-  finalizeExpiredAttempts,
-  notifyInstructorsAboutFinish,
-} from '../../lib/attemptFinalize';
+import { FINISH_GRACE_MS, finalizeAttempt, finalizeExpiredAttempts, notifyInstructorsAboutFinish } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import {
-  examAttemptAnswersLimiter,
-  examAttemptEventLimiter,
-  examAttemptFinishLimiter,
-  examAttemptStartLimiter,
-} from '../../middleware/rateLimiters';
-import {
-  attemptEventSchema,
-  finishAttemptSchema,
-  autosaveAnswersSchema,
-} from '../../validation/attemptSchemas';
+import { examAttemptAnswersLimiter, examAttemptEventLimiter, examAttemptFinishLimiter, examAttemptStartLimiter } from '../../middleware/rateLimiters';
+import { attemptEventSchema, finishAttemptSchema, autosaveAnswersSchema } from '../../validation/attemptSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, conflict, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, conflict, requiredRouteParam } from '../../lib/errors';
 
 import { serializeAttemptWithResultSummary } from './examAttempts.service';
 
