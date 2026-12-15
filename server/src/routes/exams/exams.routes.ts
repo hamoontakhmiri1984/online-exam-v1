@@ -3,15 +3,32 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { loadAccessibleExam, examInclude } from '../../lib/examAccess';
-import { createExamSchema, updateExamSchema } from '../../validation/examSchemas';
+import {
+  createExamSchema,
+  updateExamSchema,
+} from '../../validation/examSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { withQuotaForRole } from '../../lib/quota';
 import { withExamWriteLock } from '../../lib/examLock';
-import { dashboardAttemptWhere, dashboardExamWhere, emptyDashboardSummary, serializeDashboardSummary } from './dashboardAttempts.service';
+import {
+  dashboardAttemptWhere,
+  dashboardExamWhere,
+  emptyDashboardSummary,
+  serializeDashboardSummary,
+} from './dashboardAttempts.service';
 
-import { serializeExam, assertOwnsAllGroups, assertNotInPast, updateExam } from './exams.service';
-
+import {
+  serializeExam,
+  assertOwnsAllGroups,
+  assertNotInPast,
+  updateExam,
+} from './exams.service';
 const router = Router();
 router.use(requireAuth);
 
@@ -128,7 +145,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -146,7 +163,11 @@ router.post(
     const { role, sub } = req.user!;
 
     const parsed = createExamSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     assertNotInPast(new Date(parsed.data.scheduledAt));
 
@@ -184,7 +205,7 @@ router.put(
     const { role, sub } = req.user!;
 
     const { exam: existing, allowed } = await loadAccessibleExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -192,10 +213,14 @@ router.put(
     if (!allowed) throw forbidden();
 
     const parsed = updateExamSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const exam = await updateExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       role,
       sub,
       existing,
@@ -212,7 +237,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -245,7 +270,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
@@ -289,14 +314,14 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExam(
-      requiredRouteParam(requiredRouteParam(req.params.id)),
+      requiredRouteParam(req.params.id),
       sub,
       role,
     );
     if (!exam) throw notFound('آزمون یافت نشد');
     if (!allowed) throw forbidden();
 
-    await prisma.exam.delete({ where: { id: requiredRouteParam(requiredRouteParam(req.params.id)) } });
+    await prisma.exam.delete({ where: { id: requiredRouteParam(req.params.id) } });
     res.status(204).end();
   }),
 );
