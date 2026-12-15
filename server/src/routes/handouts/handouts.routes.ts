@@ -4,24 +4,14 @@ import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { getSignedDownloadUrl } from '../../lib/storage';
 import { deleteUnreferencedObjects } from '../../lib/objectCleanup';
-import {
-  createHandoutSchema,
-  updateHandoutSchema,
-} from '../../validation/handoutSchemas';
+import { createHandoutSchema, updateHandoutSchema } from '../../validation/handoutSchemas';
 import { withQuotaLock } from '../../lib/quota';
 import { canUseObjectKeys } from '../../lib/objectKeys';
 
-import {
-  serializeHandout,
-  loadStudentGroupContext,
-  studentVisibilityWhere,
-  studentCanSeeHandout,
-  loadOwnedHandout,
-  notifyAudienceAboutHandout,
-} from './handouts.service';
+import { serializeHandout, loadStudentGroupContext, studentVisibilityWhere, studentCanSeeHandout, loadOwnedHandout, notifyAudienceAboutHandout } from './handouts.service';
 
 const router = Router();
 router.use(requireAuth);
