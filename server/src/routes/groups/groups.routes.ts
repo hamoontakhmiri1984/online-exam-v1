@@ -65,7 +65,7 @@ router.get(
       where: { id: req.params.id },
       include: withStudents,
     });
-    if (!group) return res.status(404).json({ error: 'گروه یافت نشد' });
+    if (!group) return res.status(404).json({ code: 'NOT_FOUND', error: 'گروه یافت نشد' });
 
     const { role, sub } = req.user!;
     const isOwner = role === 'Instructor' && group.instructorId === sub;
@@ -74,7 +74,7 @@ router.get(
       group.approvalStatus === 'Approved' &&
       group.students.some((s) => s.id === sub);
     if (role !== 'SuperAdmin' && !isOwner && !isMember) {
-      return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+      return res.status(403).json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
     }
 
     res.json(serializeGroup(group));
@@ -87,12 +87,13 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = createGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0].message });
+      return res.status(400).json({ code: 'INVALID_INPUT', error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است' });
 
     const isAdmin = req.user!.role === 'SuperAdmin';
     const instructorId = isAdmin ? parsed.data.instructorId : req.user!.sub;
     if (!instructorId)
       return res.status(400).json({
+        code: 'BAD_REQUEST',
         error: 'برای ساخت گروه، مدرس مسئول را انتخاب کنید.',
       });
 
@@ -106,6 +107,7 @@ router.post(
     });
     if (!instructor)
       return res.status(400).json({
+        code: 'BAD_REQUEST',
         error: 'مدرس انتخاب‌شده معتبر یا تأییدشده نیست.',
       });
 
@@ -151,17 +153,17 @@ router.put(
     const existing = await prisma.group.findUnique({
       where: { id: req.params.id },
     });
-    if (!existing) return res.status(404).json({ error: 'گروه یافت نشد' });
+    if (!existing) return res.status(404).json({ code: 'NOT_FOUND', error: 'گروه یافت نشد' });
     if (
       req.user!.role === 'Instructor' &&
       existing.instructorId !== req.user!.sub
     ) {
-      return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+      return res.status(403).json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
     }
 
     const parsed = updateGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0].message });
+      return res.status(400).json({ code: 'INVALID_INPUT', error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبر است' });
 
     const studentSet = await resolveStudentIds(
       parsed.data.studentIds,
@@ -191,12 +193,12 @@ router.delete(
     const existing = await prisma.group.findUnique({
       where: { id: req.params.id },
     });
-    if (!existing) return res.status(404).json({ error: 'گروه یافت نشد' });
+    if (!existing) return res.status(404).json({ code: 'NOT_FOUND', error: 'گروه یافت نشد' });
     if (
       req.user!.role === 'Instructor' &&
       existing.instructorId !== req.user!.sub
     ) {
-      return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+      return res.status(403).json({ code: 'FORBIDDEN', error: 'دسترسی غیرمجاز' });
     }
 
     await prisma.group.delete({ where: { id: req.params.id } });
