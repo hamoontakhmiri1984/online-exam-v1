@@ -5,12 +5,18 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { badRequest, requiredRouteParam } from '../lib/errors';
+import {
+  badRequest,
+  requiredRouteParam,
+} from '../lib/errors';
 import { extensionForImageMimeType, imageUpload } from '../lib/imageUpload';
 import { validateUploadedFile } from '../lib/uploadValidation';
 import { uploadPublicObject, getPublicObjectUrl } from '../lib/storage';
-import { SITE_CONTENT_SECTIONS, isSiteContentSection, updateSiteContentSchema } from '../validation/cmsSchemas';
-
+import {
+  SITE_CONTENT_SECTIONS,
+  isSiteContentSection,
+  updateSiteContentSchema,
+} from '../validation/cmsSchemas';
 const router = Router();
 
 router.get(
@@ -56,7 +62,7 @@ router.delete(
   '/admin/drafts/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(requiredRouteParam(req.params.section));
+    const section = requiredRouteParam(req.params.section);
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
     await prisma.siteContent.upsert({
       where: { section: draftKey(section) },
@@ -72,7 +78,7 @@ router.post(
   '/admin/publish/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(requiredRouteParam(req.params.section));
+    const section = requiredRouteParam(req.params.section);
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
 
     const rows = await prisma.siteContent.findMany();
@@ -109,7 +115,7 @@ router.post(
   '/admin/unpublish/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(requiredRouteParam(req.params.section));
+    const section = requiredRouteParam(req.params.section);
     if (!isSiteContentSection(section)) throw badRequest('بخش نامعتبره');
 
     await prisma.siteContent.upsert({
@@ -163,13 +169,17 @@ router.put(
   '/admin/:section',
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
-    const section = requiredRouteParam(requiredRouteParam(req.params.section));
+    const section = requiredRouteParam(req.params.section);
     if (!isSiteContentSection(section)) {
       throw badRequest('بخش نامعتبره');
     }
 
     const parsed = updateSiteContentSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
+    }
 
     const data = parsed.data.data as Prisma.InputJsonValue;
 
@@ -187,7 +197,7 @@ router.post(
   imageUpload.single('file'),
   validateUploadedFile('image'),
   asyncHandler(async (req, res) => {
-    const section = requiredRouteParam(requiredRouteParam(req.params.section));
+    const section = requiredRouteParam(req.params.section);
     if (!isSiteContentSection(section)) {
       throw badRequest('بخش نامعتبره');
     }
