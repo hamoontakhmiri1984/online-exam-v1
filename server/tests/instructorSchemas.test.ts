@@ -6,16 +6,21 @@ import {
   instructorStatusQuerySchema,
 } from '../src/validation/instructorSchemas';
 
-test('instructor status query defaults missing and empty values to Pending', () => {
+test(
+  'instructor status query defaults missing and empty values to Pending',
+  () => {
   assert.deepEqual(instructorStatusQuerySchema.parse({}), {
     status: 'Pending',
   });
-  assert.deepEqual(instructorStatusQuerySchema.parse({ status: '' }), {
-    status: 'Pending',
-  });
-});
+    assert.deepEqual(instructorStatusQuerySchema.parse({ status: '' }), {
+      status: 'Pending',
+    });
+  },
+);
 
-test('instructor status query accepts only supported approval statuses', () => {
+test(
+  'instructor status query accepts only supported approval statuses',
+  () => {
   for (const status of ['Pending', 'Approved', 'Rejected']) {
     assert.equal(instructorStatusQuerySchema.parse({ status }).status, status);
   }
@@ -24,11 +29,12 @@ test('instructor status query accepts only supported approval statuses', () => {
     instructorStatusQuerySchema.safeParse({ status: 'Suspended' }).success,
     false,
   );
-  assert.equal(
-    instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
-    false,
-  );
-});
+    assert.equal(
+      instructorStatusQuerySchema.safeParse({ status: ['Pending'] }).success,
+      false,
+    );
+  },
+);
 
 test('instructor id params require a non-empty bounded string', () => {
   assert.deepEqual(instructorIdParamsSchema.parse({ id: 'user_123' }), {
