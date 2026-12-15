@@ -439,44 +439,62 @@ test('HTTP auth entry: successful lookups count toward the limit and unavailable
 });
 
 
-test('HTTP parser errors return stable 400 and 413 codes without exposing parser internals', async (t) => {
-  const { load } = setup();
-  const { errorHandler } = load('middleware/errorHandler.ts');
-  const oversizedJson = Object.assign(new Error('body too large /private'), {
-    type: 'entity.too.large',
-    status: 413,
-  });
-  const invalidJson = Object.assign(new SyntaxError('unexpected token /private'), {
-    type: 'entity.parse.failed',
-    status: 400,
-  });
-  const oversizedFile = Object.assign(new Error('file too large /private'), {
-    code: 'LIMIT_FILE_SIZE',
-  });
-  const tooManyFiles = Object.assign(new Error('too many files /private'), {
-    code: 'LIMIT_FILE_COUNT',
-  });
-  const errors = [oversizedJson, invalidJson, oversizedFile, tooManyFiles];
-  const app = express();
-  app.post('/:index', (req, _res, next) => {
-    const error = errors[Number(req.params.index)];
-    next(error);
-  });
-  app.use(errorHandler);
-  const request = await listen(t, app);
-  const expected = [
-    [413, 'PAYLOAD_TOO_LARGE'],
-    [400, 'INVALID_JSON'],
-    [413, 'PAYLOAD_TOO_LARGE'],
-    [400, 'UPLOAD_LIMIT_EXCEEDED'],
-  ];
+test(
+  'HTTP parser errors return stable 400 and 413 codes without exposing parser internals',
+  async (t) => {
+    const { load } = setup();
+    const { errorHandler } = load('middleware/errorHandler.ts');
+    const oversizedJson = Object.assign(
+      new Error('body too large /private'),
+      {
+        type: 'entity.too.large',
+        status: 413,
+      },
+    );
+    const invalidJson = Object.assign(
+      new SyntaxError('unexpected token /private'),
+      {
+        type: 'entity.parse.failed',
+        status: 400,
+      },
+    );
+    const oversizedFile = Object.assign(
+      new Error('file too large /private'),
+      {
+        code: 'LIMIT_FILE_SIZE',
+      },
+    );
+    const tooManyFiles = Object.assign(
+      new Error('too many files /private'),
+      {
+        code: 'LIMIT_FILE_COUNT',
+      },
+    );
+    const errors = [oversizedJson, invalidJson, oversizedFile, tooManyFiles];
+    const app = express();
+    app.post('/:index', (req, _res, next) => {
+      const error = errors[Number(req.params.index)];
+      next(error);
+    });
+    app.use(errorHandler);
+    const request = await listen(t, app);
+    const expected = [
+      [413, 'PAYLOAD_TOO_LARGE'],
+      [400, 'INVALID_JSON'],
+      [413, 'PAYLOAD_TOO_LARGE'],
+      [400, 'UPLOAD_LIMIT_EXCEEDED'],
+    ];
 
-  for (let index = 0; index < expected.length; index += 1) {
-    const response = await request('/' + index);
-    assert.equal(response.status, expected[index][0]);
-    const body = await response.json();
-    assert.equal(body.code, expected[index][1]);
-    assert.match(body.error, /[\u0600-\u06ff]/);
-    assert.doesNotMatch(JSON.stringify(body), /private|unexpected token|body too large/);
-  }
-});
+    for (let index = 0; index < expected.length; index += 1) {
+      const response = await request('/' + index);
+      assert.equal(response.status, expected[index][0]);
+      const body = await response.json();
+      assert.equal(body.code, expected[index][1]);
+      assert.match(body.error, /[\u0600-\u06ff]/);
+      assert.doesNotMatch(
+        JSON.stringify(body),
+        /private|unexpected token|body too large/,
+      );
+    }
+  },
+);
