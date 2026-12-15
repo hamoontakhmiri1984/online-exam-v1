@@ -17,10 +17,7 @@ test('instructor status query defaults missing and empty values to Pending', () 
 
 test('instructor status query accepts only supported approval statuses', () => {
   for (const status of ['Pending', 'Approved', 'Rejected']) {
-    assert.equal(
-      instructorStatusQuerySchema.parse({ status }).status,
-      status,
-    );
+    assert.equal(instructorStatusQuerySchema.parse({ status }).status, status);
   }
 
   assert.equal(
