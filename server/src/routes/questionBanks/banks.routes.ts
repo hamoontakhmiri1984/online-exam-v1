@@ -2,12 +2,9 @@ import { parseListQuery } from '../../lib/listPagination';
 import { Router } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import {
-  createQuestionBankSchema,
-  updateQuestionBankSchema,
-} from '../../validation/questionBankSchemas';
+import { createQuestionBankSchema, updateQuestionBankSchema } from '../../validation/questionBankSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { buildQuestionImportTemplate } from '../../lib/questionExcel';
 
 import { serializeBank, loadOwnedBank } from './questionBanks.service';
