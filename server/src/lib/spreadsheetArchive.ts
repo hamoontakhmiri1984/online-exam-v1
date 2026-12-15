@@ -17,7 +17,11 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, byte) => {
 });
 function crc32(bytes: Buffer): number {
   let crc = 0xffffffff;
-  for (const byte of bytes) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ byte) & 255];
+  for (const byte of bytes) {
+    const tableValue = CRC_TABLE[(crc ^ byte) & 255];
+    if (tableValue === undefined) throw new Error('Invalid CRC table index');
+    crc = (crc >>> 8) ^ tableValue;
+  }
   return (crc ^ 0xffffffff) >>> 0;
 }
 
@@ -163,7 +167,9 @@ export function validateXlsxArchive(buffer: Buffer): void {
   if (cursor !== end) invalid();
   ranges.sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < ranges.length; i++) {
-    if (ranges[i][0] < ranges[i - 1][1]) invalid();
+    const current = ranges[i];
+    const previous = ranges[i - 1];
+    if (!current || !previous || current[0] < previous[1]) invalid();
   }
   if (
     !names.has('[Content_Types].xml') ||
