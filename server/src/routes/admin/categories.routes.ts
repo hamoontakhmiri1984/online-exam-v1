@@ -2,10 +2,18 @@ import { Router } from 'express';
 
 import { asyncHandler } from '../../lib/asyncHandler';
 import { badRequest, requiredRouteParam } from '../../lib/errors';
-import { listCategoriesForAdmin, adminCreateCategory, approveCategory, deleteOrRejectCategory, renameCategory } from '../../lib/categories';
-import { proposeCategorySchema, renameCategorySchema } from '../../validation/categorySchemas';
+import {
+  listCategoriesForAdmin,
+  adminCreateCategory,
+  approveCategory,
+  deleteOrRejectCategory,
+  renameCategory,
+} from '../../lib/categories';
+import {
+  proposeCategorySchema,
+  renameCategorySchema,
+} from '../../validation/categorySchemas';
 import type { CategoryStatus } from '@prisma/client';
-
 const router = Router();
 
 router.get(
@@ -35,7 +43,7 @@ router.post(
 router.post(
   '/:id/approve',
   asyncHandler(async (req, res) => {
-    res.json(await approveCategory(requiredRouteParam(requiredRouteParam(req.params.id))));
+    res.json(await approveCategory(requiredRouteParam(req.params.id)));
   }),
 );
 
@@ -46,14 +54,14 @@ router.patch(
     if (!parsed.success) {
       throw badRequest(parsed.error.issues[0]?.message ?? 'ورودی نامعتبره');
     }
-    res.json(await renameCategory(requiredRouteParam(requiredRouteParam(req.params.id)), parsed.data.name));
+    res.json(await renameCategory(requiredRouteParam(req.params.id), parsed.data.name));
   }),
 );
 
 router.delete(
   '/:id',
   asyncHandler(async (req, res) => {
-    await deleteOrRejectCategory(requiredRouteParam(requiredRouteParam(req.params.id)));
+    await deleteOrRejectCategory(requiredRouteParam(req.params.id));
     res.status(204).send();
   }),
 );
