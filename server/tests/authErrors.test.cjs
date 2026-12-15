@@ -438,7 +438,6 @@ test('HTTP auth entry: successful lookups count toward the limit and unavailable
   assert.equal((await request('/entry')).status, 503);
 });
 
-
 test(
   'HTTP parser errors return stable 400 and 413 codes without exposing parser internals',
   async (t) => {
