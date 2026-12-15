@@ -9,7 +9,7 @@ import {
   bulkQuestionsSchema,
 } from '../../validation/questionSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import {
@@ -31,7 +31,7 @@ router.get(
   '/:bankId/questions/export',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -72,7 +72,7 @@ router.get(
   '/:bankId/questions',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -118,7 +118,7 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -138,7 +138,7 @@ router.post(
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -182,7 +182,7 @@ router.post(
   validateUploadedFile('spreadsheet'),
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(req.params.bankId), sub, role);
+    const { bank, allowed } = await loadOwnedBank(requiredRouteParam(requiredRouteParam(req.params.bankId)), sub, role);
     if (!bank) throw notFound('بانک سوال یافت نشد');
     if (!allowed) throw forbidden();
 
@@ -227,8 +227,8 @@ router.put(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { bank, allowed, question } = await loadOwnedQuestion(
-      requiredRouteParam(req.params.bankId),
-      requiredRouteParam(req.params.id),
+      requiredRouteParam(requiredRouteParam(req.params.bankId)),
+      requiredRouteParam(requiredRouteParam(req.params.id)),
       sub,
       role,
     );
@@ -254,8 +254,8 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { bank, allowed, question } = await loadOwnedQuestion(
-      requiredRouteParam(req.params.bankId),
-      requiredRouteParam(req.params.id),
+      requiredRouteParam(requiredRouteParam(req.params.bankId)),
+      requiredRouteParam(requiredRouteParam(req.params.id)),
       sub,
       role,
     );
