@@ -3,25 +3,13 @@ import { instructorOwnsAllSessionGroups } from './lessonSessions.access';
 
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
-import {
-  createSessionSchema,
-  updateSessionSchema,
-} from '../../validation/lessonSchemas';
+import { createSessionSchema, updateSessionSchema } from '../../validation/lessonSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest, requiredRouteParam, requiredRouteParam } from '../../lib/errors';
+import { notFound, forbidden, badRequest, requiredRouteParam } from '../../lib/errors';
 import { getSignedDownloadUrl } from '../../lib/storage';
 import { deleteUnreferencedObjects } from '../../lib/objectCleanup';
 
-import {
-  serializeSession,
-  withGroups,
-  sessionOrder,
-  videoToDbFields,
-  assertFileKeysAllowed,
-  assertGroupsExist,
-  ownedGroupIds,
-  loadAccessibleSession,
-} from './lessonSessions.service';
+import { serializeSession, withGroups, sessionOrder, videoToDbFields, assertFileKeysAllowed, assertGroupsExist, ownedGroupIds, loadAccessibleSession } from './lessonSessions.service';
 
 const router = Router();
 router.use(requireAuth);
