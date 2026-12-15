@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Users, Plus, XCircle, AlertTriangle } from 'lucide-react';
 import {
   getGroupsPage,
@@ -12,8 +13,9 @@ import { getCurrentUser } from '../../api/authApi';
 import { ApiError } from '../../lib/apiClient';
 import { getStudents, type Student } from '../../api/studentApi';
 import { getRemainingGroupQuota } from '../../api/subscriptionApi';
-import { getAdminInstructors, type InstructorSummary } from '../../api/adminInstructorApi';
+import { getAdminInstructors } from '../../api/adminInstructorApi';
 import { collectListPages } from '../../lib/listPagination';
+import { queryKeys } from '../../lib/queryKeys';
 import usePagedCrud from '../../hooks/usePagedCrud';
 import ListPagination from '../../components/ListPagination/ListPagination';
 import useGroupFormModal from '../../hooks/useGroupFormModal';
@@ -54,34 +56,37 @@ function GroupsPage() {
       ? groups
       : groups.filter((g) => g.instructorId === currentUser?.id);
 
-  const [allStudents, setAllStudents] = useState<Student[]>([]);
-  const [instructors, setInstructors] = useState<InstructorSummary[]>([]);
-  const [instructorsLoading, setInstructorsLoading] = useState(isAdmin);
-  const [instructorsError, setInstructorsError] = useState('');
+  const [instructorsNotice, setInstructorsNotice] = useState('');
+  const [instructorsQueryErrorDismissed, setInstructorsQueryErrorDismissed] = useState(false);
+
+  const instructorsQuery = useQuery({
+    queryKey: queryKeys.groups.approvedInstructors,
+    queryFn: () =>
+      collectListPages((query) => getAdminInstructors(query, 'Approved', 'name')),
+    enabled: isAdmin,
+    staleTime: 60_000,
+  });
+  const studentsQuery = useQuery({
+    queryKey: queryKeys.groups.students(currentUser?.id ?? 'anonymous'),
+    queryFn: getStudents,
+    enabled: !isAdmin && Boolean(currentUser?.id),
+    staleTime: 60_000,
+  });
+
+  const instructors = instructorsQuery.data ?? [];
+  const instructorsLoading = isAdmin && instructorsQuery.isPending;
+  const queryInstructorsError =
+    isAdmin && instructorsQuery.isError && !instructorsQueryErrorDismissed
+      ? instructorsQuery.error instanceof Error
+        ? instructorsQuery.error.message
+        : 'دریافت فهرست مدرس‌ها ناموفق بود.'
+      : '';
+  const instructorsError = instructorsNotice || queryInstructorsError;
+  const students: Student[] = studentsQuery.data ?? [];
 
   useEffect(() => {
-    let active = true;
-    if (isAdmin) {
-      setInstructorsLoading(true);
-      collectListPages((query) => getAdminInstructors(query, 'Approved', 'name'))
-        .then((items) => {
-          if (active) setInstructors(items);
-        })
-        .catch((error) => {
-          if (active) setInstructorsError(error instanceof Error ? error.message : 'دریافت فهرست مدرس‌ها ناموفق بود.');
-        })
-        .finally(() => {
-          if (active) setInstructorsLoading(false);
-        });
-    } else {
-      getStudents()
-        .then((items) => { if (active) setAllStudents(items); })
-        .catch(() => { if (active) setAllStudents([]); });
-    }
-    return () => { active = false; };
-  }, [isAdmin]);
-
-  const students = allStudents;
+    setInstructorsQueryErrorDismissed(false);
+  }, [instructorsQuery.errorUpdatedAt]);
 
   const [deleteTarget, setDeleteTarget] = useState<Group | null>(null);
   const [copiedGroupId, setCopiedGroupId] = useState<string | null>(null);
@@ -127,7 +132,7 @@ function GroupsPage() {
 
   async function openAddModal() {
     if (isAdmin && (instructorsLoading || instructors.length === 0)) {
-      setInstructorsError(instructorsLoading
+      setInstructorsNotice(instructorsLoading
         ? 'فهرست مدرس‌ها هنوز دریافت نشده است.'
         : 'برای ساخت گروه، دست‌کم یک مدرس تأییدشده لازم است.');
       return;
@@ -156,7 +161,10 @@ function GroupsPage() {
           message={instructorsError}
           tone="warning"
           icon={AlertTriangle}
-          onDismiss={() => setInstructorsError('')}
+          onDismiss={() => {
+            setInstructorsNotice('');
+            setInstructorsQueryErrorDismissed(true);
+          }}
         />
       )}
       {codeError && (

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getAuthToken } from '../lib/apiClient';
+import { queryClient } from '../lib/queryClient';
 import { bootstrapSession, getCurrentUser, logout as logoutRequest, subscribeToAuth, type User } from '../api/authApi';
 import { isTabLoginActive, shouldRestoreSessionOnLoad } from '../api/auth/auth.tabSession';
 type SessionState = 'loading' | 'ready' | 'unavailable';
@@ -17,7 +18,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [sessionState, setSessionState] = useState<SessionState>(
     () => restoreSessionOnMount ? 'loading' : 'ready'
   );
+  const previousUserId = useRef(user?.id ?? null);
   useEffect(() => subscribeToAuth(currentUser => {
+    const nextUserId = currentUser?.id ?? null;
+    if (previousUserId.current !== nextUserId) queryClient.clear();
+    previousUserId.current = nextUserId;
     setUser(currentUser);
     if (currentUser && getAuthToken()) setSessionState('ready');
   }), []);
@@ -70,7 +75,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => { active = false; window.clearTimeout(timer); };
   }, [sessionState, initializeSession]);
   const retrySession = useCallback(() => { void initializeSession(() => true); }, [initializeSession]);
-  function logout(): void { logoutRequest(); }
+  function logout(): void { queryClient.clear(); logoutRequest(); }
   const value = useMemo<AuthContextValue>(() => ({ user, isAuthenticated: user !== null, isSessionReady: sessionState === 'ready', isSessionUnavailable: sessionState === 'unavailable', retrySession, logout }), [user, sessionState, retrySession]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -23,7 +23,8 @@
     "react-router-dom": "^7.18.5",
     "recharts": "^2.13.0",
     "socket.io-client": "^4.8.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "@tanstack/react-query": "5.108.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
