@@ -17,7 +17,13 @@ const labels: Record<QuestionDifficulty, string> = {
 function takeRandom<T>(items: T[], count: number): T[] {
   for (let index = 0; index < count; index++) {
     const swap = randomInt(index, items.length);
-    [items[index], items[swap]] = [items[swap], items[index]];
+    const current = items[index];
+    const target = items[swap];
+    if (current === undefined || target === undefined) {
+      throw new Error('Shuffle index is outside the item array');
+    }
+    items[index] = target;
+    items[swap] = current;
   }
   return items.slice(0, count);
 }

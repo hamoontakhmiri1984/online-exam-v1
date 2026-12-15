@@ -3,7 +3,12 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest, forbidden, notFound } from '../../lib/errors';
+import {
+  badRequest,
+  forbidden,
+  notFound,
+  requiredRouteParam,
+} from '../../lib/errors';
 
 import { loadAccessibleExam } from '../../lib/examAccess';
 
@@ -14,7 +19,6 @@ import {
   importBankQuestionsToExam,
   type ImportedExamQuestion,
 } from './questionBankImport.service';
-
 const router = Router({
   mergeParams: true,
 });
@@ -41,7 +45,7 @@ router.post(
     const { sub, role } = req.user!;
 
     const { exam, allowed } = await loadAccessibleExam(
-      req.params.examId,
+      requiredRouteParam(req.params.examId),
       sub,
       role,
     );
@@ -59,7 +63,9 @@ router.post(
     const parsed = addBankQuestionsToExamSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     // Bank imports retain source identity and do not consume the question quota twice.

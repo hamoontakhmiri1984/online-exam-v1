@@ -1,3 +1,4 @@
+import { requiredRouteParam } from '../../lib/errors';
 import { readCreationPolicy } from '../../lib/approvalPolicy';
 import { parseListQuery } from '../../lib/listPagination';
 import { Router } from 'express';
@@ -16,7 +17,6 @@ import {
   serializeGroup,
   withStudents,
 } from './groups.service';
-
 const router = Router();
 
 router.get(
@@ -62,7 +62,7 @@ router.get(
   '/:id',
   asyncHandler(async (req, res) => {
     const group = await prisma.group.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
       include: withStudents,
     });
     if (!group) return res.status(404).json({ error: 'گروه یافت نشد' });
@@ -87,7 +87,9 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = createGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0].message });
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      });
 
     const isAdmin = req.user!.role === 'SuperAdmin';
     const instructorId = isAdmin ? parsed.data.instructorId : req.user!.sub;
@@ -149,7 +151,7 @@ router.put(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.group.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) return res.status(404).json({ error: 'گروه یافت نشد' });
     if (
@@ -161,7 +163,9 @@ router.put(
 
     const parsed = updateGroupSchema.safeParse(req.body);
     if (!parsed.success)
-      return res.status(400).json({ error: parsed.error.issues[0].message });
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      });
 
     const studentSet = await resolveStudentIds(
       parsed.data.studentIds,
@@ -170,7 +174,7 @@ router.put(
     );
 
     const group = await prisma.group.update({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
       data: {
         name: parsed.data.name,
         category: parsed.data.category,
@@ -189,7 +193,7 @@ router.delete(
   requireRole('Instructor', 'SuperAdmin'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.group.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) return res.status(404).json({ error: 'گروه یافت نشد' });
     if (
@@ -199,7 +203,9 @@ router.delete(
       return res.status(403).json({ error: 'دسترسی غیرمجاز' });
     }
 
-    await prisma.group.delete({ where: { id: req.params.id } });
+    await prisma.group.delete({
+      where: { id: requiredRouteParam(req.params.id) },
+    });
     res.status(204).end();
   }),
 );

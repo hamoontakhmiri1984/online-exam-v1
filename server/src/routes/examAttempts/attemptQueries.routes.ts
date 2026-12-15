@@ -4,7 +4,12 @@ import { loadAccessibleExamForAttempt } from '../../lib/examAccess';
 import { finalizeExpiredAttempts } from '../../lib/attemptFinalize';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound, forbidden, badRequest } from '../../lib/errors';
+import {
+  notFound,
+  forbidden,
+  badRequest,
+  requiredRouteParam,
+} from '../../lib/errors';
 import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
 import {
@@ -12,7 +17,6 @@ import {
   serializeAttemptWithResultSummary,
 } from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
-
 function parseAttemptNumber(value: unknown): number | undefined {
   if (value === undefined) return undefined;
   if (
@@ -34,7 +38,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      req.params.examId,
+      requiredRouteParam(req.params.examId),
       sub,
       role,
     );
@@ -117,7 +121,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      req.params.examId,
+      requiredRouteParam(req.params.examId),
       sub,
       role,
     );
@@ -191,7 +195,7 @@ router.get(
     const { sub } = req.user!;
     const requestedAttemptNumber = parseAttemptNumber(req.query.attemptNumber);
     const { exam, allowed } = await loadAccessibleExamForAttempt(
-      req.params.examId,
+      requiredRouteParam(req.params.examId),
       sub,
       'Student',
     );

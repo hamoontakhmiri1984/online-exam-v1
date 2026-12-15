@@ -18,7 +18,6 @@ import { setRefreshCookie } from '../../../lib/authTokens';
 import { serializeMe } from '../auth.helpers';
 
 import { linkGoogleAccount, loginWithGoogle } from './google.service';
-
 const router = Router();
 
 router.post(
@@ -60,7 +59,9 @@ router.post(
     const parsed = googleAuthSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     try {
@@ -86,7 +87,9 @@ router.post(
     const parsed = googleAuthSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     try {

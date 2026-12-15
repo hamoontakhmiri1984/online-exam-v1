@@ -74,8 +74,9 @@ async function incrementQuestionRevision(
     WHERE "id" = ${examId}
     RETURNING "questionsRevision"
   `;
-  if (rows.length === 0) throw notFound('آزمون یافت نشد');
-  return rows[0].questionsRevision - 1;
+  const row = rows[0];
+  if (!row) throw notFound('آزمون یافت نشد');
+  return row.questionsRevision - 1;
 }
 
 const MAX_ORDER_ATTEMPTS = 3;

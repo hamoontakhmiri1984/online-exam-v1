@@ -2,7 +2,7 @@ import { Router } from 'express';
 
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest } from '../../lib/errors';
+import { badRequest, requiredRouteParam } from '../../lib/errors';
 import { prepareQuotaGuard } from '../../lib/quota';
 
 import {
@@ -20,7 +20,6 @@ import {
   serializeExamQuestion,
   updateExamQuestion,
 } from './examQuestions.service';
-
 const router = Router({
   mergeParams: true,
 });
@@ -33,13 +32,19 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(req.params.examId, sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = createQuestionSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     // Quota checks and creation must share the instructor-locked transaction.
@@ -59,13 +64,19 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(req.params.examId, sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = bulkQuestionsSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const quotaGuard =
@@ -88,18 +99,24 @@ router.put(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(req.params.examId, sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
     const parsed = updateQuestionSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const question = await updateExamQuestion(
       exam.id,
-      req.params.questionId,
+      requiredRouteParam(req.params.questionId),
       parsed.data,
     );
 
@@ -112,10 +129,17 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
 
-    const exam = await loadExamOrThrow(req.params.examId, sub, role);
+    const exam = await loadExamOrThrow(
+      requiredRouteParam(req.params.examId),
+      sub,
+      role,
+    );
     assertExamQuestionsEditable(exam);
 
-    await deleteExamQuestion(exam.id, req.params.questionId);
+    await deleteExamQuestion(
+      exam.id,
+      requiredRouteParam(req.params.questionId),
+    );
 
     return res.status(204).end();
   }),
