@@ -21,7 +21,7 @@ import {
 
 import { asyncHandler } from '../../lib/asyncHandler';
 
-import { AppError, badRequest } from '../../lib/errors';
+import { AppError, badRequest, requiredRouteParam } from '../../lib/errors';
 
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
@@ -99,7 +99,7 @@ router.patch(
     const parsed = updateMeSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
     }
 
     const user = await prisma.user.update({
@@ -212,7 +212,7 @@ router.post(
     const parsed = changePasswordSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
     }
 
     const { currentPassword, newPassword } = parsed.data;
@@ -283,7 +283,7 @@ router.post(
     const parsed = onboardingSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0].message);
+      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
     }
 
     const existing = await prisma.user.findUnique({
