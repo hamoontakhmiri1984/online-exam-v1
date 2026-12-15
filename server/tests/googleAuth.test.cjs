@@ -94,6 +94,9 @@ function setup({
     '../../../lib/approvalPolicy': {
       readCreationPolicy: async () => ({ requireInstructorApproval: approval }),
     },
+    '../../../lib/legalDocuments': {
+      CURRENT_LEGAL_DOCUMENT_VERSION: 'draft-2026-12-15',
+    },
     '../../../lib/authTokens': {
       issueTokenPair: async () => {
         calls.issued++;
@@ -137,6 +140,8 @@ test('new Google identity requires explicit registration; token is verified agai
   assert.equal(s.calls.verified, 2);
   assert.equal(s.user().email, 'user@example.com');
   assert.equal(s.user().role, 'Student');
+  assert.ok(s.user().legalConsentAcceptedAt instanceof Date);
+  assert.equal(s.user().legalConsentVersion, 'draft-2026-12-15');
   assert.ok(s.user().emailVerifiedAt);
 });
 for (const approval of [true, false])
