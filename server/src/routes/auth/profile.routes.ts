@@ -40,7 +40,6 @@ import {
 import { notifyUser } from '../../lib/notifications';
 
 import { serializeMe } from './auth.helpers';
-
 const router = Router();
 
 type MeUser = Parameters<typeof serializeMe>[0] & {
@@ -99,7 +98,9 @@ router.patch(
     const parsed = updateMeSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const user = await prisma.user.update({
@@ -212,7 +213,9 @@ router.post(
     const parsed = changePasswordSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const { currentPassword, newPassword } = parsed.data;
@@ -283,7 +286,9 @@ router.post(
     const parsed = onboardingSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
+      throw badRequest(
+        parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است',
+      );
     }
 
     const existing = await prisma.user.findUnique({
