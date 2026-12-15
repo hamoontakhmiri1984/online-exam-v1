@@ -43,6 +43,8 @@ for (const kind of ['phone', 'email'] as const) test(`signup ${kind}: validation
   await expect(page.getByRole('button', { name: /من دانشجو هستم/ })).toHaveAttribute('aria-pressed', 'true');
   const consent = page.locator('#signup-legal-consent');
   await expect(consent).toBeVisible();
+  await expect(page.getByRole('link', { name: 'مطالعه شرایط استفاده' })).toHaveAttribute('href', '/terms');
+  await expect(page.getByRole('link', { name: 'مطالعه سیاست حریم خصوصی' })).toHaveAttribute('href', '/privacy');
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   await expect(page.locator('#signup-consent-error')).toHaveText('برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است');
   expect(registrations).toBe(0);
