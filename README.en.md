@@ -1,15 +1,68 @@
 # Online Exam Platform
 
-A bilingual (Persian-first) exam-management application with a React/Vite client, Express/Prisma API, PostgreSQL, Redis, and MinIO. The `main` branch is the stable release branch; make changes on a separate branch and merge only after CI passes.
+A Persian-first online examination platform for instructors, students, and administrators. Create question banks and timed exams, run reliable exam sessions, and review results through a role-based web application.
 
-## Requirements
+> **Project status:** actively developed. The public Persian terms and privacy pages are drafts and require legal review before production use.
+
+[Read the Persian README](README.md)
+
+## Features
+
+- Role-based workspaces for administrators, instructors, and students.
+- Question-bank management, exam authoring, scheduling, and configurable grading.
+- Timed exam sessions with server-authoritative start, expiry, autosave, and finalization.
+- Immutable question snapshots and revision-aware answer saving.
+- Exam history, scoring, results, reporting, and instructor subscription management.
+- OTP and password authentication, optional Google authentication, and protected sessions.
+- File storage through an S3-compatible API (MinIO in local development).
+- Real-time communication with Socket.IO and operational metrics.
+- Zarinpal checkout with server-side payment verification and reconciliation.
+- Persian-first, right-to-left interface with automated unit, integration, accessibility, and browser tests.
+
+## Technology stack
+
+| Area | Technology |
+|---|---|
+| Client | React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router |
+| API | Node.js 26, Express 4, TypeScript, Zod |
+| Database | PostgreSQL 16, Prisma 5 |
+| Coordination | Redis 6, Socket.IO 4 |
+| File storage | S3-compatible storage, MinIO for development |
+| Payments | Zarinpal |
+| Quality and delivery | Docker Compose, GitHub Actions, Playwright, axe |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser: React application] -->|HTTPS / JSON| API[Express API]
+    Browser <-->|Socket.IO| API
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    API --> Storage[(S3 / MinIO)]
+    API -->|Create and verify checkout| Zarinpal[Zarinpal gateway]
+    Zarinpal -->|Payment callback| API
+```
+
+The application is maintained as a modular monolith. PostgreSQL is the source of truth for users, exams, attempts, results, and payments. Redis supports sessions, rate limits, and active-attempt coordination. The API remains authoritative for exam timing and grading.
+
+## Screenshots
+
+Screenshots will be added after the visual direction is finalized.
+
+| Public landing page | Sign-in and registration | Student exam runner |
+|---|---|---|
+| _Screenshot placeholder_ | _Screenshot placeholder_ | _Screenshot placeholder_ |
+
+## Quick start
+
+### Requirements
 
 - Node.js 26 and npm
 - Docker Engine with Docker Compose
-- PostgreSQL 16, Redis 7, and MinIO (started by the local Compose file)
 - `ffmpeg` / `ffprobe` for supported media processing
 
-## Quick start (GitHub Codespaces / local)
+### Local development or GitHub Codespaces
 
 ```bash
 git clone https://github.com/hamoontakhmiri1984/online-exam-v1.git
@@ -17,14 +70,25 @@ cd online-exam-v1
 node scripts/setup-local.cjs
 npm ci
 docker compose up -d postgres redis redis-replica minio minio-init
+```
+
+Start the API in the first terminal:
+
+```bash
 npm run dev -w server
 ```
 
-In a second terminal run `npm run dev -w client`. Codespaces users can use `bash scripts/start-codespace.sh` for the backend; do not run two backend instances at the same time. The frontend proxies API requests to port 4000. Keep PostgreSQL, Redis, MinIO, and other internal service ports private.
+Start the Vite client in a second terminal:
 
-**Spreadsheet dependency:** The pinned SheetJS Community Edition `xlsx@0.20.3` is installed with npm from the official, versioned SheetJS CDN package tarball, rather than copied from a `vendor/` folder. The public npm registry's `xlsx@0.18.5` is outdated and must not be used as an automatic replacement. `npm ci` installs the pinned lockfile and verifies its SHA-512 integrity.
+```bash
+npm run dev -w client
+```
 
-## Tests and quality gates
+The server's `predev` hook runs Prisma generation and migrations. Codespaces users may use `bash scripts/start-codespace.sh` to start the backend; do not start a second backend instance on the same port. Keep PostgreSQL, Redis, and MinIO ports private.
+
+The pinned SheetJS Community Edition `xlsx@0.20.3` dependency is installed from the official versioned SheetJS CDN package tarball. Keep the lockfile integrity data intact; do not replace it with the outdated public npm registry release.
+
+## Quality checks
 
 ```bash
 npm run build -w client
@@ -38,36 +102,21 @@ npm run format:check -w server
 npm run test:e2e -w client
 ```
 
-The server integration tests require a separate migrated test database and Redis; follow the test environment instructions in [the original Persian README](README.md). The CI workflow also checks Docker Compose, production TLS, access-control, dependency audit, upload behavior, and the initial frontend transfer budget.
+Server integration tests use a separate test database and Redis. Review the [Persian Codespaces guide](docs/CODESPACE-START.fa.md) and [operations guide](docs/OPERATIONS.fa.md) before deployment.
 
-## Exam anti-cheating and security
+## Security and exam integrity
 
-- The **server** controls exam start time, expiry, answer revisions, grading, and attempt completion.
-- A per-exam, per-student Redis lease restricts an active attempt to **one browser-tab client identifier**. The client stores an opaque identifier in `sessionStorage` so an ordinary reload can resume. The server atomically validates it on start, autosave, finish, event submission, and active-attempt retrieval. A competing tab receives HTTP **409**.
-- During an active exam, browser visibility changes and fullscreen exits are reported to the server and stored as timestamped audit events. These are indications for an instructor's review, **not proof of cheating**. Browser signals can be blocked or altered by a determined user, so a web app cannot promise foolproof detection.
-- If the browser tab is irrecoverably lost, the remaining attempt may need to expire; do not clear the student tab's session storage during an active exam.
-- The Redis session store intentionally **fails closed with HTTP 503** when unavailable. This indicates service unavailability, not a user authentication failure. Do not disable the security checks to suppress a 503.
-- Refresh tokens use HttpOnly cookies. Deploy only behind HTTPS and keep all credentials in environment secrets, not in the Git repository.
+- The server controls exam deadlines, answer revisions, scoring, and attempt completion.
+- A per-exam, per-student Redis lease limits an active attempt to one browser-tab client identifier. A competing tab is rejected with HTTP 409.
+- Browser visibility and fullscreen events are audit signals for instructor review, not proof of cheating.
+- Session-dependent operations fail closed with HTTP 503 when Redis is unavailable.
+- Refresh tokens use HttpOnly cookies. Deploy behind HTTPS and keep credentials in environment secrets.
+- A Redis replica is asynchronous replication, not automatic failover. Use Sentinel or a managed Redis service with promotion and client reconnection before claiming high availability.
 
-## Redis replica
+## Legal documents
 
-Both development and production Compose files define `redis-replica`, a password-authenticated read-only replica with its own persistent storage volume. **Redis replication is asynchronous and is not automatic failover.** The API continues to write to the `redis` primary. If the primary fails, a replica alone will not restore API access; configure Redis Sentinel or managed Redis with automatic promotion and client reconnection before claiming high availability.
+The Persian [Terms of Service page source](client/src/pages/LegalPage/TermsPage.tsx) and [Privacy Policy page source](client/src/pages/LegalPage/PrivacyPage.tsx) are available in the application at `/terms` and `/privacy`. Both are explicitly marked as drafts. A qualified lawyer must review them and the actual data-processing arrangements before public production launch.
 
-Inspect replication with:
+## License
 
-```bash
-docker compose exec -T redis-replica sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -E "^role:|^master_link_status:"'
-```
-
-Expected: `role:slave` (Redis 7 naming) and `master_link_status:up`.
-
-## Operations
-
-- A passing `/health` probe only confirms service readiness, not the correctness of migrations or live exam flows.
-- Read [the operations guide](docs/OPERATIONS.fa.md) before production deployment and backups.
-- Read [security validation](docs/SECURITY-VALIDATION.fa.md) and [quality hardening](docs/QUALITY-HARDENING.fa.md) before changing authentication, CORS, or the database schema.
-- Follow the Persian [Codespaces guide](docs/CODESPACE-START.fa.md) for troubleshooting.
-
-## License and third-party code
-
-Check the dependencies' individual licenses. The project README is operational guidance, not a license grant for all dependencies or uploaded educational content.
+No license has been selected for this repository yet. Until the owner adds a license, do not assume that public source visibility grants permission to reuse, modify, distribute, or commercialize the code.
