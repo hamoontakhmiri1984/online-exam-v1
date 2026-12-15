@@ -518,7 +518,7 @@ test('HTTP upload errors use consistent 413 and upload-limit response codes', as
     assert.equal(response.status, expected[index][0]);
     const body = await response.json();
     assert.equal(body.code, expected[index][1]);
-    assert.match(body.error, /[\\u0600-\\u06ff]/);
+    assert.ok(/[\u0600-\u06ff]/.test(body.error));
   }
 });
 
