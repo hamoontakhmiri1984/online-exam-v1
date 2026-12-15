@@ -14,7 +14,9 @@ test('metrics require a bearer secret and never label raw paths or identifiers',
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   try {
     await fetch(base + '/users/private-user-id');
-    assert.equal((await fetch(base + '/metrics')).status, 403);
+    const forbidden = await fetch(base + '/metrics');
+    assert.equal(forbidden.status, 403);
+    assert.equal((await forbidden.json()).code, 'FORBIDDEN');
     const response = await fetch(base + '/metrics', {
       headers: {
         Authorization: 'Bearer test-metrics-token-that-is-long-enough',
