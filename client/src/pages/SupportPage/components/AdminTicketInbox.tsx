@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import type { SupportTicket } from '../../../api/supportTicketApi';
+import Spinner from '../../../components/Spinner/Spinner';
 import {
   formatSupportDate,
   TicketStatus,
@@ -90,9 +91,7 @@ export default function AdminTicketInbox({
               </p>
             )}
             {loading && !selectedTicketId ? (
-              <div role="status" className="p-5 text-center text-sm text-slate-500">
-                در حال دریافت تیکت‌ها…
-              </div>
+              <Spinner label="در حال دریافت تیکت‌ها…" />
             ) : !listError ? (
               tickets.length ? (
                 <ul className="space-y-2">
