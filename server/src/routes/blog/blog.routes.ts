@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { badRequest, notFound, conflict } from '../../lib/errors';
+import { badRequest, notFound, conflict, requiredRouteParam } from '../../lib/errors';
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import { uploadPublicObject, deletePublicObject } from '../../lib/storage';
@@ -52,7 +52,7 @@ router.get(
   '/admin/:id',
   asyncHandler(async (req, res) => {
     const post = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
       include: authorSelect,
     });
     if (!post) throw notFound('پست بلاگ یافت نشد');
@@ -65,7 +65,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sub } = req.user!;
     const parsed = createBlogPostSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     const existing = await prisma.blogPost.findUnique({
       where: { slug: parsed.data.slug },
@@ -93,12 +93,12 @@ router.put(
   '/admin/:id',
   asyncHandler(async (req, res) => {
     const existing = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) throw notFound('پست بلاگ یافت نشد');
 
     const parsed = updateBlogPostSchema.safeParse(req.body);
-    if (!parsed.success) throw badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? 'اطلاعات واردشده نامعتبر است');
 
     if (parsed.data.slug && parsed.data.slug !== existing.slug) {
       const slugTaken = await prisma.blogPost.findUnique({
@@ -116,7 +116,7 @@ router.put(
     }
 
     const post = await prisma.blogPost.update({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
       data: {
         ...parsed.data,
         publishedAt,
@@ -131,7 +131,7 @@ router.delete(
   '/admin/:id',
   asyncHandler(async (req, res) => {
     const existing = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) throw notFound('پست بلاگ یافت نشد');
 
@@ -141,7 +141,7 @@ router.delete(
       );
     }
 
-    await prisma.blogPost.delete({ where: { id: req.params.id } });
+    await prisma.blogPost.delete({ where: { id: requiredRouteParam(req.params.id) } });
     res.status(204).end();
   }),
 );
@@ -152,7 +152,7 @@ router.post(
   validateUploadedFile('image'),
   asyncHandler(async (req, res) => {
     const existing = await prisma.blogPost.findUnique({
-      where: { id: req.params.id },
+      where: { id: requiredRouteParam(req.params.id) },
     });
     if (!existing) throw notFound('پست بلاگ یافت نشد');
     if (!req.file) throw badRequest('فایل تصویر ارسال نشده');
@@ -182,7 +182,7 @@ router.get(
   '/:slug',
   asyncHandler(async (req, res) => {
     const post = await prisma.blogPost.findUnique({
-      where: { slug: req.params.slug },
+      where: { slug: requiredRouteParam(req.params.slug) },
       include: authorSelect,
     });
     if (!post || !post.published) throw notFound('پست بلاگ یافت نشد');
