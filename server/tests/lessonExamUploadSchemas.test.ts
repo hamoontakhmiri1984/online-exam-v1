@@ -125,8 +125,7 @@ test('exam group IDs are bounded, valid and unique', () => {
   );
 });
 
-
-test('lesson session group query accepts only a single bounded identifier', () => {
+test('lesson group query validates bounded identifiers', () => {
   assert.equal(lessonSessionGroupQuerySchema.parse({}).groupId, undefined);
   assert.equal(
     lessonSessionGroupQuerySchema.parse({ groupId: '' }).groupId,

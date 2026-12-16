@@ -58,7 +58,6 @@ export const createSessionSchema = z.object({
   attachments: z.array(attachmentSchema).max(100).default([]),
 });
 
-
 export const lessonSessionGroupQuerySchema = z.object({
   groupId: z.preprocess(
     (value) => (value === '' ? undefined : value),
