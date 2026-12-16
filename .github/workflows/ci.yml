@@ -29,7 +29,7 @@ jobs:
           --health-retries 5
 
       redis:
-        image: redis:7-alpine
+        image: redis:8.2-alpine
         ports:
           - 6379:6379
         options: >-
@@ -181,6 +181,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
+      - name: Verify Redis 7.4 to 8.2 persistent-data upgrade
+        run: bash deploy/tests/test_redis_upgrade.sh
+
       - name: Generate local credentials and validate Compose
         run: |
           node scripts/setup-local.cjs

@@ -20,7 +20,7 @@
 | رابط کاربری | React 19، TypeScript، Vite، Tailwind CSS 4 | پنل‌های مدیر، مدرس و دانشجو |
 | API | Node.js 26، Express | احراز هویت، مجوزها و منطق آزمون |
 | پایگاه داده | PostgreSQL، Prisma | داده‌های رابطه‌ای و migrationها |
-| هماهنگی و نشست | Redis | نشست‌ها، rate limiting و lease تلاش فعال |
+| هماهنگی و نشست | Redis 8.2 LTS | نشست‌ها، rate limiting و lease تلاش فعال |
 | ذخیره‌سازی فایل | MinIO | فایل‌های بارگذاری‌شده |
 | اجرا و کیفیت | Docker Compose، GitHub Actions | محیط توسعه و کنترل کیفیت خودکار |
 
