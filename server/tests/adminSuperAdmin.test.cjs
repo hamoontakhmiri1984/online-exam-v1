@@ -206,6 +206,18 @@ function recordingPrisma(overrides = {}) {
   return { prisma, calls };
 }
 
+const routeParamsSchemaMock = {
+  routeIdSchema: {
+    safeParse(value) {
+      if (typeof value !== 'string') return { success: false };
+      const data = value.trim();
+      return data.length > 0 && data.length <= 128
+        ? { success: true, data }
+        : { success: false };
+    },
+  },
+};
+
 function loadDetail(prisma) {
   const { express, routers } = fakeExpress();
   loadFile(src('routes/admin/instructorDetail.routes.ts'), {
@@ -215,19 +227,9 @@ function loadDetail(prisma) {
       loadInstructorStats: async () => new Map(),
       loadCurrentPlans: async () => new Map(),
     },
-    // The route-param schema has dedicated unit tests; keep this route test
-    // focused on instructor scoping without loading Zod in the VM sandbox.
-    '../../validation/routeParamsSchema': {
-      routeIdSchema: {
-        safeParse(value) {
-          if (typeof value !== 'string') return { success: false };
-          const data = value.trim();
-          return data.length > 0 && data.length <= 128
-            ? { success: true, data }
-            : { success: false };
-        },
-      },
-    },
+    // Keep route tests independent from Zod in the VM sandbox. The schema
+    // itself has dedicated unit tests.
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
   });
   return routers[routers.length - 1];
 }
@@ -289,6 +291,7 @@ test('admin students list: ungrouped filter, instructor filter and conflicts', a
     express,
     '../../lib/prisma': { prisma },
     '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
     './instructorDetail.routes': { default: {} },
   });
   const users = routers[routers.length - 1];
@@ -346,6 +349,7 @@ test('admin students list: instructors are derived from group membership, one en
     express,
     '../../lib/prisma': { prisma },
     '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
     './instructorDetail.routes': { default: {} },
   });
   const list = routers[routers.length - 1].routes.find(
