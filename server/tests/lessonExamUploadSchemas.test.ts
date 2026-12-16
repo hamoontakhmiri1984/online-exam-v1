@@ -64,12 +64,12 @@ test('lesson and handout schemas enforce the 20 MiB upload limit', () => {
   assert.equal(updateHandoutSchema.safeParse(oversizedHandout).success, false);
 });
 
-test('lesson schema bounds group and attachment collections', () => {
-  const tooManyGroups = {
+test('lesson schema validates group IDs without extra collection caps', () => {
+  const manyGroups = {
     ...lessonInput,
     groupIds: Array.from({ length: 501 }, (_, index) => `group-${index}`),
   };
-  const tooManyAttachments = {
+  const manyAttachments = {
     ...lessonInput,
     attachments: Array.from({ length: 101 }, (_, index) => ({
       fileName: `file-${index}.pdf`,
@@ -78,18 +78,19 @@ test('lesson schema bounds group and attachment collections', () => {
     })),
   };
 
-  assert.equal(createSessionSchema.safeParse(tooManyGroups).success, false);
-  assert.equal(
-    createSessionSchema.safeParse(tooManyAttachments).success,
-    false,
-  );
-  assert.equal(
-    createSessionSchema.safeParse({
-      ...lessonInput,
-      groupIds: ['group-1', 'group-1'],
-    }).success,
-    false,
-  );
+  assert.equal(createSessionSchema.safeParse(manyGroups).success, true);
+  assert.equal(createSessionSchema.safeParse(manyAttachments).success, true);
+
+  for (const groupIds of [
+    ['   '],
+    ['x'.repeat(129)],
+    ['group-1', ' group-1 '],
+  ]) {
+    assert.equal(
+      createSessionSchema.safeParse({ ...lessonInput, groupIds }).success,
+      false,
+    );
+  }
 });
 
 test('exam group IDs are bounded, valid and unique', () => {
@@ -107,7 +108,7 @@ test('exam group IDs are bounded, valid and unique', () => {
       ...examInput,
       groupIds: Array.from({ length: 501 }, (_, index) => `group-${index}`),
     }).success,
-    false,
+    true,
   );
   assert.equal(
     createExamSchema.safeParse({

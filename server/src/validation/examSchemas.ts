@@ -21,7 +21,6 @@ const examFields = {
   groupIds: z
     .array(routeIdSchema)
     .min(1, 'حداقل یک گروه رو برای آزمون انتخاب کن')
-    .max(500)
     .refine((ids) => new Set(ids).size === ids.length, 'شناسه گروه تکراری است')
     .default([]),
   scheduledAt: z

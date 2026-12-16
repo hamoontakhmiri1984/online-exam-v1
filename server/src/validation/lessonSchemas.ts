@@ -49,13 +49,12 @@ export const createSessionSchema = z.object({
   category: z.string().min(1),
   groupIds: z
     .array(routeIdSchema)
-    .max(500)
     .refine((ids) => new Set(ids).size === ids.length, 'شناسه گروه تکراری است')
     .default([]),
   title: z.string().min(2),
   description: z.string().trim().default(''),
   video: videoSourceSchema,
-  attachments: z.array(attachmentSchema).max(100).default([]),
+  attachments: z.array(attachmentSchema).default([]),
 });
 
 export const lessonSessionGroupQuerySchema = z.object({
