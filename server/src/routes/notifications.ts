@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { requireAuth } from '../middleware/requireAuth';
 import { serializeNotification } from '../lib/notifications';
 import { markAllReadSchema } from '../validation/notificationSchemas';
+import { routeIdSchema } from '../validation/routeParamsSchema';
 import { asyncHandler } from '../lib/asyncHandler';
 import { notFound, forbidden, badRequest } from '../lib/errors';
 const router = Router();
@@ -78,9 +79,11 @@ router.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
+    const parsedId = routeIdSchema.safeParse(req.params.id);
+    if (!parsedId.success) throw badRequest('شناسه اعلان نامعتبر است');
     const notification = await prisma.notification.findFirst({
       where: {
-        id: req.params.id,
+        id: parsedId.data,
         OR: [{ userId: sub }, { userId: null, targetRoles: { has: role } }],
       },
       select: { id: true },
@@ -105,9 +108,11 @@ router.post(
   '/:id/read',
   asyncHandler(async (req, res) => {
     const { sub, role } = req.user!;
+    const parsedId = routeIdSchema.safeParse(req.params.id);
+    if (!parsedId.success) throw badRequest('شناسه اعلان نامعتبر است');
 
     const existing = await prisma.notification.findUnique({
-      where: { id: req.params.id },
+      where: { id: parsedId.data },
     });
     if (!existing) throw notFound('اعلان یافت نشد');
 
@@ -118,7 +123,7 @@ router.post(
 
     if (existing.userId === sub) {
       const updated = await prisma.notification.update({
-        where: { id: req.params.id },
+        where: { id: parsedId.data },
         data: { read: true },
       });
       return res.json(serializeNotification(updated, true));
