@@ -84,29 +84,29 @@ async function cleanup(instructorId: string) {
 test(
   'انتخاب تکراری و هم‌زمان پلن رایگان فقط یک اشتراک ایجاد می‌کند',
   async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-  const suffix = crypto.randomUUID();
-  const instructor = await prisma.user.create({
-    data: { email: `free-plan-${suffix}@example.test`, role: 'Instructor' },
-  });
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const suffix = crypto.randomUUID();
+    const instructor = await prisma.user.create({
+      data: { email: `free-plan-${suffix}@example.test`, role: 'Instructor' },
+    });
 
-  try {
-    const results = await Promise.all([
-      selectPlan(instructor.id, 'free'),
-      selectPlan(instructor.id, 'free'),
-    ]);
+    try {
+      const results = await Promise.all([
+        selectPlan(instructor.id, 'free'),
+        selectPlan(instructor.id, 'free'),
+      ]);
 
-    assert.equal(results[0].id, results[1].id);
-    assert.equal(
-      await prisma.subscription.count({
-        where: { instructorId: instructor.id },
-      }),
-      1,
-    );
-    await assert.rejects(selectPlan(instructor.id, 'gold'));
-  } finally {
-    await cleanup(instructor.id);
-  }
+      assert.equal(results[0].id, results[1].id);
+      assert.equal(
+        await prisma.subscription.count({
+          where: { instructorId: instructor.id },
+        }),
+        1,
+      );
+      await assert.rejects(selectPlan(instructor.id, 'gold'));
+    } finally {
+      await cleanup(instructor.id);
+    }
 });
 
 test(
@@ -140,175 +140,175 @@ test(
 test(
   'دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)',
   async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-  const { instructor, authorities } = await createInstructorWithPendingGold(2);
-  try {
-    const startedAt = Date.now();
-    const results = await Promise.all(
-      authorities.map((authority) =>
-        handlePaymentCallback({ authority, status: 'OK' }),
-      ),
-    );
-    assert.deepEqual(results, ['success', 'success']);
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const { instructor, authorities } = await createInstructorWithPendingGold(2);
+    try {
+      const startedAt = Date.now();
+      const results = await Promise.all(
+        authorities.map((authority) =>
+          handlePaymentCallback({ authority, status: 'OK' }),
+        ),
+      );
+      assert.deepEqual(results, ['success', 'success']);
 
-    const subs = await prisma.subscription.findMany({
-      where: { instructorId: instructor.id },
-      orderBy: { endDate: 'desc' },
-    });
-    assert.equal(subs.length, 2);
+      const subs = await prisma.subscription.findMany({
+        where: { instructorId: instructor.id },
+        orderBy: { endDate: 'desc' },
+      });
+      assert.equal(subs.length, 2);
 
-    // بدون قفل هر دو از «الان» شروع می‌کردن و بیشینه‌ی endDate فقط ~۳۰ روز بود
-    const latestEnd = subs[0].endDate!.getTime();
-    const expected = startedAt + 2 * GOLD_DAYS * DAY_MS;
-    assert.ok(
-      Math.abs(latestEnd - expected) < 60_000,
-      `endDate delta: ${(latestEnd - startedAt) / DAY_MS} days`,
-    );
-  } finally {
-    await cleanup(instructor.id);
-  }
+      // بدون قفل هر دو از «الان» شروع می‌کردن و بیشینه‌ی endDate فقط ~۳۰ روز بود
+      const latestEnd = subs[0].endDate!.getTime();
+      const expected = startedAt + 2 * GOLD_DAYS * DAY_MS;
+      assert.ok(
+        Math.abs(latestEnd - expected) < 60_000,
+        `endDate delta: ${(latestEnd - startedAt) / DAY_MS} days`,
+      );
+    } finally {
+      await cleanup(instructor.id);
+    }
 });
 
 test(
   'callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند',
   async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-  const suffix = crypto.randomUUID();
-  const instructor = await prisma.user.create({
-    data: {
-      email: `stale-checkout-${suffix}@example.test`,
-      role: 'Instructor',
-    },
-  });
-  const currentSubscription = await prisma.subscription.create({
-    data: {
-      instructorId: instructor.id,
-      planId: 'vip',
-      startDate: new Date(Date.now() - DAY_MS),
-      endDate: new Date(Date.now() + DAY_MS),
-    },
-  });
-  const authority = `STALE-GOLD-${suffix}`;
-  const payment = await prisma.payment.create({
-    data: {
-      instructorId: instructor.id,
-      planId: 'gold',
-      amount: 99000,
-      authority,
-      status: 'Pending',
-    },
-  });
-
-  try {
-    assert.equal(
-      await handlePaymentCallback({ authority, status: 'OK' }),
-      'pending',
-    );
-    const stillPending = await prisma.payment.findUniqueOrThrow({
-      where: { id: payment.id },
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const suffix = crypto.randomUUID();
+    const instructor = await prisma.user.create({
+      data: {
+        email: `stale-checkout-${suffix}@example.test`,
+        role: 'Instructor',
+      },
     });
-    assert.equal(stillPending.status, 'Pending');
-    assert.equal(
-      await prisma.subscription.count({
+    const currentSubscription = await prisma.subscription.create({
+      data: {
+        instructorId: instructor.id,
+        planId: 'vip',
+        startDate: new Date(Date.now() - DAY_MS),
+        endDate: new Date(Date.now() + DAY_MS),
+      },
+    });
+    const authority = `STALE-GOLD-${suffix}`;
+    const payment = await prisma.payment.create({
+      data: {
+        instructorId: instructor.id,
+        planId: 'gold',
+        amount: 99000,
+        authority,
+        status: 'Pending',
+      },
+    });
+
+    try {
+      assert.equal(
+        await handlePaymentCallback({ authority, status: 'OK' }),
+        'pending',
+      );
+      const stillPending = await prisma.payment.findUniqueOrThrow({
+        where: { id: payment.id },
+      });
+      assert.equal(stillPending.status, 'Pending');
+      assert.equal(
+        await prisma.subscription.count({
+          where: { instructorId: instructor.id },
+        }),
+        1,
+      );
+
+      await prisma.subscription.update({
+        where: { id: currentSubscription.id },
+        data: { endDate: new Date(Date.now() - 1000) },
+      });
+
+      assert.equal(
+        await handlePaymentCallback({ authority, status: 'OK' }),
+        'success',
+      );
+      const subscriptions = await prisma.subscription.findMany({
         where: { instructorId: instructor.id },
-      }),
-      1,
-    );
-
-    await prisma.subscription.update({
-      where: { id: currentSubscription.id },
-      data: { endDate: new Date(Date.now() - 1000) },
-    });
-
-    assert.equal(
-      await handlePaymentCallback({ authority, status: 'OK' }),
-      'success',
-    );
-    const subscriptions = await prisma.subscription.findMany({
-      where: { instructorId: instructor.id },
-      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
-    });
-    assert.equal(subscriptions.length, 2);
-    assert.equal(subscriptions[0].planId, 'gold');
-  } finally {
-    await cleanup(instructor.id);
-  }
+        orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+      });
+      assert.equal(subscriptions.length, 2);
+      assert.equal(subscriptions[0].planId, 'gold');
+    } finally {
+      await cleanup(instructor.id);
+    }
 });
 
 test('callback تکراریِ یه authority فقط یک اشتراک می‌سازه', async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-  const { instructor, authorities } = await createInstructorWithPendingGold(1);
-  try {
-    const [authority] = authorities;
-    const results = await Promise.all([
-      handlePaymentCallback({ authority, status: 'OK' }),
-      handlePaymentCallback({ authority, status: 'OK' }),
-      handlePaymentCallback({ authority, status: 'OK' }),
-    ]);
-    assert.ok(results.every((r) => r === 'success'));
-    const subs = await prisma.subscription.count({
-      where: { instructorId: instructor.id },
-    });
-    assert.equal(subs, 1);
-  } finally {
-    await cleanup(instructor.id);
-  }
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const { instructor, authorities } = await createInstructorWithPendingGold(1);
+    try {
+      const [authority] = authorities;
+      const results = await Promise.all([
+        handlePaymentCallback({ authority, status: 'OK' }),
+        handlePaymentCallback({ authority, status: 'OK' }),
+        handlePaymentCallback({ authority, status: 'OK' }),
+      ]);
+      assert.ok(results.every((r) => r === 'success'));
+      const subs = await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      });
+      assert.equal(subs, 1);
+    } finally {
+      await cleanup(instructor.id);
+    }
 });
 
 test('استرداد هم‌زمان با تسویه‌ی پرداخت بعدی deadlock نمی‌کنه', async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-  const { instructor, authorities } = await createInstructorWithPendingGold(2);
-  try {
-    assert.equal(
-      await handlePaymentCallback({ authority: authorities[0], status: 'OK' }),
-      'success',
-    );
-    const first = await prisma.payment.findUniqueOrThrow({
-      where: { authority: authorities[0] },
-    });
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+    const { instructor, authorities } = await createInstructorWithPendingGold(2);
+    try {
+      assert.equal(
+        await handlePaymentCallback({ authority: authorities[0], status: 'OK' }),
+        'success',
+      );
+      const first = await prisma.payment.findUniqueOrThrow({
+        where: { authority: authorities[0] },
+      });
 
-    const [refunded, settled] = await Promise.all([
-      refundPayment(first.id),
-      handlePaymentCallback({ authority: authorities[1], status: 'OK' }),
-    ]);
-    assert.equal(refunded.status, 'Refunded');
-    assert.equal(settled, 'success');
-  } finally {
-    await cleanup(instructor.id);
-  }
+      const [refunded, settled] = await Promise.all([
+        refundPayment(first.id),
+        handlePaymentCallback({ authority: authorities[1], status: 'OK' }),
+      ]);
+      assert.equal(refunded.status, 'Refunded');
+      assert.equal(settled, 'success');
+    } finally {
+      await cleanup(instructor.id);
+    }
 });
 
 test(
   'manual subscription assignment and its audit record commit together',
   async (t) => {
-  if (!dbAvailable) return unavailable(t, 'Postgres unavailable');
-  const suffix = crypto.randomUUID();
-  const admin = await prisma.user.create({
-    data: { email: `audit-admin-${suffix}@example.test`, role: 'SuperAdmin' },
-  });
-  const owner = await prisma.user.create({
-    data: { email: `audit-owner-${suffix}@example.test`, role: 'Instructor' },
-  });
-  try {
-    const assigned = await selectPlan(owner.id, 'gold', admin.id);
-    const events = await prisma.adminAuditLog.findMany({
-      where: { adminId: admin.id, targetId: owner.id },
+    if (!dbAvailable) return unavailable(t, 'Postgres unavailable');
+    const suffix = crypto.randomUUID();
+    const admin = await prisma.user.create({
+      data: { email: `audit-admin-${suffix}@example.test`, role: 'SuperAdmin' },
     });
-    assert.equal(events.length, 1);
-    assert.equal(events[0].action, 'instructor.plan_change');
-    assert.equal(
-      (events[0].after as { subscriptionId: string }).subscriptionId,
-      assigned.id,
-    );
-    await assert.rejects(selectPlan(owner.id, 'vip', `missing-${suffix}`));
-    assert.equal(
-      await prisma.subscription.count({ where: { instructorId: owner.id } }),
-      1,
-      'failed audit rolls back assignment',
-    );
-  } finally {
-    await prisma.adminAuditLog.deleteMany({ where: { adminId: admin.id } });
-    await cleanup(owner.id);
-    await prisma.user.delete({ where: { id: admin.id } });
-  }
+    const owner = await prisma.user.create({
+      data: { email: `audit-owner-${suffix}@example.test`, role: 'Instructor' },
+    });
+    try {
+      const assigned = await selectPlan(owner.id, 'gold', admin.id);
+      const events = await prisma.adminAuditLog.findMany({
+        where: { adminId: admin.id, targetId: owner.id },
+      });
+      assert.equal(events.length, 1);
+      assert.equal(events[0].action, 'instructor.plan_change');
+      assert.equal(
+        (events[0].after as { subscriptionId: string }).subscriptionId,
+        assigned.id,
+      );
+      await assert.rejects(selectPlan(owner.id, 'vip', `missing-${suffix}`));
+      assert.equal(
+        await prisma.subscription.count({ where: { instructorId: owner.id } }),
+        1,
+        'failed audit rolls back assignment',
+      );
+    } finally {
+      await prisma.adminAuditLog.deleteMany({ where: { adminId: admin.id } });
+      await cleanup(owner.id);
+      await prisma.user.delete({ where: { id: admin.id } });
+    }
 });

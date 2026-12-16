@@ -23,12 +23,7 @@ test('support ticket IDs are trimmed and normalized', () => {
   assert.equal(parsed.studentId, 'student-1');
 });
 
-const invalidRelatedUserIds = [
-  '',
-  '   ',
-  'x'.repeat(129),
-  ['student-1'],
-];
+const invalidRelatedUserIds = ['', '   ', 'x'.repeat(129), ['student-1']];
 
 test('support ticket rejects blank and oversized related-user IDs', () => {
   for (const value of invalidRelatedUserIds) {
