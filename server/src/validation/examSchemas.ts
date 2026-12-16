@@ -27,7 +27,7 @@ const examFields = {
     .string()
     .min(1)
     .refine((v) => !Number.isNaN(Date.parse(v)), 'تاریخ آزمون نامعتبر است'),
-  durationMinutes: z.number().int().positive(),
+  durationMinutes: z.number().int().positive().max(2_147_483_647),
   allowReview: z.boolean().default(true),
 };
 

@@ -106,6 +106,20 @@ test('exam group IDs are bounded, valid and unique', () => {
   assert.equal(
     createExamSchema.safeParse({
       ...examInput,
+      durationMinutes: 2_147_483_647,
+    }).success,
+    true,
+  );
+  assert.equal(
+    createExamSchema.safeParse({
+      ...examInput,
+      durationMinutes: 2_147_483_648,
+    }).success,
+    false,
+  );
+  assert.equal(
+    createExamSchema.safeParse({
+      ...examInput,
       groupIds: Array.from({ length: 501 }, (_, index) => `group-${index}`),
     }).success,
     true,
