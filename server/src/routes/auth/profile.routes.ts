@@ -29,6 +29,7 @@ import {
 } from '../../lib/errors';
 
 import { extensionForImageMimeType, imageUpload } from '../../lib/imageUpload';
+import { createUploadConcurrencyLimiter } from '../../lib/uploadConcurrency';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import {
   deletePublicObject,
@@ -46,6 +47,11 @@ import { notifyUser } from '../../lib/notifications';
 
 import { serializeMe } from './auth.helpers';
 const router = Router();
+
+const limitAvatarUpload = createUploadConcurrencyLimiter(
+  2,
+  'آپلود آواتار موقتاً شلوغ است؛ دوباره تلاش کنید',
+);
 
 type MeUser = Parameters<typeof serializeMe>[0] & {
   avatarKey: string | null;
@@ -121,6 +127,7 @@ router.patch(
 router.post(
   '/me/avatar',
   requireAuth,
+  limitAvatarUpload,
   avatarUpload,
   validateUploadedFile('image'),
   asyncHandler(async (req, res) => {
