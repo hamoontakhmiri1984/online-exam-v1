@@ -25,7 +25,9 @@ router.use(
     const parsedInstructorId = routeIdSchema.safeParse(
       req.params.instructorId,
     );
-    if (!parsedInstructorId.success) throw badRequest('شناسه مدرس نامعتبر است');
+    if (!parsedInstructorId.success) {
+      throw badRequest('شناسه مدرس نامعتبر است');
+    }
     const instructor = await prisma.user.findFirst({
       where: { id: parsedInstructorId.data, role: 'Instructor' },
       select: { id: true },
