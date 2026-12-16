@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { routeIdSchema } from './routeParamsSchema';
 
 const multiAnswerScoringSchema = z.enum([
   'ALL_OR_NOTHING',
@@ -18,8 +19,10 @@ const examFields = {
   title: z.string().min(2),
   category: z.string().min(1),
   groupIds: z
-    .array(z.string())
+    .array(routeIdSchema)
     .min(1, 'حداقل یک گروه رو برای آزمون انتخاب کن')
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, 'شناسه گروه تکراری است')
     .default([]),
   scheduledAt: z
     .string()
