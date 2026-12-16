@@ -179,6 +179,10 @@ test('approval HTTP: review is idempotent, stale decisions conflict, active grou
       404,
     );
     assert.equal(
+      (await r(admin, 'POST', `/admin/group-approvals/${'x'.repeat(129)}/decision`, body)).status,
+      400,
+    );
+    assert.equal(
       (await r(admin, 'GET', '/admin/group-approvals?pageSize=101')).status,
       400,
     );
