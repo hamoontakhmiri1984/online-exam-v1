@@ -25,7 +25,7 @@ test('practice identifiers are normalized before persistence', () => {
   assert.deepEqual(parsed.questionIds, ['question-a']);
 });
 
-test('practice identifiers reject blanks, oversized values and normalized duplicates', () => {
+test('practice IDs reject blanks, oversized values and duplicates', () => {
   for (const ids of [
     ['   '],
     ['x'.repeat(101)],
@@ -48,7 +48,7 @@ test('practice identifiers reject blanks, oversized values and normalized duplic
   }
 });
 
-test('random practice bank and exclusion IDs use the same bounded rules', () => {
+test('random practice IDs are bounded', () => {
   const input = {
     bankIds: ['bank-a'],
     counts: { Easy: 1, Medium: 0, Hard: 0 },
