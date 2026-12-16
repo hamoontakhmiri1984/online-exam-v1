@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { supportTicketInputSchema } from '../src/validation/supportSchemas';
+import {
+  supportPageQuerySchema,
+  supportTicketInputSchema,
+} from '../src/validation/supportSchemas';
 
 const ticket = {
   subject: 'مشکل آزمون',
