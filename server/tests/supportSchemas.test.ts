@@ -44,29 +44,12 @@ test('support ticket rejects blank and oversized related-user IDs', () => {
   }
 });
 
-test(
-  'support ticket pagination accepts only bounded integer query strings',
-  () => {
-    assert.equal(supportPageQuerySchema.parse({}).page, 0);
-    assert.equal(supportPageQuerySchema.parse({ page: '' }).page, 0);
-    assert.equal(
-      supportPageQuerySchema.parse({ page: '10000' }).page,
-      10000,
-    );
+test('support ticket pagination accepts only bounded integer query strings', () => {
+  assert.equal(supportPageQuerySchema.parse({}).page, 0);
+  assert.equal(supportPageQuerySchema.parse({ page: '' }).page, 0);
+  assert.equal(supportPageQuerySchema.parse({ page: '10000' }).page, 10000);
 
-    for (const page of [
-      ['2'],
-      {},
-      '1.5',
-      '-1',
-      '10001',
-      ' 2',
-      'abc',
-    ]) {
-      assert.equal(
-        supportPageQuerySchema.safeParse({ page }).success,
-        false,
-      );
-    }
-  },
-);
+  for (const page of [['2'], {}, '1.5', '-1', '10001', ' 2', 'abc']) {
+    assert.equal(supportPageQuerySchema.safeParse({ page }).success, false);
+  }
+});
