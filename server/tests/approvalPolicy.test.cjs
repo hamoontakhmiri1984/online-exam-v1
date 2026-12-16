@@ -178,10 +178,8 @@ test('approval HTTP: review is idempotent, stale decisions conflict, active grou
         .status,
       404,
     );
-    assert.equal(
-      (await r(admin, 'POST', `/admin/group-approvals/${'x'.repeat(129)}/decision`, body)).status,
-      400,
-    );
+    const oversizedPath = `/admin/group-approvals/${'x'.repeat(129)}/decision`;
+    assert.equal((await r(admin, 'POST', oversizedPath, body)).status, 400);
     assert.equal(
       (await r(admin, 'GET', '/admin/group-approvals?pageSize=101')).status,
       400,
