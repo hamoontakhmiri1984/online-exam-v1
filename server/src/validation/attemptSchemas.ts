@@ -1,14 +1,20 @@
 import { z } from 'zod';
-import { routeIdSchema } from './routeParamsSchema';
 
+const answerQuestionIdSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .refine((value) => value.trim() === value);
+
+const answerOptionIndexSchema = z.number().int().min(0).max(9);
 const answerValue = z.union([
-  z.number().int().min(0),
+  answerOptionIndexSchema,
   z
-    .array(z.number().int().min(0))
+    .array(answerOptionIndexSchema)
     .max(10)
     .refine((indexes) => new Set(indexes).size === indexes.length),
 ]);
-const answersShape = z.record(routeIdSchema, answerValue);
+const answersShape = z.record(answerQuestionIdSchema, answerValue);
 
 export const finishAttemptSchema = z.object({ answers: answersShape });
 

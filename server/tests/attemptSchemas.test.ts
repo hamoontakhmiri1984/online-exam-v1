@@ -25,6 +25,9 @@ test('attempt answers reject invalid IDs and option arrays', () => {
     { '': 0 },
     { ['x'.repeat(129)]: 0 },
     { '   ': 0 },
+    { ' question-1 ': 0 },
+    { 'question-1': 10 },
+    { 'question-1': [1, 10] },
     { 'question-1': Array.from({ length: 11 }, (_, index) => index) },
     { 'question-1': [1, 1] },
   ]) {
