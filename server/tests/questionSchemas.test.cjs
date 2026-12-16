@@ -12,13 +12,13 @@ const legacyQuestion = {
   correctOptionIndex: 1,
 };
 
-test('legacy payloads default to a single answer and are normalized to an answer array', () => {
+test('legacy question payloads default to a single answer', () => {
   const parsed = createQuestionSchema.parse(legacyQuestion);
   assert.equal(parsed.type, 'SINGLE');
   assert.deepEqual(parsed.correctOptionIndexes, [1]);
 });
 
-test('multi-select questions require at least two unique, in-range correct answers', () => {
+test('multi-select questions need two unique valid answers', () => {
   const parsed = createQuestionSchema.parse({
     ...legacyQuestion,
     type: 'MULTI',
@@ -57,7 +57,7 @@ test('multi-select questions require at least two unique, in-range correct answe
   );
 });
 
-test('single-answer questions reject more than one correct option', () => {
+test('single-answer questions reject multiple correct options', () => {
   assert.equal(
     createQuestionSchema.safeParse({
       ...legacyQuestion,
@@ -69,7 +69,7 @@ test('single-answer questions reject more than one correct option', () => {
   );
 });
 
-test('true-false questions have exactly two options and one correct answer', () => {
+test('true-false questions use two options and one answer', () => {
   const parsed = createQuestionSchema.parse({
     text: 'The statement is true.',
     options: ['درست', 'نادرست'],
@@ -101,9 +101,12 @@ test('true-false questions have exactly two options and one correct answer', () 
 });
 
 test('bank question IDs are bounded, normalized and unique', () => {
-  assert.deepEqual(addBankQuestionsToExamSchema.parse({
-    questionIds: [' question-1 '],
-  }), { questionIds: ['question-1'] });
+  assert.deepEqual(
+    addBankQuestionsToExamSchema.parse({
+      questionIds: [' question-1 '],
+    }),
+    { questionIds: ['question-1'] },
+  );
 
   for (const questionIds of [
     [],

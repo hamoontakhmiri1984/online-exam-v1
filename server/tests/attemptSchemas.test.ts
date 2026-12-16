@@ -6,7 +6,7 @@ import {
   finishAttemptSchema,
 } from '../src/validation/attemptSchemas';
 
-test('attempt answers accept bounded question IDs and valid option selections', () => {
+test('attempt answers validate question IDs and option indexes', () => {
   const parsed = finishAttemptSchema.parse({
     answers: {
       'question-1': 2,
@@ -20,7 +20,7 @@ test('attempt answers accept bounded question IDs and valid option selections', 
   });
 });
 
-test('attempt answers reject malformed IDs and selections beyond question options', () => {
+test('attempt answers reject invalid IDs and option arrays', () => {
   for (const answers of [
     { '': 0 },
     { ['x'.repeat(129)]: 0 },

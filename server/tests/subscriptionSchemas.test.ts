@@ -13,7 +13,7 @@ test('manual plan assignment accepts a bounded instructor ID', () => {
   );
 });
 
-test('manual plan assignment rejects missing, blank and oversized instructor IDs', () => {
+test('manual plan assignment rejects invalid instructor IDs', () => {
   for (const instructorId of [undefined, '', '   ', 'x'.repeat(129)]) {
     assert.equal(
       assignPlanSchema.safeParse({ instructorId, planId: 'gold' }).success,
