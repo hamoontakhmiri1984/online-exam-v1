@@ -9,7 +9,14 @@ test('route id schema accepts and trims bounded identifiers', () => {
 });
 
 test('route id schema rejects missing, empty, non-string and oversized identifiers', () => {
-  for (const value of [undefined, '', '   ', ['user_123'], { id: 'user_123' }, 'a'.repeat(129)]) {
+  for (const value of [
+    undefined,
+    '',
+    '   ',
+    ['user_123'],
+    { id: 'user_123' },
+    'a'.repeat(129),
+  ]) {
     assert.equal(routeIdSchema.safeParse(value).success, false);
   }
 });
