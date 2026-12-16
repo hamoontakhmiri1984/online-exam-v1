@@ -160,7 +160,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const paging = parsePaging(req.query);
     const orderBy = userOrder(req.query.order);
-    const instructorId = optionalString(req.query.instructorId);
+    const rawInstructorId = optionalString(req.query.instructorId);
+    const parsedInstructorId =
+      rawInstructorId === undefined
+        ? undefined
+        : routeIdSchema.safeParse(rawInstructorId);
+    if (parsedInstructorId && !parsedInstructorId.success) {
+      throw badRequest('شناسه مدرس نامعتبر است');
+    }
+    const instructorId = parsedInstructorId?.data;
     const ungrouped = req.query.ungrouped === 'true';
     if (instructorId && ungrouped) {
       throw badRequest('instructorId و ungrouped با هم قابل استفاده نیستند');

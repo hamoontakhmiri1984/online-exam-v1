@@ -343,6 +343,28 @@ test('admin students list: ungrouped filter, instructor filter and conflicts', a
   assert.equal(conflict.error.statusCode, 400);
 });
 
+test('admin students list: malformed instructor filters fail before Prisma', async () => {
+  const { prisma, calls } = recordingPrisma();
+  const { express, routers } = fakeExpress();
+  loadFile(src('routes/admin/users.routes.ts'), {
+    express,
+    '../../lib/prisma': { prisma },
+    '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
+    './instructorDetail.routes': { default: {} },
+  });
+  const list = routers[routers.length - 1].routes.find(
+    (route) => route.path === '/students',
+  ).handlers[0];
+
+  for (const instructorId of ['   ', 'x'.repeat(129), ['instructor-1']]) {
+    calls.length = 0;
+    const out = await invoke(list, { query: { instructorId } });
+    assert.equal(out.error.statusCode, 400);
+    assert.equal(calls.length, 0);
+  }
+});
+
 test('admin students list: instructors are derived from group membership, one entry per instructor', async () => {
   const rows = [
     {
