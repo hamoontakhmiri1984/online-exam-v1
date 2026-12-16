@@ -77,7 +77,7 @@ if (args[0] === 'image' && args[1] === 'inspect') {
   const image = args.at(-1);
   const repository = image.slice(0, image.lastIndexOf(':'));
   const digest = repository.endsWith('-api') ? 'a'.repeat(64) : 'b'.repeat(64);
-  console.log(`${repository}@sha256:${digest}`);
+  console.log(repository + '@sha256:' + digest);
 }
 if (args[0] === 'container' && args[1] === 'inspect') {
   status = names.includes(args.at(-1)) ? 0 : 1;
