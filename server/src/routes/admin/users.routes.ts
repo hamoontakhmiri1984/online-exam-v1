@@ -11,6 +11,7 @@ import {
   userSearchWhere,
 } from '../../lib/adminPaging';
 import { loadCurrentPlans, loadInstructorStats } from '../../lib/adminStats';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
 import instructorDetailRoutes from './instructorDetail.routes';
 
 const router = Router();
@@ -199,8 +200,11 @@ router.get(
 router.get(
   '/students/:studentId',
   asyncHandler(async (req, res) => {
+    const parsedStudentId = routeIdSchema.safeParse(req.params.studentId);
+    if (!parsedStudentId.success)
+      throw badRequest('شناسه دانشجو نامعتبر است');
     const student = await prisma.user.findFirst({
-      where: { id: req.params.studentId, role: 'Student' },
+      where: { id: parsedStudentId.data, role: 'Student' },
       select: {
         ...studentBaseSelect,
         ...studentGroupsSelect,
