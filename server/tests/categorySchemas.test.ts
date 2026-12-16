@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  adminCategoryStatusQuerySchema,
-} from '../src/validation/categorySchemas';
+import { adminCategoryStatusQuerySchema } from '../src/validation/categorySchemas';
 
 test('admin category status defaults to an unfiltered query', () => {
   assert.equal(adminCategoryStatusQuerySchema.parse({}).status, undefined);
