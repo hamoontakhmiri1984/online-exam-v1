@@ -25,7 +25,6 @@ test('manual plan assignment rejects invalid instructor IDs', () => {
   }
 });
 
-
 test('payment callback accepts bounded scalar provider parameters', () => {
   assert.deepEqual(
     paymentCallbackQuerySchema.parse({

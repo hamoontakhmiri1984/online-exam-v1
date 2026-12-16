@@ -17,8 +17,8 @@ export const assignPlanSchema = z.object({
   planId: planIdSchema,
 });
 
-
-// Provider callback parameters are public input; reject arrays, objects and oversized values.
+// Provider callback parameters are public input.
+// Reject arrays, objects and oversized values.
 export const paymentCallbackQuerySchema = z.object({
   Authority: z.string().max(128).optional().default(''),
   Status: z.string().max(16).optional().default(''),

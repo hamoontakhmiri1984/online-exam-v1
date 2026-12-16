@@ -81,7 +81,9 @@ async function cleanup(instructorId: string) {
     .catch(() => undefined);
 }
 
-test('انتخاب تکراری و هم‌زمان پلن رایگان فقط یک اشتراک ایجاد می‌کند', async (t) => {
+test(
+  'انتخاب تکراری و هم‌زمان پلن رایگان فقط یک اشتراک ایجاد می‌کند',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const suffix = crypto.randomUUID();
   const instructor = await prisma.user.create({
@@ -111,7 +113,8 @@ test(
   'browser callback status cannot override provider verification',
   async (t) => {
     if (!dbAvailable) return unavailable(t, 'Postgres unavailable');
-    const { instructor, authorities } = await createInstructorWithPendingGold(1);
+    const { instructor, authorities } =
+      await createInstructorWithPendingGold(1);
     try {
       const [authority] = authorities;
       assert.equal(
@@ -134,7 +137,9 @@ test(
     }
   },
 );
-test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)', async (t) => {
+test(
+  'دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const { instructor, authorities } = await createInstructorWithPendingGold(2);
   try {
@@ -157,14 +162,16 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
     const expected = startedAt + 2 * GOLD_DAYS * DAY_MS;
     assert.ok(
       Math.abs(latestEnd - expected) < 60_000,
-      `endDate باید ~۶۰ روز بعد باشه، نه ${(latestEnd - startedAt) / DAY_MS} روز`,
+      `endDate delta: ${(latestEnd - startedAt) / DAY_MS} days`,
     );
   } finally {
     await cleanup(instructor.id);
   }
 });
 
-test('callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند', async (t) => {
+test(
+  'callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const suffix = crypto.randomUUID();
   const instructor = await prisma.user.create({
@@ -271,7 +278,9 @@ test('استرداد هم‌زمان با تسویه‌ی پرداخت بعدی 
   }
 });
 
-test('manual subscription assignment and its audit record commit together', async (t) => {
+test(
+  'manual subscription assignment and its audit record commit together',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres unavailable');
   const suffix = crypto.randomUUID();
   const admin = await prisma.user.create({
