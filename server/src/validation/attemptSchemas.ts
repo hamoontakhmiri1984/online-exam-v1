@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import { routeIdSchema } from './routeParamsSchema';
 
 const answerValue = z.union([
   z.number().int().min(0),
-  z.array(z.number().int().min(0)).max(100),
+  z
+    .array(z.number().int().min(0))
+    .max(10)
+    .refine((indexes) => new Set(indexes).size === indexes.length),
 ]);
-const answersShape = z.record(z.string(), answerValue);
+const answersShape = z.record(routeIdSchema, answerValue);
 
 export const finishAttemptSchema = z.object({ answers: answersShape });
 

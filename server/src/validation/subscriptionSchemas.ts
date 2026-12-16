@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { routeIdSchema } from './routeParamsSchema';
 
 const planIdSchema = z.enum(['free', 'gold', 'platinum', 'vip']);
 
@@ -12,6 +13,6 @@ export const checkoutSchema = z.object({
 });
 
 export const assignPlanSchema = z.object({
-  instructorId: z.string().min(1),
+  instructorId: routeIdSchema,
   planId: planIdSchema,
 });
