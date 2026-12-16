@@ -201,6 +201,23 @@ test('approval HTTP: review is idempotent, stale decisions conflict, active grou
       400,
     );
   }));
+test('registration service: missing or false legal consent is rejected before account side effects', (t) =>
+  fixture(t, async (r, m) => {
+    const before = m.users.length;
+    for (const legalConsent of [undefined, false]) {
+      const response = await r(null, 'POST', '/register', {
+        identifier: 'no-consent@test.local',
+        role: 'Student',
+        username: 'no-consent',
+        password: 'Passw0rd1',
+        ...(legalConsent === undefined ? {} : { legalConsent }),
+      });
+      assert.equal(response.status, 400);
+      assert.match(response.body.error, /پذیرش شرایط/);
+    }
+    assert.equal(m.users.length, before);
+  }));
+
 test('approval registration: new instructors follow policy; student and prior review decisions are preserved', (t) =>
   fixture(t, async (r, m) => {
     const signup = (identifier, role = 'Instructor', extra = {}) =>
@@ -209,6 +226,7 @@ test('approval registration: new instructors follow policy; student and prior re
         role,
         username: identifier.split('@')[0],
         password: 'Passw0rd1',
+        legalConsent: true,
         ...extra,
       });
     assert.equal((await signup('first@test.local')).status, 200);
@@ -268,6 +286,7 @@ test('registration: email needs a password (rejected before any account is creat
     const missing = await r(null, 'POST', '/register', {
       identifier: 'nopass@test.local',
       role: 'Student',
+      legalConsent: true,
     });
     assert.equal(missing.status, 400);
     assert.match(missing.body.error, /رمز/);
@@ -278,6 +297,7 @@ test('registration: email needs a password (rejected before any account is creat
           identifier: 'withpass@test.local',
           role: 'Student',
           password: 'Passw0rd1',
+          legalConsent: true,
         })
       ).status,
       200,

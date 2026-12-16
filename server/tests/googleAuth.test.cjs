@@ -119,6 +119,21 @@ function setup({
   });
   return { service, calls, user: () => stored };
 }
+test('Google service rejects missing or false consent before verifying or creating an account', async () => {
+  for (const registration of [
+    { role: 'Student' },
+    { role: 'Student', legalConsent: false },
+  ]) {
+    const s = setup();
+    await assert.rejects(
+      s.service.loginWithGoogle('token', registration),
+      (error) => error.statusCode === 400,
+    );
+    assert.equal(s.calls.verified, 0);
+    assert.equal(s.calls.created, 0);
+    assert.equal(s.calls.issued, 0);
+  }
+});
 test('new Google identity requires explicit registration; token is verified again and email comes from Google', async () => {
   const s = setup();
   assert.equal(
