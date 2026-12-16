@@ -68,6 +68,11 @@ test('HTTP admin: foreign bank filter and search never include another teacher q
       (await (await request('/A/questions?bankId=bA')).json()).total,
       1,
     );
+    assert.equal(
+      (await request(`/A/questions?bankId=${'x'.repeat(129)}`)).status,
+      400,
+    );
+    assert.equal((await request('/A/questions?bankId=%20%20%20')).status, 400);
   }));
 test('HTTP admin: non-admin roles, anonymous, unknown and Student IDs are rejected', (t) =>
   withAdminApi(t, async (request) => {

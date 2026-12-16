@@ -18,6 +18,7 @@ import {
   requiredRouteParam,
 } from '../../lib/errors';
 import { excelUpload } from '../../lib/excelUpload';
+import { createUploadConcurrencyLimiter } from '../../lib/uploadConcurrency';
 import { validateUploadedFile } from '../../lib/uploadValidation';
 import {
   buildQuestionsExport,
@@ -31,6 +32,11 @@ import {
   loadOwnedQuestion,
 } from './questionBanks.service';
 const router = Router();
+
+const limitExcelImport = createUploadConcurrencyLimiter(
+  2,
+  'واردکردن اکسل موقتاً شلوغ است؛ دوباره تلاش کنید',
+);
 router.use(requireAuth, requireRole('Instructor', 'SuperAdmin'));
 
 router.get(
@@ -197,6 +203,7 @@ router.post(
 router.post(
   '/:bankId/questions/import-excel',
   requireRole('Instructor'),
+  limitExcelImport,
   (req, res, next) => {
     excelUpload.single('file')(req, res, (err) => {
       if (err instanceof multer.MulterError) {

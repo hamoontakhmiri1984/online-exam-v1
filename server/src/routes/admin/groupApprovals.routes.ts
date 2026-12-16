@@ -5,6 +5,7 @@ import { asyncHandler } from '../../lib/asyncHandler';
 import { badRequest, conflict, notFound } from '../../lib/errors';
 import { parseListQuery } from '../../lib/listPagination';
 import { recordAdminAction } from '../../lib/adminAudit';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
 
 const router = Router();
 router.get(
@@ -55,9 +56,11 @@ router.post(
       .strict()
       .safeParse(req.body);
     if (!parsed.success) throw badRequest('تصمیم نامعتبر است.');
+    const parsedId = routeIdSchema.safeParse(req.params.id);
+    if (!parsedId.success) throw badRequest('شناسه گروه نامعتبر است.');
     const result = await prisma.$transaction(async (db) => {
-      await db.$queryRaw`SELECT id FROM groups WHERE id = ${req.params.id} FOR UPDATE`;
-      const group = await db.group.findUnique({ where: { id: req.params.id } });
+      await db.$queryRaw`SELECT id FROM groups WHERE id = ${parsedId.data} FOR UPDATE`;
+      const group = await db.group.findUnique({ where: { id: parsedId.data } });
       if (!group) throw notFound('گروه یافت نشد.');
       if (group.approvalStatus === parsed.data.status) return group;
       if (group.approvalStatus !== parsed.data.expectedStatus)

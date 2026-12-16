@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
+
+const practiceIdSchema = routeIdSchema.pipe(z.string().max(100));
 const ids = (max: number, min = 0) =>
   z
-    .array(z.string().min(1).max(100))
+    .array(practiceIdSchema)
     .min(min)
     .max(max)
     .refine(

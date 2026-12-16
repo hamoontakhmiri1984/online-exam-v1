@@ -206,6 +206,18 @@ function recordingPrisma(overrides = {}) {
   return { prisma, calls };
 }
 
+const routeParamsSchemaMock = {
+  routeIdSchema: {
+    safeParse(value) {
+      if (typeof value !== 'string') return { success: false };
+      const data = value.trim();
+      return data.length > 0 && data.length <= 128
+        ? { success: true, data }
+        : { success: false };
+    },
+  },
+};
+
 function loadDetail(prisma) {
   const { express, routers } = fakeExpress();
   loadFile(src('routes/admin/instructorDetail.routes.ts'), {
@@ -215,6 +227,9 @@ function loadDetail(prisma) {
       loadInstructorStats: async () => new Map(),
       loadCurrentPlans: async () => new Map(),
     },
+    // Keep route tests independent from Zod in the VM sandbox. The schema
+    // itself has dedicated unit tests.
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
   });
   return routers[routers.length - 1];
 }
@@ -251,6 +266,15 @@ test('instructor detail: every tab query is scoped to that instructor', async ()
   }
 });
 
+test('instructor detail: malformed id is rejected before querying Prisma', async () => {
+  const { prisma, calls } = recordingPrisma();
+  const router = loadDetail(prisma);
+  const guard = router.uses[0][0];
+  const out = await invoke(guard, { params: { instructorId: '   ' } });
+  assert.equal(out.error.statusCode, 400);
+  assert.equal(calls.length, 0);
+});
+
 test('instructor detail: unknown or non-instructor id gives 404 and never reaches tab queries', async () => {
   const { prisma, calls } = recordingPrisma({ 'user.findFirst': () => null });
   const router = loadDetail(prisma);
@@ -260,6 +284,36 @@ test('instructor detail: unknown or non-instructor id gives 404 and never reache
   assert.equal(calls[0].args.where.role, 'Instructor');
 });
 
+test('instructor detail rejects malformed group filters and exam statuses', async () => {
+  const { prisma, calls } = recordingPrisma();
+  const router = loadDetail(prisma);
+
+  const students = router.routes.find((route) => route.path === '/students');
+  assert.ok(students);
+  const invalidGroup = await invoke(students.handlers[0], {
+    query: { groupId: 'x'.repeat(129) },
+    locals: { instructorId: 'T1' },
+  });
+  assert.equal(invalidGroup.error.statusCode, 400);
+  assert.equal(calls.length, 0);
+
+  const exams = router.routes.find((route) => route.path === '/exams');
+  assert.ok(exams);
+  const invalidStatus = await invoke(exams.handlers[0], {
+    query: { status: 'Archived' },
+    locals: { instructorId: 'T1' },
+  });
+  assert.equal(invalidStatus.error.statusCode, 400);
+  assert.equal(calls.length, 0);
+
+  const repeatedStatus = await invoke(exams.handlers[0], {
+    query: { status: ['Draft', 'Published'] },
+    locals: { instructorId: 'T1' },
+  });
+  assert.equal(repeatedStatus.error.statusCode, 400);
+  assert.equal(calls.length, 0);
+});
+
 test('admin students list: ungrouped filter, instructor filter and conflicts', async () => {
   const { prisma, calls } = recordingPrisma();
   const { express, routers } = fakeExpress();
@@ -267,6 +321,7 @@ test('admin students list: ungrouped filter, instructor filter and conflicts', a
     express,
     '../../lib/prisma': { prisma },
     '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
     './instructorDetail.routes': { default: {} },
   });
   const users = routers[routers.length - 1];
@@ -286,6 +341,28 @@ test('admin students list: ungrouped filter, instructor filter and conflicts', a
     query: { instructorId: 'T1', ungrouped: 'true' },
   });
   assert.equal(conflict.error.statusCode, 400);
+});
+
+test('admin students list: malformed instructor filters fail before Prisma', async () => {
+  const { prisma, calls } = recordingPrisma();
+  const { express, routers } = fakeExpress();
+  loadFile(src('routes/admin/users.routes.ts'), {
+    express,
+    '../../lib/prisma': { prisma },
+    '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
+    './instructorDetail.routes': { default: {} },
+  });
+  const list = routers[routers.length - 1].routes.find(
+    (route) => route.path === '/students',
+  ).handlers[0];
+
+  for (const instructorId of ['   ', 'x'.repeat(129), ['instructor-1']]) {
+    calls.length = 0;
+    const out = await invoke(list, { query: { instructorId } });
+    assert.equal(out.error.statusCode, 400);
+    assert.equal(calls.length, 0);
+  }
 });
 
 test('admin students list: instructors are derived from group membership, one entry per instructor', async () => {
@@ -324,6 +401,7 @@ test('admin students list: instructors are derived from group membership, one en
     express,
     '../../lib/prisma': { prisma },
     '../../lib/adminStats': {},
+    '../../validation/routeParamsSchema': routeParamsSchemaMock,
     './instructorDetail.routes': { default: {} },
   });
   const list = routers[routers.length - 1].routes.find(

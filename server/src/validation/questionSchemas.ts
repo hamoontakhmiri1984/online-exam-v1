@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { routeIdSchema } from './routeParamsSchema';
 
 const questionTypeSchema = z.enum(['SINGLE', 'MULTI', 'TRUE_FALSE']);
 
@@ -90,7 +91,7 @@ export const bulkQuestionsSchema = z
 
 export const addBankQuestionsToExamSchema = z.object({
   questionIds: z
-    .array(z.string().min(1))
+    .array(routeIdSchema)
     .min(1)
     .max(100)
     .refine((ids) => new Set(ids).size === ids.length, {

@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound } from '../../lib/errors';
+import { badRequest, notFound } from '../../lib/errors';
 import {
   optionalString,
   pagedResult,
@@ -12,6 +12,7 @@ import {
   userSearchWhere,
 } from '../../lib/adminPaging';
 import { loadCurrentPlans, loadInstructorStats } from '../../lib/adminStats';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
 
 const router = Router({ mergeParams: true });
 
@@ -21,8 +22,12 @@ function contains(q: string) {
 
 router.use(
   asyncHandler(async (req, res, next) => {
+    const parsedInstructorId = routeIdSchema.safeParse(req.params.instructorId);
+    if (!parsedInstructorId.success) {
+      throw badRequest('شناسه مدرس نامعتبر است');
+    }
     const instructor = await prisma.user.findFirst({
-      where: { id: req.params.instructorId, role: 'Instructor' },
+      where: { id: parsedInstructorId.data, role: 'Instructor' },
       select: { id: true },
     });
     if (!instructor) throw notFound('مدرس پیدا نشد');
@@ -115,7 +120,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const paging = parsePaging(req.query);
     const instructorId: string = res.locals.instructorId;
-    const groupId = optionalString(req.query.groupId);
+    const rawGroupId = optionalString(req.query.groupId);
+    const parsedGroupId =
+      rawGroupId === undefined
+        ? undefined
+        : routeIdSchema.safeParse(rawGroupId);
+    if (parsedGroupId && !parsedGroupId.success) {
+      throw badRequest('شناسه گروه نامعتبر است');
+    }
+    const groupId = parsedGroupId?.data;
 
     const where: Prisma.UserWhereInput = {
       role: 'Student',
@@ -275,6 +288,9 @@ router.get(
   asyncHandler(async (req, res) => {
     const paging = parsePaging(req.query);
     const status = optionalString(req.query.status);
+    if (status && status !== 'Draft' && status !== 'Published') {
+      throw badRequest('وضعیت آزمون نامعتبر است');
+    }
     const where: Prisma.ExamWhereInput = {
       instructorId: res.locals.instructorId,
       ...(status === 'Draft' || status === 'Published' ? { status } : {}),

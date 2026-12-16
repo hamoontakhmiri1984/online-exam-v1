@@ -1,4 +1,4 @@
-import { otpSendKey } from '../lib/otpRateLimitKey';
+import { otpSendKey, otpVerifyKey } from '../lib/otpRateLimitKey';
 import rateLimit from 'express-rate-limit';
 import { RedisRateLimitStore } from '../lib/redisRateLimitStore';
 import { rateLimitRedis } from '../lib/rateLimitRedis';
@@ -53,7 +53,7 @@ export const otpVerifyLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.ip}:${req.body?.identifier ?? 'unknown'}`,
+  keyGenerator: otpVerifyKey,
   message: {
     code: 'TOO_MANY_REQUESTS',
     error: 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود.',
@@ -146,8 +146,14 @@ function createExamAttemptLimiter(
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) =>
-      `${req.user?.sub ?? 'unknown'}:${req.params.examId ?? 'unknown'}`,
+    keyGenerator: (req) => {
+      const rawExamId = req.params.examId;
+      const examId =
+        typeof rawExamId === 'string' && rawExamId.length <= 128
+          ? rawExamId.trim() || 'invalid'
+          : 'invalid';
+      return `${req.user?.sub ?? 'unknown'}:${examId}`;
+    },
     message: {
       code: 'TOO_MANY_REQUESTS',
       error:

@@ -37,6 +37,22 @@ test('approval HTTP: only SuperAdmin can read or change policy and review queue'
       );
     }
   }));
+test('approval HTTP: rejects revisions outside the database integer range', (t) =>
+  fixture(t, async (r, m) => {
+    for (const revision of [-1, 2_147_483_648, '0', ['0'], {}]) {
+      const response = await r(admin, 'PUT', url, {
+        ...update,
+        revision,
+      });
+      assert.equal(response.status, 400);
+    }
+
+    assert.equal(m.policy.revision, 0);
+    assert.equal(m.audits.length, 0);
+    const waitingInstructor = m.users.find((user) => user.id === 'waiting');
+    assert.equal(waitingInstructor.approvalStatus, 'Pending');
+  }));
+
 test('approval HTTP: independent toggles preserve approved/rejected and require explicit pending choice', (t) =>
   fixture(t, async (r, m) => {
     const first = await r(admin, 'GET', url);
@@ -178,6 +194,8 @@ test('approval HTTP: review is idempotent, stale decisions conflict, active grou
         .status,
       404,
     );
+    const oversizedPath = `/admin/group-approvals/${'x'.repeat(129)}/decision`;
+    assert.equal((await r(admin, 'POST', oversizedPath, body)).status, 400);
     assert.equal(
       (await r(admin, 'GET', '/admin/group-approvals?pageSize=101')).status,
       400,

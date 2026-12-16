@@ -1,15 +1,20 @@
 import { z } from 'zod';
 import { objectKeySchema } from '../lib/objectKeys';
+import { routeIdSchema } from './routeParamsSchema';
+import {
+  attachmentFileNameSchema,
+  attachmentFileSizeSchema,
+} from './uploadSchemas';
 
 // Without groupId, handouts are visible through matching category membership.
 export const createHandoutSchema = z.object({
   title: z.string().min(2),
   description: z.string().optional(),
   category: z.string().min(1),
-  groupId: z.string().min(1).nullable().optional(),
-  fileName: z.string().min(1),
+  groupId: routeIdSchema.nullable().optional(),
+  fileName: attachmentFileNameSchema,
   objectKey: objectKeySchema('lesson-attachments'),
-  fileSize: z.number().int().nonnegative(),
+  fileSize: attachmentFileSizeSchema,
 });
 
 // Replacing a file requires its key, name and size together.
@@ -18,10 +23,10 @@ export const updateHandoutSchema = z
     title: z.string().min(2),
     description: z.string().optional(),
     category: z.string().min(1),
-    groupId: z.string().min(1).nullable().optional(),
-    fileName: z.string().min(1).optional(),
+    groupId: routeIdSchema.nullable().optional(),
+    fileName: attachmentFileNameSchema.optional(),
     objectKey: objectKeySchema('lesson-attachments').optional(),
-    fileSize: z.number().int().nonnegative().optional(),
+    fileSize: attachmentFileSizeSchema.optional(),
   })
   .refine(
     (data) => {

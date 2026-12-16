@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { routeIdSchema } from './routeParamsSchema';
 
 export const groupCardColorSchema = z.enum([
   'Default',
@@ -10,18 +11,24 @@ export const groupCardColorSchema = z.enum([
   'Teal',
 ]);
 
+const studentIdsSchema = z
+  .array(routeIdSchema)
+  .max(500)
+  .refine((ids) => new Set(ids).size === ids.length, 'شناسه دانشجو تکراری است')
+  .default([]);
+
 export const createGroupSchema = z.object({
   name: z.string().trim().min(2).max(120),
   category: z.string().min(1),
-  studentIds: z.array(z.string().min(1)).max(500).default([]),
-  instructorId: z.string().min(1).optional(),
+  studentIds: studentIdsSchema,
+  instructorId: routeIdSchema.optional(),
   cardColor: groupCardColorSchema.optional(),
 });
 
 export const updateGroupSchema = z.object({
   name: z.string().min(2),
   category: z.string().min(1),
-  studentIds: z.array(z.string().min(1)).max(500).default([]),
+  studentIds: studentIdsSchema,
   cardColor: groupCardColorSchema.optional(),
 });
 

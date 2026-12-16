@@ -16,7 +16,13 @@ test('report range is bounded and starts at Tehran midnight', () => {
   assert.equal(result.days, 7);
   for (const days of ['365', '0', ['7'], {}, '7 OR 1=1'])
     assert.throws(() => reportRange({ days }));
-  assert.throws(() => reportRange({ instructorId: ['A'] }));
+  assert.equal(
+    reportRange({ instructorId: ' instructor-1 ' }).instructorId,
+    'instructor-1',
+  );
+  for (const instructorId of [['A'], {}, '   ', 'x'.repeat(129)]) {
+    assert.throws(() => reportRange({ instructorId }));
+  }
 });
 
 test('Postgres reporting: scoped averages, zero-day series, latest subscription, bounded lists', async (t) => {

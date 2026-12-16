@@ -13,7 +13,7 @@ import { invalidateUserAuthCache } from '../../lib/userAuthCache';
 const router = Router();
 const schema = z
   .object({
-    revision: z.number().int().nonnegative(),
+    revision: z.number().int().min(0).max(2_147_483_647),
     requireInstructorApproval: z.boolean(),
     requireGroupApproval: z.boolean(),
     pendingInstructors: z.enum(['keep', 'approve']).optional(),

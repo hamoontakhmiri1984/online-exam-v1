@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 
 import { AppError, requiredRouteParam } from '../src/lib/errors';
 
-test('requiredRouteParam returns a non-empty route parameter', () => {
-  assert.equal(requiredRouteParam('exam_123'), 'exam_123');
+test('requiredRouteParam trims whitespace and accepts identifiers up to 128 characters', () => {
+  assert.equal(requiredRouteParam('  exam_123  '), 'exam_123');
+  assert.equal(requiredRouteParam('a'.repeat(128)), 'a'.repeat(128));
 });
 
-test('requiredRouteParam rejects missing or empty route parameters as bad requests', () => {
-  for (const value of [undefined, '']) {
+test('requiredRouteParam rejects missing, empty, whitespace-only and oversized values', () => {
+  for (const value of [undefined, '', '   ', 'a'.repeat(129)]) {
     assert.throws(
       () => requiredRouteParam(value),
       (error: unknown) =>

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { objectKeySchema } from '../lib/objectKeys';
+import { routeIdSchema } from './routeParamsSchema';
+import {
+  attachmentFileNameSchema,
+  attachmentFileSizeSchema,
+} from './uploadSchemas';
 
 // Accept only HTTP(S) links; uploaded videos use private object keys.
 export const videoLinkSchema = z
@@ -28,25 +33,35 @@ export const videoSourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('link'), url: videoLinkSchema }),
   z.object({
     type: z.literal('upload'),
-    fileName: z.string().min(1),
+    fileName: attachmentFileNameSchema,
     objectKey: objectKeySchema('lesson-videos'),
   }),
 ]);
 
 export const attachmentSchema = z.object({
-  id: z.string().optional(),
-  fileName: z.string().min(1),
+  id: routeIdSchema.optional(),
+  fileName: attachmentFileNameSchema,
   objectKey: objectKeySchema('lesson-attachments'),
-  fileSize: z.number().int().nonnegative(),
+  fileSize: attachmentFileSizeSchema,
 });
 
 export const createSessionSchema = z.object({
   category: z.string().min(1),
-  groupIds: z.array(z.string()).default([]),
+  groupIds: z
+    .array(routeIdSchema)
+    .refine((ids) => new Set(ids).size === ids.length, 'شناسه گروه تکراری است')
+    .default([]),
   title: z.string().min(2),
   description: z.string().trim().default(''),
   video: videoSourceSchema,
   attachments: z.array(attachmentSchema).default([]),
+});
+
+export const lessonSessionGroupQuerySchema = z.object({
+  groupId: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    routeIdSchema.optional(),
+  ),
 });
 
 export const updateSessionSchema = createSessionSchema;

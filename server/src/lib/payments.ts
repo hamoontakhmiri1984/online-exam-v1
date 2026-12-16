@@ -189,16 +189,11 @@ export async function handlePaymentCallback(params: {
   });
   if (!payment) return 'failed';
 
-  const canSettle =
-    payment.status === 'Pending' ||
-    (payment.status === 'Failed' && params.status === 'OK');
-  if (!canSettle) return resultFromStatus(payment.status);
-
-  if (params.status !== 'OK') {
-    await markFailed(payment.authority);
-    return 'failed';
+  if (payment.status !== 'Pending' && payment.status !== 'Failed') {
+    return resultFromStatus(payment.status);
   }
 
+  // The browser-returned Status is untrusted; only provider verification may settle payment.
   return settlePendingPayment(payment);
 }
 

@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
-import { notFound, conflict } from '../lib/errors';
+import { badRequest, notFound, conflict } from '../lib/errors';
+import { routeIdSchema } from '../validation/routeParamsSchema';
 
 const router = Router();
 router.use(requireAuth);
@@ -47,8 +48,10 @@ router.delete(
   '/:id',
   requireRole('SuperAdmin', 'Instructor'),
   asyncHandler(async (req, res) => {
+    const parsedId = routeIdSchema.safeParse(req.params.id);
+    if (!parsedId.success) throw badRequest('شناسه دانشجو نامعتبر است');
     const student = await prisma.user.findUnique({
-      where: { id: req.params.id },
+      where: { id: parsedId.data },
     });
     if (!student || student.role !== 'Student') {
       throw notFound('دانشجو یافت نشد');

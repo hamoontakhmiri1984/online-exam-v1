@@ -23,6 +23,7 @@ import { getPlan } from '../lib/plans';
 import {
   assignPlanSchema,
   checkoutSchema,
+  paymentCallbackQuerySchema,
   selectPlanSchema,
 } from '../validation/subscriptionSchemas';
 import { asyncHandler } from '../lib/asyncHandler';
@@ -34,8 +35,9 @@ const router = Router();
 router.get(
   '/callback',
   asyncHandler(async (req, res) => {
-    const authority = String(req.query.Authority ?? '');
-    const status = String(req.query.Status ?? '');
+    const parsed = paymentCallbackQuerySchema.safeParse(req.query);
+    const authority = parsed.success ? parsed.data.Authority : '';
+    const status = parsed.success ? parsed.data.Status : '';
 
     const result = authority
       ? await handlePaymentCallback({ authority, status })

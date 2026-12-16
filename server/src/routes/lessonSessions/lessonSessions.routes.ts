@@ -5,6 +5,7 @@ import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/requireAuth';
 import {
   createSessionSchema,
+  lessonSessionGroupQuerySchema,
   updateSessionSchema,
 } from '../../validation/lessonSchemas';
 import { asyncHandler } from '../../lib/asyncHandler';
@@ -34,8 +35,9 @@ router.get(
   '/',
   asyncHandler(async (req, res) => {
     const { role, sub } = req.user!;
-    const groupId =
-      typeof req.query.groupId === 'string' ? req.query.groupId : undefined;
+    const parsedQuery = lessonSessionGroupQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) throw badRequest('شناسه گروه نامعتبر است');
+    const { groupId } = parsedQuery.data;
 
     if (groupId) {
       const group = await prisma.group.findUnique({
