@@ -11,3 +11,16 @@ export const supportTicketInputSchema = z
     studentId: routeIdSchema.optional(),
   })
   .strict();
+
+const supportPageSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? '0' : value),
+  z
+    .string()
+    .regex(/^\\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(10000)),
+);
+
+export const supportPageQuerySchema = z.object({
+  page: supportPageSchema,
+});

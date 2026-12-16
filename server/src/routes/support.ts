@@ -8,7 +8,10 @@ import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
 import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
-import { supportTicketInputSchema } from '../validation/supportSchemas';
+import {
+  supportPageQuerySchema,
+  supportTicketInputSchema,
+} from '../validation/supportSchemas';
 import {
   assistantAnswer,
   assistantConfig,
@@ -92,12 +95,7 @@ async function ticketAccess(id: string, userId: string, role: string) {
 router.get(
   '/mine/tickets',
   asyncHandler(async (req, res) => {
-    const page = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .parse(req.query.page ?? 0);
+    const { page } = supportPageQuerySchema.parse(req.query);
     res.json(
       await prisma.supportTicket.findMany({
         where: { userId: req.user!.sub },
@@ -149,12 +147,7 @@ router.get(
   '/assigned/tickets',
   requireRole('Instructor'),
   asyncHandler(async (req, res) => {
-    const page = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .parse(req.query.page ?? 0);
+    const { page } = supportPageQuerySchema.parse(req.query);
     res.json(
       await prisma.supportTicket.findMany({
         where: {
@@ -245,12 +238,7 @@ router.get(
   '/inbox/tickets',
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
-    const page = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .parse(req.query.page ?? 0);
+    const { page } = supportPageQuerySchema.parse(req.query);
     const status = z.literal('Open').optional().parse(req.query.status);
     const userRole = z
       .enum(['Instructor', 'Student'])
@@ -311,12 +299,7 @@ router.get(
       select: { id: true },
     });
     if (!instructor) throw notFound('مدرس پیدا نشد');
-    const page = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .parse(req.query.page ?? 0);
+    const { page } = supportPageQuerySchema.parse(req.query);
     res.json(
       await prisma.supportTicket.findMany({
         where: { userId: instructor.id },
@@ -421,12 +404,7 @@ router.get(
   '/threads',
   requireRole('SuperAdmin'),
   asyncHandler(async (req, res) => {
-    const page = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .parse(req.query.page ?? 0);
+    const { page } = supportPageQuerySchema.parse(req.query);
     res.json(
       await prisma.supportThread.findMany({
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
