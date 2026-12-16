@@ -146,6 +146,7 @@ test('Postgres approval: isolated schema, concurrent revisions, registration and
       username: 'free_instructor',
       role: 'Instructor',
       password: 'Passw0rd1',
+      legalConsent: true,
     });
     assert.equal(free.status, 200, JSON.stringify(free.body));
     assert.equal(
