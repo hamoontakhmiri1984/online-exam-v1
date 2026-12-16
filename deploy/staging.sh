@@ -62,6 +62,24 @@ flock -n 9 || { echo "Another staging deployment is running" >&2; exit 1; }
 docker pull "$api_image"
 docker pull "$web_image"
 
+# Capture the registry digests before migration or container replacement.
+api_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$api_image")"
+web_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$web_image")"
+api_digest_hash="${api_digest##*@sha256:}"
+web_digest_hash="${web_digest##*@sha256:}"
+[[ "$api_digest" == "${api_image%:*}@sha256:$api_digest_hash" && "$api_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
+  echo "Could not resolve a valid registry digest for the API image: $api_image" >&2
+  exit 1
+}
+[[ "$web_digest" == "${web_image%:*}@sha256:$web_digest_hash" && "$web_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
+  echo "Could not resolve a valid registry digest for the web image: $web_image" >&2
+  exit 1
+}
+echo "Staging deployment target:"
+echo "  Commit SHA: ${api_image##*:}"
+echo "  API image digest: $api_digest"
+echo "  Web image digest: $web_digest"
+
 # Validate the proxy configuration and mounted TLS pair before migrations or downtime.
 docker run --rm --network bridge --add-host api:host-gateway \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
@@ -212,7 +230,9 @@ fi
 
 echo "Healthy staging deployment:"
 echo "  API: $api_image"
+echo "  API digest: $api_digest"
 echo "  Web: $web_image"
+echo "  Web digest: $web_digest"
 if [[ "$api_backup_created" == "true" ]]; then
   echo "Rollback API container: $backup_api"
 fi
