@@ -138,11 +138,13 @@ test(
     }
   },
 );
+
 test(
   'دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)',
   async (t) => {
     if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-    const { instructor, authorities } = await createInstructorWithPendingGold(2);
+    const { instructor, authorities } =
+      await createInstructorWithPendingGold(2);
     try {
       const startedAt = Date.now();
       const results = await Promise.all(

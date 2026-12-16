@@ -49,7 +49,10 @@ test(
   () => {
     assert.equal(supportPageQuerySchema.parse({}).page, 0);
     assert.equal(supportPageQuerySchema.parse({ page: '' }).page, 0);
-    assert.equal(supportPageQuerySchema.parse({ page: '10000' }).page, 10000);
+    assert.equal(
+      supportPageQuerySchema.parse({ page: '10000' }).page,
+      10000,
+    );
 
     for (const page of [
       ['2'],
