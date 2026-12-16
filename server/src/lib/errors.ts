@@ -68,8 +68,9 @@ export function uploadLimitExceeded(message: string) {
  * This keeps missing path segments from reaching database or domain operations.
  */
 export function requiredRouteParam(value: string | undefined): string {
-  if (typeof value !== 'string' || value.length === 0) {
+  const normalized = typeof value === 'string' ? value.trim() : '';
+  if (normalized.length === 0 || normalized.length > 128) {
     throw badRequest('پارامتر مسیر نامعتبر است');
   }
-  return value;
+  return normalized;
 }
