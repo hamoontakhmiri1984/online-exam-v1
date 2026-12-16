@@ -2,6 +2,8 @@ import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../lib/asyncHandler';
+import { badRequest } from '../../lib/errors';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
 import {
   optionalString,
   pagedResult,
@@ -16,7 +18,13 @@ router.get(
   '/questions',
   asyncHandler(async (req, res) => {
     const paging = parsePaging(req.query);
-    const bankId = optionalString(req.query.bankId);
+    const rawBankId = optionalString(req.query.bankId);
+    const parsedBankId =
+      rawBankId === undefined ? undefined : routeIdSchema.safeParse(rawBankId);
+    if (parsedBankId && !parsedBankId.success) {
+      throw badRequest('شناسه بانک سؤال نامعتبر است');
+    }
+    const bankId = parsedBankId?.data;
     const where: Prisma.QuestionWhereInput = {
       bank: { instructorId: res.locals.instructorId },
       ...(bankId ? { bankId } : {}),
