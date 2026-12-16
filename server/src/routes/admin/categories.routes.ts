@@ -10,22 +10,18 @@ import {
   renameCategory,
 } from '../../lib/categories';
 import {
+  adminCategoryStatusQuerySchema,
   proposeCategorySchema,
   renameCategorySchema,
 } from '../../validation/categorySchemas';
-import type { CategoryStatus } from '@prisma/client';
 const router = Router();
 
 router.get(
   '/',
   asyncHandler(async (req, res) => {
-    const status = req.query.status as string | undefined;
-    if (status && !['Pending', 'Approved'].includes(status)) {
-      throw badRequest('status نامعتبره');
-    }
-    res.json(
-      await listCategoriesForAdmin(status as CategoryStatus | undefined),
-    );
+    const parsedQuery = adminCategoryStatusQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) throw badRequest('status نامعتبره');
+    res.json(await listCategoriesForAdmin(parsedQuery.data.status));
   }),
 );
 
