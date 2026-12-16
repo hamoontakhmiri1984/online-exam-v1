@@ -8,6 +8,7 @@ import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/requireAuth';
 import { asyncHandler } from '../lib/asyncHandler';
 import { notFound, badRequest, requiredRouteParam } from '../lib/errors';
+import { supportTicketInputSchema } from '../validation/supportSchemas';
 import {
   assistantAnswer,
   assistantConfig,
@@ -61,16 +62,6 @@ router.post(
 router.use(requireAuth);
 // A separate ticketing API replaces the single-thread UI. Legacy endpoints
 // remain available for existing users and support widget compatibility.
-const ticketInput = z
-  .object({
-    subject: z.string().trim().min(3).max(160),
-    category: z.enum(['Technical', 'Exams', 'Payments', 'Account', 'Other']),
-    priority: z.enum(['Low', 'Normal', 'High', 'Urgent']).default('Normal'),
-    body: z.string().trim().min(5).max(2000),
-    assignedInstructorId: z.string().min(1).optional(),
-    studentId: z.string().min(1).optional(),
-  })
-  .strict();
 const ticketMessageInput = z
   .object({
     body: z.string().trim().min(1).max(2000),
@@ -184,7 +175,7 @@ router.post(
   asyncHandler(async (req, res) => {
     if (req.user!.role === 'SuperAdmin')
       throw badRequest('مدیر ارشد تنها به تیکت‌های مدرس‌ها پاسخ می‌دهد');
-    const input = ticketInput.parse(req.body);
+    const input = supportTicketInputSchema.parse(req.body);
     let ticketOwnerId = req.user!.sub;
     let assignedInstructorId: string | null = null;
     let initialMessageFromStaff = false;
