@@ -29,7 +29,9 @@ test('OTP rate-limit keys normalize equivalent identifiers', () => {
 });
 
 test('OTP rate-limit keys collapse malformed and oversized identifiers', () => {
-  const invalidKey = otpVerifyKey(request('x'.repeat(255), 'LOGIN', '/otp/verify'));
+  const invalidKey = otpVerifyKey(
+    request('x'.repeat(255), 'LOGIN', '/otp/verify'),
+  );
 
   for (const identifier of [
     'x'.repeat(1_000_000),
@@ -51,7 +53,11 @@ test('OTP send keys keep purposes separate and use the request IP', () => {
     otpSendKey(request('user@example.com', 'RESET_PASSWORD')),
   );
   assert.notEqual(
-    otpVerifyKey(request('user@example.com', 'LOGIN', '/otp/verify', '127.0.0.1')),
-    otpVerifyKey(request('user@example.com', 'LOGIN', '/otp/verify', '127.0.0.2')),
+    otpVerifyKey(
+      request('user@example.com', 'LOGIN', '/otp/verify', '127.0.0.1'),
+    ),
+    otpVerifyKey(
+      request('user@example.com', 'LOGIN', '/otp/verify', '127.0.0.2'),
+    ),
   );
 });

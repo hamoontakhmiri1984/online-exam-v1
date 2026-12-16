@@ -147,9 +147,10 @@ function createExamAttemptLimiter(
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: (req) => {
+      const rawExamId = req.params.examId;
       const examId =
-        typeof req.params.examId === 'string' && req.params.examId.length <= 128
-          ? req.params.examId
+        typeof rawExamId === 'string' && rawExamId.length <= 128
+          ? rawExamId.trim() || 'invalid'
           : 'invalid';
       return `${req.user?.sub ?? 'unknown'}:${examId}`;
     },
