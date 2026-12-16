@@ -87,7 +87,9 @@ export async function loginWithGoogle(
   },
 ) {
   if (registration && registration.legalConsent !== true) {
-    throw badRequest('برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است');
+    throw badRequest(
+      'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
+    );
   }
 
   const payload = await verifyGoogleToken(idToken);

@@ -35,7 +35,9 @@ type RegisterData = {
 
 export async function registerUser(data: RegisterData, ip: string) {
   if (data.legalConsent !== true) {
-    throw badRequest('برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است');
+    throw badRequest(
+      'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
+    );
   }
 
   const resolved = resolveIdentifier(data.identifier);
