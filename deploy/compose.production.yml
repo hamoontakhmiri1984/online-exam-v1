@@ -69,7 +69,7 @@ services:
       timeout: 3s
       retries: 20
   redis:
-    image: redis:7-alpine
+    image: redis:8.2-alpine
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set production Redis password}
@@ -86,7 +86,7 @@ services:
   # Replication alone is not automatic failover. Use Sentinel/managed Redis
   # and update REDIS_URL explicitly before promoting this read-only standby.
   redis-replica:
-    image: redis:7-alpine
+    image: redis:8.2-alpine
     restart: unless-stopped
     depends_on:
       redis: {condition: service_healthy}
