@@ -1,12 +1,12 @@
 # Online Exam Platform
 
-A bilingual (Persian-first) exam-management application with a React/Vite client, Express/Prisma API, PostgreSQL, Redis, and MinIO. The `main` branch is the stable release branch; make changes on a separate branch and merge only after CI passes.
+A bilingual (Persian-first) exam-management application with a React/Vite client, Express/Prisma API, PostgreSQL, Redis 8.2 LTS, and MinIO. The `main` branch is the stable release branch; make changes on a separate branch and merge only after CI passes.
 
 ## Requirements
 
 - Node.js 26 and npm
 - Docker Engine with Docker Compose
-- PostgreSQL 16, Redis 7, and MinIO (started by the local Compose file)
+- PostgreSQL 16, Redis 8.2 LTS, and MinIO (started by the local Compose file)
 - `ffmpeg` / `ffprobe` for supported media processing
 
 ## Quick start (GitHub Codespaces / local)
@@ -59,7 +59,7 @@ Inspect replication with:
 docker compose exec -T redis-replica sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info replication | grep -E "^role:|^master_link_status:"'
 ```
 
-Expected: `role:slave` (Redis 7 naming) and `master_link_status:up`.
+Expected: `role:slave` and `master_link_status:up`.
 
 ## Operations
 
