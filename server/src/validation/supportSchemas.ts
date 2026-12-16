@@ -16,7 +16,7 @@ const supportPageSchema = z.preprocess(
   (value) => (value === undefined || value === '' ? '0' : value),
   z
     .string()
-    .regex(/^\\d+$/)
+    .regex(/^\d+$/)
     .transform(Number)
     .pipe(z.number().int().min(0).max(10000)),
 );
