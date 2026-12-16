@@ -215,6 +215,19 @@ function loadDetail(prisma) {
       loadInstructorStats: async () => new Map(),
       loadCurrentPlans: async () => new Map(),
     },
+    // The route-param schema has dedicated unit tests; keep this route test
+    // focused on instructor scoping without loading Zod in the VM sandbox.
+    '../../validation/routeParamsSchema': {
+      routeIdSchema: {
+        safeParse(value) {
+          if (typeof value !== 'string') return { success: false };
+          const data = value.trim();
+          return data.length > 0 && data.length <= 128
+            ? { success: true, data }
+            : { success: false };
+        },
+      },
+    },
   });
   return routers[routers.length - 1];
 }
@@ -249,6 +262,15 @@ test('instructor detail: every tab query is scoped to that instructor', async ()
         `${p}: ${c.model}.${c.method} not scoped to instructor`,
       );
   }
+});
+
+test('instructor detail: malformed id is rejected before querying Prisma', async () => {
+  const { prisma, calls } = recordingPrisma();
+  const router = loadDetail(prisma);
+  const guard = router.uses[0][0];
+  const out = await invoke(guard, { params: { instructorId: '   ' } });
+  assert.equal(out.error.statusCode, 400);
+  assert.equal(calls.length, 0);
 });
 
 test('instructor detail: unknown or non-instructor id gives 404 and never reaches tab queries', async () => {
