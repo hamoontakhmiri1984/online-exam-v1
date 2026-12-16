@@ -58,6 +58,11 @@ grep -Fq 'FROM node:26-bookworm-slim AS build' "$(cd "$(dirname "$0")/../.." && 
 
 base="ghcr.io/example/online-exam-v1"
 
+# Deployment must capture and report the registry's content digests after pull.
+grep -Fq "docker image inspect --format" "$script"
+grep -Fq 'API image digest: $api_digest' "$script"
+grep -Fq 'Web image digest: $web_digest' "$script"
+
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
 
 if bash "$script" --validate-images "$base-api:$sha" "$base-web:ffffffffffffffffffffffffffffffffffffffff" >/dev/null 2>&1; then
