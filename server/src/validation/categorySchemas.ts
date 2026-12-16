@@ -8,7 +8,6 @@ export const renameCategorySchema = z.object({
   name: z.string().trim().min(1, 'نام دسته‌بندی الزامیه').max(50),
 });
 
-
 export const adminCategoryStatusQuerySchema = z.object({
   status: z.preprocess(
     (value) => (value == null || value === '' ? undefined : value),
