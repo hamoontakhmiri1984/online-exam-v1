@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { googleLogin } from '../../api/authApi';
 import Button from '../Button/Button';
 import GoogleSignInButton from '../GoogleSignInButton/GoogleSignInButton';
+import { validateLegalConsent } from '../SignupForm/signup.validation';
 
 type Props = {
   onSuccess: (completed: boolean) => void;
@@ -12,6 +14,8 @@ type Props = {
 export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
   const [credential, setCredential] = useState('');
   const [role, setRole] = useState<'Student' | 'Instructor'>('Student');
+  const [legalConsentAccepted, setLegalConsentAccepted] = useState(false);
+  const [legalConsentError, setLegalConsentError] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +29,10 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
     onFlowChange(true);
     let keepOpen = Boolean(credential);
     try {
-      const result = await googleLogin(token, register ? { role } : undefined);
+      const result = await googleLogin(
+        token,
+        register ? { role, legalConsent: true } : undefined,
+      );
       if (result.status === 'success')
         onSuccess(result.user.onboardingCompleted);
       else if (result.status === 'registration_required') {
@@ -47,6 +54,8 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
     setCredential('');
     setError('');
     setPending('');
+    setLegalConsentAccepted(false);
+    setLegalConsentError('');
     onFlowChange(false);
   }
   return (
@@ -71,8 +80,14 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
       ) : credential ? (
         <form
           className="flex flex-col gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
+            const consentError = validateLegalConsent(legalConsentAccepted);
+            if (consentError) {
+              setLegalConsentError(consentError);
+              return;
+            }
             void submit(credential, true);
           }}
         >
@@ -101,6 +116,40 @@ export default function GoogleAccess({ onSuccess, onFlowChange }: Props) {
                 مدرس
               </label>
             </fieldset>
+            <div className="space-y-1.5">
+              <div className="flex items-start gap-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                <input
+                  id="google-signup-legal-consent"
+                  type="checkbox"
+                  required
+                  checked={legalConsentAccepted}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setLegalConsentAccepted(event.target.checked);
+                    if (event.target.checked) setLegalConsentError('');
+                  }}
+                  aria-invalid={legalConsentError ? true : undefined}
+                  aria-describedby={legalConsentError ? 'google-signup-consent-error' : undefined}
+                  className="mt-1 h-4 w-4 shrink-0 accent-violet-600 focus:ring-violet-500"
+                />
+                <label htmlFor="google-signup-legal-consent">
+                  شرایط استفاده و سیاست حریم خصوصی را می‌پذیرم.
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-3 pr-6 text-xs">
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-violet-700 underline dark:text-violet-300">
+                  مطالعه شرایط استفاده
+                </Link>
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-violet-700 underline dark:text-violet-300">
+                  مطالعه سیاست حریم خصوصی
+                </Link>
+              </div>
+              {legalConsentError && (
+                <p id="google-signup-consent-error" role="alert" className="text-xs text-danger-600 dark:text-danger-400">
+                  {legalConsentError}
+                </p>
+              )}
+            </div>
             <Button type="submit" disabled={busy}>
               {busy ? 'در حال ساخت حساب…' : 'ادامه'}
             </Button>

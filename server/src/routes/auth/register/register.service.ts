@@ -1,6 +1,7 @@
 import { logEvent } from '../../../lib/logger';
 import { readCreationPolicy } from '../../../lib/approvalPolicy';
 import { prisma } from '../../../lib/prisma';
+import { CURRENT_LEGAL_DOCUMENT_VERSION } from '../../../lib/legalDocuments';
 import { invalidateUserAuthCache } from '../../../lib/userAuthCache';
 
 import {
@@ -26,6 +27,7 @@ type RegisterData = {
   password?: string;
   name?: string;
   role: 'Student' | 'Instructor';
+  legalConsent: true;
   joinCode?: string;
   captchaId?: string;
   captchaAnswer?: string;
@@ -156,6 +158,8 @@ export async function registerUser(data: RegisterData, ip: string) {
           passwordHash,
 
           role: data.role,
+          legalConsentAcceptedAt: new Date(),
+          legalConsentVersion: CURRENT_LEGAL_DOCUMENT_VERSION,
 
           approvalStatus,
 
@@ -193,6 +197,8 @@ export async function registerUser(data: RegisterData, ip: string) {
           passwordHash,
 
           role: data.role,
+          legalConsentAcceptedAt: new Date(),
+          legalConsentVersion: CURRENT_LEGAL_DOCUMENT_VERSION,
 
           approvalStatus,
 

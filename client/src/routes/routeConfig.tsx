@@ -20,6 +20,8 @@ const LandingPage = React.lazy(() => import('../pages/LandingPage/LandingPage'))
 const LoginPage = React.lazy(() => import('../pages/LoginPage/LoginPage'));
 
 const SignupPage = React.lazy(() => import('../pages/SignupPage/SignupPage'));
+const TermsPage = React.lazy(() => import('../pages/LegalPage/TermsPage'));
+const PrivacyPage = React.lazy(() => import('../pages/LegalPage/PrivacyPage'));
 
 const ForgotPasswordPage = React.lazy(() =>
   import('../pages/ForgotPasswordPage/ForgotPasswordPage')
@@ -147,6 +149,14 @@ export const routes: RouteConfig[] = [
   {
     path: '/signup',
     Component: SignupPage,
+  },
+  {
+    path: '/terms',
+    Component: TermsPage,
+  },
+  {
+    path: '/privacy',
+    Component: PrivacyPage,
   },
   {
     path: '/forgot-password',

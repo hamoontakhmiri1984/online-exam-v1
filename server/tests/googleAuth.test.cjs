@@ -94,6 +94,9 @@ function setup({
     '../../../lib/approvalPolicy': {
       readCreationPolicy: async () => ({ requireInstructorApproval: approval }),
     },
+    '../../../lib/legalDocuments': {
+      CURRENT_LEGAL_DOCUMENT_VERSION: 'draft-2026-12-15',
+    },
     '../../../lib/authTokens': {
       issueTokenPair: async () => {
         calls.issued++;
@@ -129,6 +132,7 @@ test('new Google identity requires explicit registration; token is verified agai
       await s.service.loginWithGoogle('token', {
         role: 'Student',
         name: 'Student',
+        legalConsent: true,
       })
     ).type,
     'authenticated',
@@ -136,6 +140,8 @@ test('new Google identity requires explicit registration; token is verified agai
   assert.equal(s.calls.verified, 2);
   assert.equal(s.user().email, 'user@example.com');
   assert.equal(s.user().role, 'Student');
+  assert.ok(s.user().legalConsentAcceptedAt instanceof Date);
+  assert.equal(s.user().legalConsentVersion, 'draft-2026-12-15');
   assert.ok(s.user().emailVerifiedAt);
 });
 for (const approval of [true, false])
@@ -144,6 +150,7 @@ for (const approval of [true, false])
     const result = await s.service.loginWithGoogle('token', {
       role: 'Instructor',
       name: 'Teacher',
+      legalConsent: true,
     });
     assert.equal(result.type, approval ? 'pending' : 'authenticated');
     assert.equal(s.calls.issued, approval ? 0 : 1);
@@ -162,6 +169,7 @@ test('existing account role/rejection cannot be changed through Google registrat
       await s.service.loginWithGoogle('token', {
         role: 'Student',
         name: 'Other',
+        legalConsent: true,
       })
     ).type,
     'pending',
@@ -174,7 +182,11 @@ test('Google claims from an unverified or invalid token never create accounts', 
   for (const options of [{ verified: false }, { invalidToken: true }]) {
     const s = setup(options);
     await assert.rejects(
-      s.service.loginWithGoogle('bad', { role: 'Student', name: 'User' }),
+      s.service.loginWithGoogle('bad', {
+        role: 'Student',
+        name: 'User',
+        legalConsent: true,
+      }),
     );
     assert.equal(s.calls.created, 0);
   }
@@ -216,7 +228,7 @@ test('Google registration schema rejects admin role and invalid profile input', 
     );
 });
 
-test('registration accepts phone without profile/password; email requires password; Google name optional', () => {
+test('registration requires legal consent for email, phone and Google account creation', () => {
   const { registerSchema, googleAuthSchema } = load(
     'validation/authSchemas.ts',
     {
@@ -233,10 +245,22 @@ test('registration accepts phone without profile/password; email requires passwo
   for (const role of ['Instructor', 'Student']) {
     assert.equal(
       registerSchema.safeParse({ identifier: '09123456789', role }).success,
+      false,
+    );
+    assert.equal(
+      registerSchema.safeParse({
+        identifier: '09123456789',
+        role,
+        legalConsent: true,
+      }).success,
       true,
     );
     assert.equal(
-      registerSchema.safeParse({ identifier: 'new@example.com', role }).success,
+      registerSchema.safeParse({
+        identifier: 'new@example.com',
+        role,
+        password: 'Secure1234',
+      }).success,
       false,
     );
     assert.equal(
@@ -244,6 +268,7 @@ test('registration accepts phone without profile/password; email requires passwo
         identifier: 'new@example.com',
         role,
         password: 'Secure1234',
+        legalConsent: true,
       }).success,
       true,
     );
@@ -252,12 +277,22 @@ test('registration accepts phone without profile/password; email requires passwo
         idToken: 'valid-token',
         registration: { role },
       }).success,
+      false,
+    );
+    assert.equal(
+      googleAuthSchema.safeParse({
+        idToken: 'valid-token',
+        registration: { role, legalConsent: true },
+      }).success,
       true,
     );
   }
   assert.equal(
-    registerSchema.safeParse({ identifier: '09123456789', role: 'SuperAdmin' })
-      .success,
+    registerSchema.safeParse({
+      identifier: '09123456789',
+      role: 'SuperAdmin',
+      legalConsent: true,
+    }).success,
     false,
   );
 });

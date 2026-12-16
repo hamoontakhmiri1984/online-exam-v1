@@ -2,6 +2,7 @@ import { readCreationPolicy } from '../../../lib/approvalPolicy';
 import { OAuth2Client } from 'google-auth-library';
 
 import { prisma } from '../../../lib/prisma';
+import { CURRENT_LEGAL_DOCUMENT_VERSION } from '../../../lib/legalDocuments';
 import { env } from '../../../config/env';
 
 import { issueTokenPair } from '../../../lib/authTokens';
@@ -79,7 +80,11 @@ export async function linkGoogleAccount(userId: string, idToken: string) {
 
 export async function loginWithGoogle(
   idToken: string,
-  registration?: { role: 'Student' | 'Instructor'; name?: string },
+  registration?: {
+    role: 'Student' | 'Instructor';
+    name?: string;
+    legalConsent: true;
+  },
 ) {
   const payload = await verifyGoogleToken(idToken);
 
@@ -109,6 +114,8 @@ export async function loginWithGoogle(
           emailVerifiedAt: new Date(),
           name: registration.name ?? null,
           role: registration.role,
+          legalConsentAcceptedAt: new Date(),
+          legalConsentVersion: CURRENT_LEGAL_DOCUMENT_VERSION,
           approvalStatus:
             registration.role === 'Instructor' &&
             policy.requireInstructorApproval
