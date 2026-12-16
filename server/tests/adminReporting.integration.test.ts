@@ -20,12 +20,7 @@ test('report range is bounded and starts at Tehran midnight', () => {
     reportRange({ instructorId: ' instructor-1 ' }).instructorId,
     'instructor-1',
   );
-  for (const instructorId of [
-    ['A'],
-    {},
-    '   ',
-    'x'.repeat(129),
-  ]) {
+  for (const instructorId of [['A'], {}, '   ', 'x'.repeat(129)]) {
     assert.throws(() => reportRange({ instructorId }));
   }
 });
