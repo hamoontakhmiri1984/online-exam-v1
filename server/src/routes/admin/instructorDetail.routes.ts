@@ -122,7 +122,9 @@ router.get(
     const instructorId: string = res.locals.instructorId;
     const rawGroupId = optionalString(req.query.groupId);
     const parsedGroupId =
-      rawGroupId === undefined ? undefined : routeIdSchema.safeParse(rawGroupId);
+      rawGroupId === undefined
+        ? undefined
+        : routeIdSchema.safeParse(rawGroupId);
     if (parsedGroupId && !parsedGroupId.success) {
       throw badRequest('شناسه گروه نامعتبر است');
     }
