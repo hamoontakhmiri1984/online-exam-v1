@@ -82,6 +82,11 @@ jobs:
         run: npx prisma generate
         working-directory: server
 
+      - name: Inspect installed semver dependency tree
+        run: |
+          npm ls semver --all || true
+          npm explain semver || true
+
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
