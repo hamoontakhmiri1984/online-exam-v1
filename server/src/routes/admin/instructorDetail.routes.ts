@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../lib/asyncHandler';
-import { notFound } from '../../lib/errors';
+import { badRequest, notFound } from '../../lib/errors';
 import {
   optionalString,
   pagedResult,
@@ -12,6 +12,7 @@ import {
   userSearchWhere,
 } from '../../lib/adminPaging';
 import { loadCurrentPlans, loadInstructorStats } from '../../lib/adminStats';
+import { routeIdSchema } from '../../validation/routeParamsSchema';
 
 const router = Router({ mergeParams: true });
 
@@ -21,8 +22,11 @@ function contains(q: string) {
 
 router.use(
   asyncHandler(async (req, res, next) => {
+    const parsedInstructorId = routeIdSchema.safeParse(req.params.instructorId);
+    if (!parsedInstructorId.success)
+      throw badRequest('شناسه مدرس نامعتبر است');
     const instructor = await prisma.user.findFirst({
-      where: { id: req.params.instructorId, role: 'Instructor' },
+      where: { id: parsedInstructorId.data, role: 'Instructor' },
       select: { id: true },
     });
     if (!instructor) throw notFound('مدرس پیدا نشد');
