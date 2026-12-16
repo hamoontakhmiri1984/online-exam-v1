@@ -107,7 +107,8 @@ test(
     } finally {
       await cleanup(instructor.id);
     }
-});
+  },
+);
 
 test(
   'browser callback status cannot override provider verification',
@@ -167,7 +168,8 @@ test(
     } finally {
       await cleanup(instructor.id);
     }
-});
+  },
+);
 
 test(
   'callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند',
@@ -233,49 +235,50 @@ test(
     } finally {
       await cleanup(instructor.id);
     }
-});
+  },
+);
 
 test('callback تکراریِ یه authority فقط یک اشتراک می‌سازه', async (t) => {
-    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-    const { instructor, authorities } = await createInstructorWithPendingGold(1);
-    try {
-      const [authority] = authorities;
-      const results = await Promise.all([
-        handlePaymentCallback({ authority, status: 'OK' }),
-        handlePaymentCallback({ authority, status: 'OK' }),
-        handlePaymentCallback({ authority, status: 'OK' }),
-      ]);
-      assert.ok(results.every((r) => r === 'success'));
-      const subs = await prisma.subscription.count({
-        where: { instructorId: instructor.id },
-      });
-      assert.equal(subs, 1);
-    } finally {
-      await cleanup(instructor.id);
-    }
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const { instructor, authorities } = await createInstructorWithPendingGold(1);
+  try {
+    const [authority] = authorities;
+    const results = await Promise.all([
+      handlePaymentCallback({ authority, status: 'OK' }),
+      handlePaymentCallback({ authority, status: 'OK' }),
+      handlePaymentCallback({ authority, status: 'OK' }),
+    ]);
+    assert.ok(results.every((r) => r === 'success'));
+    const subs = await prisma.subscription.count({
+      where: { instructorId: instructor.id },
+    });
+    assert.equal(subs, 1);
+  } finally {
+    await cleanup(instructor.id);
+  }
 });
 
 test('استرداد هم‌زمان با تسویه‌ی پرداخت بعدی deadlock نمی‌کنه', async (t) => {
-    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-    const { instructor, authorities } = await createInstructorWithPendingGold(2);
-    try {
-      assert.equal(
-        await handlePaymentCallback({ authority: authorities[0], status: 'OK' }),
-        'success',
-      );
-      const first = await prisma.payment.findUniqueOrThrow({
-        where: { authority: authorities[0] },
-      });
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const { instructor, authorities } = await createInstructorWithPendingGold(2);
+  try {
+    assert.equal(
+      await handlePaymentCallback({ authority: authorities[0], status: 'OK' }),
+      'success',
+    );
+    const first = await prisma.payment.findUniqueOrThrow({
+      where: { authority: authorities[0] },
+    });
 
-      const [refunded, settled] = await Promise.all([
-        refundPayment(first.id),
-        handlePaymentCallback({ authority: authorities[1], status: 'OK' }),
-      ]);
-      assert.equal(refunded.status, 'Refunded');
-      assert.equal(settled, 'success');
-    } finally {
-      await cleanup(instructor.id);
-    }
+    const [refunded, settled] = await Promise.all([
+      refundPayment(first.id),
+      handlePaymentCallback({ authority: authorities[1], status: 'OK' }),
+    ]);
+    assert.equal(refunded.status, 'Refunded');
+    assert.equal(settled, 'success');
+  } finally {
+    await cleanup(instructor.id);
+  }
 });
 
 test(
@@ -311,4 +314,5 @@ test(
       await cleanup(owner.id);
       await prisma.user.delete({ where: { id: admin.id } });
     }
-});
+  },
+);
