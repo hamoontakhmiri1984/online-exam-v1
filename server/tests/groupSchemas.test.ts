@@ -42,3 +42,37 @@ test('group schemas reject unsupported card colors', () => {
     false,
   );
 });
+
+test('group member and instructor IDs are bounded and normalized', () => {
+  const parsed = createGroupSchema.parse({
+    ...group,
+    studentIds: [' student-1 '],
+    instructorId: ' instructor-1 ',
+  });
+  assert.deepEqual(parsed.studentIds, ['student-1']);
+  assert.equal(parsed.instructorId, 'instructor-1');
+
+  for (const studentIds of [
+    ['   '],
+    ['x'.repeat(129)],
+    ['student-1', 'student-1'],
+    Array.from({ length: 501 }, (_, index) => `student-${index}`),
+  ]) {
+    assert.equal(
+      createGroupSchema.safeParse({ ...group, studentIds }).success,
+      false,
+    );
+    assert.equal(
+      updateGroupSchema.safeParse({ ...group, studentIds }).success,
+      false,
+    );
+  }
+
+  assert.equal(
+    createGroupSchema.safeParse({
+      ...group,
+      instructorId: 'x'.repeat(129),
+    }).success,
+    false,
+  );
+});

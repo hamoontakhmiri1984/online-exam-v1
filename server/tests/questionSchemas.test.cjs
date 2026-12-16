@@ -1,7 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createQuestionSchema } = require('../src/validation/questionSchemas');
+const {
+  addBankQuestionsToExamSchema,
+  createQuestionSchema,
+} = require('../src/validation/questionSchemas');
 
 const legacyQuestion = {
   text: 'Question text',
@@ -95,4 +98,23 @@ test('true-false questions have exactly two options and one correct answer', () 
     }).success,
     false,
   );
+});
+
+test('bank question IDs are bounded, normalized and unique', () => {
+  assert.deepEqual(addBankQuestionsToExamSchema.parse({
+    questionIds: [' question-1 '],
+  }), { questionIds: ['question-1'] });
+
+  for (const questionIds of [
+    [],
+    ['   '],
+    ['x'.repeat(129)],
+    ['question-1', 'question-1'],
+    Array.from({ length: 101 }, (_, index) => `question-${index}`),
+  ]) {
+    assert.equal(
+      addBankQuestionsToExamSchema.safeParse({ questionIds }).success,
+      false,
+    );
+  }
 });
