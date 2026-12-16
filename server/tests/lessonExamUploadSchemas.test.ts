@@ -6,7 +6,10 @@ import {
   createHandoutSchema,
   updateHandoutSchema,
 } from '../src/validation/handoutSchemas';
-import { createSessionSchema } from '../src/validation/lessonSchemas';
+import {
+  createSessionSchema,
+  lessonSessionGroupQuerySchema,
+} from '../src/validation/lessonSchemas';
 import { MAX_ATTACHMENT_SIZE_BYTES } from '../src/validation/uploadSchemas';
 
 const video = {
@@ -120,4 +123,29 @@ test('exam group IDs are bounded, valid and unique', () => {
     }).success,
     false,
   );
+});
+
+
+test('lesson session group query accepts only a single bounded identifier', () => {
+  assert.equal(lessonSessionGroupQuerySchema.parse({}).groupId, undefined);
+  assert.equal(
+    lessonSessionGroupQuerySchema.parse({ groupId: '' }).groupId,
+    undefined,
+  );
+  assert.equal(
+    lessonSessionGroupQuerySchema.parse({ groupId: ' group-1 ' }).groupId,
+    'group-1',
+  );
+
+  for (const groupId of [
+    '   ',
+    'x'.repeat(129),
+    ['group-1'],
+    { id: 'group-1' },
+  ]) {
+    assert.equal(
+      lessonSessionGroupQuerySchema.safeParse({ groupId }).success,
+      false,
+    );
+  }
 });
