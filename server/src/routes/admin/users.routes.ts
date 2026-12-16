@@ -201,8 +201,7 @@ router.get(
   '/students/:studentId',
   asyncHandler(async (req, res) => {
     const parsedStudentId = routeIdSchema.safeParse(req.params.studentId);
-    if (!parsedStudentId.success)
-      throw badRequest('شناسه دانشجو نامعتبر است');
+    if (!parsedStudentId.success) throw badRequest('شناسه دانشجو نامعتبر است');
     const student = await prisma.user.findFirst({
       where: { id: parsedStudentId.data, role: 'Student' },
       select: {
