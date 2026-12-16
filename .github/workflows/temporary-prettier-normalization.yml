@@ -25,17 +25,29 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Save pre-format files
+        run: |
+          mkdir -p format-before
+          git show HEAD:server/tests/payments.integration.test.ts > format-before/payments.integration.test.ts
+          git show HEAD:server/tests/supportSchemas.test.ts > format-before/supportSchemas.test.ts
+
       - name: Format server files with the repository's locked Prettier
         run: npm run format -w server
 
       - name: Verify formatter output
         run: npm run format:check -w server
 
+      - name: Save formatter output
+        run: |
+          mkdir -p format-after
+          cp server/tests/payments.integration.test.ts format-after/
+          cp server/tests/supportSchemas.test.ts format-after/
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: server-prettier-output
+          name: exact-prettier-before-after
           path: |
-            server/tests/payments.integration.test.ts
-            server/tests/supportSchemas.test.ts
+            format-before/
+            format-after/
           if-no-files-found: error
           retention-days: 1
