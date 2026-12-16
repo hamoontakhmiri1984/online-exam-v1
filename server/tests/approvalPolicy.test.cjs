@@ -49,7 +49,8 @@ test('approval HTTP: rejects revisions outside the database integer range', (t) 
 
     assert.equal(m.policy.revision, 0);
     assert.equal(m.audits.length, 0);
-    assert.equal(m.users.find((user) => user.id === 'waiting').approvalStatus, 'Pending');
+    const waitingInstructor = m.users.find((user) => user.id === 'waiting');
+    assert.equal(waitingInstructor.approvalStatus, 'Pending');
   }));
 
 test('approval HTTP: independent toggles preserve approved/rejected and require explicit pending choice', (t) =>
