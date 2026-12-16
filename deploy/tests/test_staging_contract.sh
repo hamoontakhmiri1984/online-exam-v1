@@ -62,6 +62,11 @@ base="ghcr.io/example/online-exam-v1"
 grep -Fq "docker image inspect --format" "$script"
 grep -Fq 'API image digest: $api_digest' "$script"
 grep -Fq 'Web image digest: $web_digest' "$script"
+# All operational image executions must use digest references, not the mutable-looking SHA tags.
+grep -Fq -- '--entrypoint nginx "$web_digest" -t' "$script"
+grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "$api_digest" npx --no-install prisma migrate deploy' "$script"
+grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "$api_digest" >/dev/null' "$script"
+grep -Fq -- '  "$web_digest" >/dev/null' "$script"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
 
