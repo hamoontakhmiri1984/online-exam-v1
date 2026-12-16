@@ -107,7 +107,9 @@ test('انتخاب تکراری و هم‌زمان پلن رایگان فقط ی
   }
 });
 
-test('browser callback status cannot override provider verification', async (t) => {
+test(
+  'browser callback status cannot override provider verification',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres unavailable');
   const { instructor, authorities } = await createInstructorWithPendingGold(1);
   try {
@@ -122,13 +124,16 @@ test('browser callback status cannot override provider verification', async (t) 
     assert.equal(payment.status, 'Success');
     assert.equal(payment.refId, 12345);
     assert.equal(
-      await prisma.subscription.count({ where: { instructorId: instructor.id } }),
+      await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      }),
       1,
     );
   } finally {
     await cleanup(instructor.id);
   }
-});
+  },
+);
 
 test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: هر دو ماه حساب می‌شن (۶۰ روز)', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
