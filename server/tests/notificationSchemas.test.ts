@@ -9,10 +9,10 @@ test('bulk notification read accepts bounded, normalized IDs', () => {
     ids: ['notification_1', 'notification_2'],
   });
 
-  assert.equal(
-    markAllReadSchema.safeParse({ ids: Array.from({ length: 1000 }, (_, i) => `n${i}`) }).success,
-    true,
-  );
+  const maximumSize = markAllReadSchema.safeParse({
+    ids: Array.from({ length: 1000 }, (_, i) => `n${i}`),
+  });
+  assert.equal(maximumSize.success, true);
 });
 
 test('bulk notification read rejects empty, malformed and oversized ID lists', () => {
