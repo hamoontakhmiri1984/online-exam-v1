@@ -142,6 +142,12 @@ test('HTTP notifications: personal and broadcast dismissal is private, persisten
     });
   assert.equal((await request(null, '/shared', 'DELETE')).status, 401);
   assert.equal((await request('A', '/privateB', 'DELETE')).status, 404);
+  const oversizedId = 'x'.repeat(129);
+  assert.equal((await request('A', `/${oversizedId}`, 'DELETE')).status, 400);
+  assert.equal(
+    (await request('A', `/${oversizedId}/read`, 'POST')).status,
+    400,
+  );
   for (const id of ['privateA', 'shared']) {
     assert.equal((await request('A', `/${id}`, 'DELETE')).status, 204);
     assert.equal((await request('A', `/${id}`, 'DELETE')).status, 204);
