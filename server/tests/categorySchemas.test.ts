@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  adminCategoryStatusQuerySchema,
-} from '../src/validation/categorySchemas';
+import { adminCategoryStatusQuerySchema } from '../src/validation/categorySchemas';
 
 test('admin category status query leaves missing and empty status unfiltered', () => {
   assert.equal(adminCategoryStatusQuerySchema.parse({}).status, undefined);
@@ -31,6 +29,9 @@ test('admin category status query rejects unsupported and repeated values', () =
     { status: ['Pending', 'Approved'] },
     { status: { value: 'Pending' } },
   ]) {
-    assert.equal(adminCategoryStatusQuerySchema.safeParse(query).success, false);
+    assert.equal(
+      adminCategoryStatusQuerySchema.safeParse(query).success,
+      false,
+    );
   }
 });
