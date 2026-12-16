@@ -31,6 +31,8 @@ Workflow «Deploy staging» دستی و فقط روی main اجرا می‌شو�
 - Variables: `STAGING_HOST` و `STAGING_USER`.
 - Secrets: `STAGING_SSH_KEY` و `STAGING_KNOWN_HOSTS` با کلید میزبانِ از قبل تأییدشده.
 - روی میزبان: Docker، Bash و flock؛ دسترسی خواندن تصویر GHCR برای کاربر deploy؛ فایل `/opt/online-exam/server.env` با دسترسی محدود و تنظیمات واقعی، و PostgreSQL/Redis/MinIO آماده.
+
+**احراز هویت GHCR روی خود میزبان:** Runner فقط برای انتشار imageها از `GITHUB_TOKEN` استفاده می‌کند؛ این ورود به نشست SSH یا میزبان منتقل نمی‌شود. اگر packageها Public باشند، Container registry اجازهٔ pull ناشناس می‌دهد. اگر packageها Private باشند، حساب deploy باید به هر دو package دسترسی خواندن داشته باشد و روی میزبان با یک Personal Access Token (classic) دارای scope فقط `read:packages` وارد GHCR شود. در صورت الزام SSO برای حساب، مجوز SSO همان توکن را نیز فعال کنید. توکن را با `--password-stdin` از secret manager یا سازوکار امن میزبان به Docker credential helper بدهید؛ به `server.env`، مخزن، خط فرمان SSH یا تاریخچهٔ shell اضافه نکنید. فایل پیش‌فرض `~/.docker/config.json` توکن را صرفاً base64 می‌کند؛ برای میزبان پایدار از credential helper استفاده کنید و دسترسی به فایل‌های credential را محدود نگه دارید. پیش از اولین deploy، با همان کاربر deploy هر دو image با SHA موردنظر را `docker pull` و دسترسی را بررسی کنید.
 - شبکهٔ host مخصوص Linux است؛ پورت برنامه باید پشت reverse proxy با TLS و firewall باشد. محیط staging از دیتابیس و کلیدهای production جدا باشد. از دیتابیس پیش از migration پشتیبان بگیرید.
 
 این workflow بدون تنظیم مقصد و secrets اجرا نمی‌شود. Codespace مقصد دائمی staging نیست. فعال‌سازی Sentry و اجرای واقعی deploy به تنظیمات حساب شما نیاز دارد؛ هیچ مقصد یا کلید فرضی در مخزن قرار نگرفته است.
