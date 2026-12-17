@@ -14,7 +14,7 @@ import { pagedResult, parsePaging } from '../../lib/adminPaging';
 
 import {
   serializeAttempt,
-  serializeAttemptWithResultSummary,
+  serializeStudentAttempt,
 } from './examAttempts.service';
 import { requireExamClientLease } from '../../lib/examClientLease';
 function parseAttemptNumber(value: unknown): number | undefined {
@@ -217,12 +217,8 @@ router.get(
     if (!attempt) throw notFound('هنوز تو این آزمون شرکت نکردی');
     if (!attempt.finishedAt) await requireExamClientLease(req, attempt, false);
 
-    // Include the aggregate result across completed runs alongside the latest run.
-    const serialized = await serializeAttemptWithResultSummary(attempt);
-    if (attempt.finishedAt && !exam.allowReview) {
-      return res.json({ ...serialized, answers: undefined });
-    }
-    res.json(serialized);
+    // Include the aggregate result and apply the same answer-review policy as finish.
+    res.json(await serializeStudentAttempt(attempt, exam.allowReview));
   }),
 );
 

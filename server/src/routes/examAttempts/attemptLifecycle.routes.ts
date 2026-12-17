@@ -36,7 +36,7 @@ import {
   requiredRouteParam,
 } from '../../lib/errors';
 
-import { serializeAttemptWithResultSummary } from './examAttempts.service';
+import { serializeStudentAttempt } from './examAttempts.service';
 const router = Router({ mergeParams: true });
 router.use(requireAuth);
 
@@ -254,8 +254,10 @@ router.post(
     });
     if (!existing) throw notFound('هنوز این آزمون رو شروع نکردی');
     if (existing.finishedAt) {
-      // Return the existing result when finish is retried.
-      return res.json(await serializeAttemptWithResultSummary(existing));
+      // Retries follow the same answer-review policy as the first submission.
+      return res.json(
+        await serializeStudentAttempt(existing, exam.allowReview),
+      );
     }
 
     await requireExamClientLease(req, existing);
@@ -285,7 +287,7 @@ router.post(
       );
     }
 
-    res.json(await serializeAttemptWithResultSummary(attempt));
+    res.json(await serializeStudentAttempt(attempt, exam.allowReview));
   }),
 );
 
