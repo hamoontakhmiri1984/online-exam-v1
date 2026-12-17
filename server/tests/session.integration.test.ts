@@ -167,9 +167,14 @@ test(
     const userId = newUserId();
     try {
       const currentDeviceOldSession = await createSession(userId);
-      const currentDeviceSession = await rotateSessionWithGrace(
+      const intermediateDeviceSession = await rotateSessionWithGrace(
         userId,
         currentDeviceOldSession,
+      );
+      assert.ok(intermediateDeviceSession);
+      const currentDeviceSession = await rotateSessionWithGrace(
+        userId,
+        intermediateDeviceSession,
       );
       assert.ok(currentDeviceSession);
       const otherDeviceSession = await createSession(userId);
@@ -184,9 +189,14 @@ test(
       // The access token and refresh cookie from this device remain valid,
       // including the old SID within its rotation grace window.
       assert.equal(await isSessionValid(userId, currentDeviceOldSession), true);
+      assert.equal(await isSessionValid(userId, intermediateDeviceSession!), true);
       assert.equal(await isSessionValid(userId, currentDeviceSession!), true);
       assert.equal(
         await rotateSessionWithGrace(userId, currentDeviceOldSession),
+        currentDeviceSession,
+      );
+      assert.equal(
+        await rotateSessionWithGrace(userId, intermediateDeviceSession!),
         currentDeviceSession,
       );
 
