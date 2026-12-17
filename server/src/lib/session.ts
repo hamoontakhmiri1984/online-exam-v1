@@ -200,13 +200,7 @@ export async function rotateSessionWithGrace(
       ],
     }),
   );
-  const sessionIds = Array.isArray(result)
-    ? result.filter(
-        (sessionId): sessionId is string =>
-          typeof sessionId === 'string' && sessionId.length > 0,
-      )
-    : [];
-  return sessionIds.length > 0 ? sessionIds : null;
+  return typeof result === 'string' && result.length > 0 ? result : null;
 }
 
 export const REVOKE_OTHER_SESSIONS_SCRIPT = [
@@ -268,8 +262,7 @@ export const REVOKE_ONE_SESSION_SCRIPT = [
   'return false',
 ].join('\n');
 
-// With a SID, revoke only that logical device session (following its rotation aliases).
-// Without a SID, revoke every device session for password reset or account rejection.
+// Keep the current device's full active refresh-alias chain and revoke other devices.
 export async function revokeOtherSessions(
   userId: string,
   currentSessionId: string,
