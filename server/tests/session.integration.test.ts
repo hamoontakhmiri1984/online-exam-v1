@@ -204,7 +204,8 @@ test(
     } finally {
       await revokeSession(userId);
     }
-});
+  },
+);
 
 test('logout هم‌زمان با refresh: بعد از logout هیچ sid ای معتبر نمی‌مونه', async (t) => {
   if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
