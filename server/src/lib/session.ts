@@ -227,7 +227,7 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   '  current = nextSid',
   'end',
   'return false',
-].join('\\n');
+].join('\n');
 
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
