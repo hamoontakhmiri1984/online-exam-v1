@@ -184,7 +184,11 @@ test(
         userId,
         currentDeviceOldSession,
       );
-      assert.equal(preserved, currentDeviceSession);
+      assert.ok(preserved);
+      assert.ok(preserved.includes(currentDeviceOldSession));
+      assert.ok(preserved.includes(intermediateDeviceSession!));
+      assert.ok(preserved.includes(currentDeviceSession!));
+      assert.equal(preserved.length, 3);
 
       // The access token and refresh cookie from this device remain valid,
       // including the old SID within its rotation grace window.
