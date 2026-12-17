@@ -160,7 +160,9 @@ test('ورود جدید و refresh هم‌زمان، دو نشست مستقل ر
   }
 });
 
-test('password change preserves the current rotated device and revokes all other devices', async (t) => {
+test(
+  'password change preserves the current rotated device and revokes all other devices',
+  async (t) => {
   if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
   const userId = newUserId();
   try {
@@ -183,20 +185,27 @@ test('password change preserves the current rotated device and revokes all other
     // including the old SID within its rotation grace window.
     assert.equal(await isSessionValid(userId, currentDeviceOldSession), true);
     assert.equal(await isSessionValid(userId, currentDeviceSession!), true);
-    assert.equal(
-      await rotateSessionWithGrace(userId, currentDeviceOldSession),
-      currentDeviceSession,
-    );
+      assert.equal(
+        await rotateSessionWithGrace(userId, currentDeviceOldSession),
+        currentDeviceSession,
+      );
 
-    // All other devices are revoked, including stale/current aliases.
-    assert.equal(await isSessionValid(userId, otherDeviceSession), false);
-    assert.equal(await isSessionValid(userId, thirdDeviceSession), false);
-    assert.equal(await rotateSessionWithGrace(userId, otherDeviceSession), null);
-    assert.equal(await rotateSessionWithGrace(userId, thirdDeviceSession), null);
-  } finally {
-    await revokeSession(userId);
-  }
-});
+      // All other devices are revoked, including stale/current aliases.
+      assert.equal(await isSessionValid(userId, otherDeviceSession), false);
+      assert.equal(await isSessionValid(userId, thirdDeviceSession), false);
+      assert.equal(
+        await rotateSessionWithGrace(userId, otherDeviceSession),
+        null,
+      );
+      assert.equal(
+        await rotateSessionWithGrace(userId, thirdDeviceSession),
+        null,
+      );
+    } finally {
+      await revokeSession(userId);
+    }
+  },
+);
 
 test('logout هم‌زمان با refresh: بعد از logout هیچ sid ای معتبر نمی‌مونه', async (t) => {
   if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
