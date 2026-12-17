@@ -322,6 +322,44 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
   assert.equal(repeatedFinish.status, 200);
   assert.equal(repeatedFinish.body.answers, undefined);
 });
+test('student finish response hides submitted answers when review is disabled', async (t) => {
+  if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
+  const f = await fixture();
+  await prisma.exam.update({
+    where: { id: f.exam.id },
+    data: { allowReview: false },
+  });
+
+  assert.equal(
+    (await request(f.exam.id, 'attempts/start', f.student.accessToken, 'POST', {})).status,
+    201,
+  );
+  const questions = (
+    await request(f.exam.id, 'questions', f.student.accessToken)
+  ).body;
+  assert.equal(questions.length, 1);
+
+  const answers = {
+    [f.question.id]: [
+      questions[0].options.indexOf('A'),
+      questions[0].options.indexOf('B'),
+    ],
+  };
+  const finished = await request(
+    f.exam.id,
+    'attempts/finish',
+    f.student.accessToken,
+    'POST',
+    { answers },
+  );
+  assert.equal(finished.status, 200);
+  assert.equal(finished.body.answers, undefined);
+
+  const me = await request(f.exam.id, 'attempts/me', f.student.accessToken);
+  assert.equal(me.status, 200);
+  assert.equal(me.body.answers, undefined);
+});
+
 test('server refuses a second exam browser while allowing the original browser to resume', async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
   const f = await fixture();
