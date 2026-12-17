@@ -27,7 +27,7 @@ let userId: string | undefined;
 
 before(async () => {
   try {
-    await prisma.$queryRaw\`SELECT 1\`;
+    await prisma.$queryRaw`SELECT 1`;
     await Promise.all([waitForRedis(redis), waitForRedis(rateLimitRedis)]);
     ready = true;
   } catch {
