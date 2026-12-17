@@ -203,6 +203,32 @@ export async function rotateSessionWithGrace(
   return typeof result === 'string' && result.length > 0 ? result : null;
 }
 
+export const REVOKE_OTHER_SESSIONS_SCRIPT = [
+  LEGACY_MIGRATION_LUA,
+  "redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]))",
+  'local current = ARGV[5]',
+  'for i = 1, 10 do',
+  "  local expiry = redis.call('ZSCORE', KEYS[1], current)",
+  '  if expiry and tonumber(expiry) > tonumber(ARGV[1]) then',
+  "    local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)",
+  '    for j = 1, #sessions do',
+  '      local sessionId = sessions[j]',
+  '      if sessionId ~= current then',
+  "        redis.call('ZREM', KEYS[1], sessionId)",
+  "        redis.call('DEL', ARGV[4] .. sessionId)",
+  '      end',
+  '    end',
+  "    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
+  '    return current',
+  '  end',
+  "  if expiry then redis.call('ZREM', KEYS[1], current) end",
+  "  local nextSid = redis.call('GET', ARGV[4] .. current)",
+  '  if not nextSid then return false end',
+  '  current = nextSid',
+  'end',
+  'return false',
+].join('\n');
+
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
   'local current = ARGV[5]',
@@ -221,6 +247,33 @@ export const REVOKE_ONE_SESSION_SCRIPT = [
   'end',
   'return false',
 ].join('\n');
+
+// With a SID, revoke only that logical device session (following its rotation aliases).
+// Without a SID, revoke every device session for password reset or account rejection.
+export async function revokeOtherSessions(
+  userId: string,
+  currentSessionId: string,
+): Promise<string | null> {
+  const now = Date.now() / 1000;
+  const result = await withSessionStore(() =>
+    redis.eval(REVOKE_OTHER_SESSIONS_SCRIPT, {
+      keys: [
+        sessionsKey(userId),
+        rotationKeyPrefix(userId),
+        legacySessionKey(userId),
+        legacyRotatedKey(userId),
+      ],
+      arguments: [
+        String(now),
+        String(REFRESH_TTL_SECONDS),
+        String(GRACE_WINDOW_SECONDS),
+        rotationKeyPrefix(userId),
+        currentSessionId,
+      ],
+    }),
+  );
+  return typeof result === 'string' && result.length > 0 ? result : null;
+}
 
 // With a SID, revoke only that logical device session (following its rotation aliases).
 // Without a SID, revoke every device session for password reset or account rejection.
