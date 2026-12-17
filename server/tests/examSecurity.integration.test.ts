@@ -331,7 +331,15 @@ test('student finish response hides submitted answers when review is disabled', 
   });
 
   assert.equal(
-    (await request(f.exam.id, 'attempts/start', f.student.accessToken, 'POST', {})).status,
+    (
+      await request(
+        f.exam.id,
+        'attempts/start',
+        f.student.accessToken,
+        'POST',
+        {},
+      )
+    ).status,
     201,
   );
   const questions = (
