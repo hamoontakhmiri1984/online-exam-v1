@@ -283,8 +283,12 @@ router.post(
     }
 
     const user = await prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash },
+      where: {
+        id: userId,
+      },
+      data: {
+        passwordHash,
+      },
     });
 
     forceLogoutOtherSessions(userId, preservedSessionId, 'password-changed');
