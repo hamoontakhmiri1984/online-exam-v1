@@ -291,7 +291,11 @@ router.post(
       },
     });
 
-    forceLogoutOtherSessions(userId, preservedSessionId, 'password-changed');
+    forceLogoutOtherSessions(
+      userId,
+      preservedSessionId,
+      'password-changed',
+    );
 
     notifyUser(
       userId,
