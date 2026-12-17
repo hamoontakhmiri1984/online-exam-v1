@@ -135,17 +135,22 @@ export function getIo(): Server {
 
 export function forceLogoutOtherSessions(
   userId: string,
-  exceptSessionId?: string,
+  exceptSessionIds?: string | readonly string[],
   reason = 'new-session-started',
 ) {
   if (!io) return;
+  const preservedSessionIds = new Set(
+    typeof exceptSessionIds === 'string'
+      ? [exceptSessionIds]
+      : (exceptSessionIds ?? []),
+  );
   const room = io.sockets.adapter.rooms.get(userRoom(userId));
   if (!room) return;
 
   for (const socketId of room) {
     const socket = io.sockets.sockets.get(socketId);
     if (!socket) continue;
-    if (exceptSessionId && socket.data.sessionId === exceptSessionId) continue;
+    if (preservedSessionIds.has(socket.data.sessionId as string)) continue;
     socket.emit('force-logout', { reason });
     socket.disconnect(true);
   }
