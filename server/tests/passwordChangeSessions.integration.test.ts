@@ -41,7 +41,8 @@ before(async () => {
 
   server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server!.once('listening', resolve));
-  base = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
+  base =
+    'http://127.0.0.1:' + (server.address() as { port: number }).port;
 });
 
 after(async () => {
@@ -62,7 +63,9 @@ after(async () => {
   if (rateLimitRedis.isOpen) rateLimitRedis.destroy();
 });
 
-test('HTTP password change preserves the current rotated session and revokes other devices', async (t) => {
+test(
+  'HTTP password change preserves the current rotated session and revokes other devices',
+  async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
 
   const currentPassword = 'Current-password-Before-Change-123!';
@@ -112,7 +115,11 @@ test('HTTP password change preserves the current rotated session and revokes oth
     currentRotatedSessionId,
   );
 
-  // Other device sessions cannot authenticate or refresh after the change.
-  assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
-  assert.equal(await rotateSessionWithGrace(user.id, otherDeviceSessionId), null);
-});
+    // Other device sessions cannot authenticate or refresh after the change.
+    assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
+    assert.equal(
+      await rotateSessionWithGrace(user.id, otherDeviceSessionId),
+      null,
+    );
+  },
+);
