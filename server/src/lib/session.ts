@@ -213,7 +213,18 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   "    local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)",
   '    for j = 1, #sessions do',
   '      local sessionId = sessions[j]',
-  '      if sessionId ~= current then',
+  '      local candidate = sessionId',
+  '      local keep = false',
+  '      for k = 1, 10 do',
+  '        if candidate == current then',
+  '          keep = true',
+  '          break',
+  '        end',
+  "        local nextSid = redis.call('GET', ARGV[4] .. candidate)",
+  '        if not nextSid then break end',
+  '        candidate = nextSid',
+  '      end',
+  '      if not keep then',
   "        redis.call('ZREM', KEYS[1], sessionId)",
   "        redis.call('DEL', ARGV[4] .. sessionId)",
   '      end',
@@ -227,7 +238,7 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   '  current = nextSid',
   'end',
   'return false',
-].join('\n');
+].join('\\n');
 
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
