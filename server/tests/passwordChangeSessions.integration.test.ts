@@ -104,7 +104,10 @@ test(
       where: { id: user.id },
     });
     assert.ok(await verifyPassword(newPassword, updated.passwordHash!));
-    assert.equal(await verifyPassword(currentPassword, updated.passwordHash!), false);
+    assert.equal(
+      await verifyPassword(currentPassword, updated.passwordHash!),
+      false,
+    );
 
     // The current access-token SID and its rotated refresh SID remain valid.
     assert.equal(await isSessionValid(user.id, currentTokens.sid), true);
@@ -114,11 +117,11 @@ test(
       currentRotatedSessionId,
     );
 
-      // Other device sessions cannot authenticate or refresh after the change.
-      assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
-      assert.equal(
-        await rotateSessionWithGrace(user.id, otherDeviceSessionId),
-        null,
-      );
+    // Other device sessions cannot authenticate or refresh after the change.
+    assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
+    assert.equal(
+      await rotateSessionWithGrace(user.id, otherDeviceSessionId),
+      null,
+    );
   },
 );
