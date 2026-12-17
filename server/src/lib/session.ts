@@ -200,7 +200,13 @@ export async function rotateSessionWithGrace(
       ],
     }),
   );
-  return typeof result === 'string' && result.length > 0 ? result : null;
+  const sessionIds = Array.isArray(result)
+    ? result.filter(
+        (sessionId): sessionId is string =>
+          typeof sessionId === 'string' && sessionId.length > 0,
+      )
+    : [];
+  return sessionIds.length > 0 ? sessionIds : null;
 }
 
 export const REVOKE_OTHER_SESSIONS_SCRIPT = [
@@ -211,11 +217,12 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   "  local expiry = redis.call('ZSCORE', KEYS[1], current)",
   '  if expiry and tonumber(expiry) > tonumber(ARGV[1]) then',
   "    local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)",
+  '    local preserved = {}',
   '    for j = 1, #sessions do',
   '      local sessionId = sessions[j]',
   '      local candidate = sessionId',
   '      local keep = false',
-  '      for k = 1, 10 do',
+  '      for k = 1, 11 do',
   '        if candidate == current then',
   '          keep = true',
   '          break',
@@ -224,13 +231,15 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   '        if not nextSid then break end',
   '        candidate = nextSid',
   '      end',
-  '      if not keep then',
+  '      if keep then',
+  '        table.insert(preserved, sessionId)',
+  '      else',
   "        redis.call('ZREM', KEYS[1], sessionId)",
   "        redis.call('DEL', ARGV[4] .. sessionId)",
   '      end',
   '    end',
   "    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
-  '    return current',
+  '    return preserved',
   '  end',
   "  if expiry then redis.call('ZREM', KEYS[1], current) end",
   "  local nextSid = redis.call('GET', ARGV[4] .. current)",
@@ -238,7 +247,7 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   '  current = nextSid',
   'end',
   'return false',
-].join('\n');
+].join('\\n');
 
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
