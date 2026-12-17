@@ -206,53 +206,53 @@ export async function rotateSessionWithGrace(
 export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   LEGACY_MIGRATION_LUA,
   "redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]))",
-  'local current = ARGV[5]'
-  'local chain = {}'
-  'for i = 1, 10 do'
-  '  table.insert(chain, current)'
+  'local current = ARGV[5]',
+  'local chain = {}',
+  'for i = 1, 10 do',
+  '  table.insert(chain, current)',
   "  local nextSid = redis.call('GET', ARGV[4] .. current)",
-  '  if nextSid then'
-  '    current = nextSid'
-  '  else'
+  '  if nextSid then',
+  '    current = nextSid',
+  '  else',
   "    local expiry = redis.call('ZSCORE', KEYS[1], current)",
-  '    if expiry and tonumber(expiry) > tonumber(ARGV[1]) then'
-  "      local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)
-      '      local preserved = chain'
-      '      for j = 1, #sessions do'
-      '        local sessionId = sessions[j]'
-      '        local alreadyPreserved = false'
-      '        for k = 1, #chain do'
-      '          if chain[k] == sessionId then'
-      '            alreadyPreserved = true'
-      '            break'
-      '          end'
-      '        end'
-      '        local candidate = sessionId'
-      '        local keep = alreadyPreserved'
-      '        for k = 1, 11 do'
-      '          if candidate == current then'
-      '            keep = true'
-      '            break'
-      '          end'
-      "          local alias = redis.call('GET', ARGV[4] .. candidate)",
-      '          if not alias then break end'
-      '          candidate = alias'
-      '        end'
-      '        if keep then'
-      '          if not alreadyPreserved then table.insert(preserved, sessionId) end'
-      '        else'
-      "          redis.call('ZREM', KEYS[1], sessionId)",
-      "          redis.call('DEL', ARGV[4] .. sessionId)",
-      '        end'
-      '      end'
-      "      redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
-      '      return preserved'
-      '    end'
-      '    if expiry then redis.call('ZREM', KEYS[1], current) end'
-      '    return false'
-      '  end'
-      'end'
-      'return false'
+  '    if expiry and tonumber(expiry) > tonumber(ARGV[1]) then',
+  "      local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)",
+  '      local preserved = chain',
+  '      for j = 1, #sessions do',
+  '        local sessionId = sessions[j]',
+  '        local alreadyPreserved = false',
+  '        for k = 1, #chain do',
+  '          if chain[k] == sessionId then',
+  '            alreadyPreserved = true',
+  '            break',
+  '          end',
+  '        end',
+  '        local candidate = sessionId',
+  '        local keep = alreadyPreserved',
+  '        for k = 1, 11 do',
+  '          if candidate == current then',
+  '            keep = true',
+  '            break',
+  '          end',
+  "          local alias = redis.call('GET', ARGV[4] .. candidate)",
+  '          if not alias then break end',
+  '          candidate = alias',
+  '        end',
+  '        if keep then',
+  '          if not alreadyPreserved then table.insert(preserved, sessionId) end',
+  '        else',
+  "          redis.call('ZREM', KEYS[1], sessionId)",
+  "          redis.call('DEL', ARGV[4] .. sessionId)",
+  '        end',
+  '      end',
+  "      redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
+  '      return preserved',
+  '    end',
+  "    if expiry then redis.call('ZREM', KEYS[1], current) end",
+  '    return false',
+  '  end',
+  'end',
+  'return false',
 ].join('\n');
 
 export const REVOKE_ONE_SESSION_SCRIPT = [
