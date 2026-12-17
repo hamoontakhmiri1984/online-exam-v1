@@ -62,14 +62,32 @@ flock -n 9 || { echo "Another staging deployment is running" >&2; exit 1; }
 docker pull "$api_image"
 docker pull "$web_image"
 
+# Capture the registry digests before migration or container replacement.
+api_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$api_image")"
+web_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$web_image")"
+api_digest_hash="${api_digest##*@sha256:}"
+web_digest_hash="${web_digest##*@sha256:}"
+[[ "$api_digest" == "${api_image%:*}@sha256:$api_digest_hash" && "$api_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
+  echo "Could not resolve a valid registry digest for the API image: $api_image" >&2
+  exit 1
+}
+[[ "$web_digest" == "${web_image%:*}@sha256:$web_digest_hash" && "$web_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
+  echo "Could not resolve a valid registry digest for the web image: $web_image" >&2
+  exit 1
+}
+echo "Staging deployment target:"
+echo "  Commit SHA: ${api_image##*:}"
+echo "  API image digest: $api_digest"
+echo "  Web image digest: $web_digest"
+
 # Validate the proxy configuration and mounted TLS pair before migrations or downtime.
 docker run --rm --network bridge --add-host api:host-gateway \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
-  --entrypoint nginx "$web_image" -t
+  --entrypoint nginx "$web_digest" -t
 
 # Run schema/index preparation before replacing containers. Rollback never reverses migrations.
-docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_image" node scripts/prepare-concurrency-indexes.cjs
-docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_image" npx --no-install prisma migrate deploy
+docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_digest" node scripts/prepare-concurrency-indexes.cjs
+docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_digest" npx --no-install prisma migrate deploy
 
 has_api=false
 has_web=false
@@ -155,7 +173,7 @@ fi
 # Keep the existing host-network API setup so server.env can continue using host-local services.
 new_api_started=true
 docker run -d --name "$api_container" --restart unless-stopped --network host \
-  --env-file "$DEPLOY_ENV_FILE" "$api_image" >/dev/null
+  --env-file "$DEPLOY_ENV_FILE" "$api_digest" >/dev/null
 wait_healthy() {
   local name="$1"
   local health state
@@ -194,7 +212,7 @@ docker run -d --name "$web_container" --restart unless-stopped \
   --network bridge --add-host api:host-gateway \
   --publish 80:8080 --publish 443:8443 \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
-  "$web_image" >/dev/null
+  "$web_digest" >/dev/null
 wait_healthy "$web_container"
 
 trap - ERR
@@ -212,7 +230,9 @@ fi
 
 echo "Healthy staging deployment:"
 echo "  API: $api_image"
+echo "  API digest: $api_digest"
 echo "  Web: $web_image"
+echo "  Web digest: $web_digest"
 if [[ "$api_backup_created" == "true" ]]; then
   echo "Rollback API container: $backup_api"
 fi
