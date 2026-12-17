@@ -50,3 +50,18 @@ export async function serializeAttemptWithResultSummary(a: ExamAttemptRun) {
     ),
   };
 }
+
+/**
+ * Enforce the exam's answer-review policy for every student-facing result
+ * path, including first submission, idempotent finish retries and /me.
+ */
+export async function serializeStudentAttempt(
+  attempt: ExamAttemptRun,
+  allowReview: boolean,
+) {
+  const serialized = await serializeAttemptWithResultSummary(attempt);
+  if (attempt.finishedAt && !allowReview) {
+    return { ...serialized, answers: undefined };
+  }
+  return serialized;
+}
