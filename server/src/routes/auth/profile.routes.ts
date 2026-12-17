@@ -10,6 +10,8 @@ import { randomUUID } from 'node:crypto';
 
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
+import { revokeOtherSessions } from '../../lib/session';
+import { forceLogoutOtherSessions } from '../../realtime/socket';
 import { requireAuth } from '../../middleware/requireAuth';
 import { authLimiter } from '../../middleware/rateLimiters';
 
@@ -273,6 +275,20 @@ router.post(
         passwordHash: await hashPassword(newPassword),
       },
     });
+
+    // Password changes revoke every other device while preserving this session.
+    const currentSessionId = req.user!.sid;
+    const preservedSessionId = await revokeOtherSessions(
+      userId,
+      currentSessionId,
+    );
+    if (!preservedSessionId) {
+      throw new AppError(
+        401,
+        'نشست فعلی دیگر معتبر نیست؛ دوباره وارد شوید.',
+      );
+    }
+    forceLogoutOtherSessions(userId, currentSessionId, 'password-changed');
 
     notifyUser(
       userId,
