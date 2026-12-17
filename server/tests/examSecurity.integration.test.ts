@@ -312,6 +312,15 @@ test('HTTP permissions and answer key: guest, unrelated users, owner, admin, act
       .answers,
     undefined,
   );
+  const repeatedFinish = await request(
+    f.exam.id,
+    'attempts/finish',
+    f.student.accessToken,
+    'POST',
+    { answers },
+  );
+  assert.equal(repeatedFinish.status, 200);
+  assert.equal(repeatedFinish.body.answers, undefined);
 });
 test('server refuses a second exam browser while allowing the original browser to resume', async (t) => {
   if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
