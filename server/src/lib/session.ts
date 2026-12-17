@@ -247,7 +247,7 @@ export const REVOKE_OTHER_SESSIONS_SCRIPT = [
   '  current = nextSid',
   'end',
   'return false',
-].join('\\n');
+].join(\n');
 
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
@@ -273,7 +273,7 @@ export const REVOKE_ONE_SESSION_SCRIPT = [
 export async function revokeOtherSessions(
   userId: string,
   currentSessionId: string,
-): Promise<string | null> {
+): Promise<string[] | null> {
   const now = Date.now() / 1000;
   const result = await withSessionStore(() =>
     redis.eval(REVOKE_OTHER_SESSIONS_SCRIPT, {
@@ -292,9 +292,14 @@ export async function revokeOtherSessions(
       ],
     }),
   );
-  return typeof result === 'string' && result.length > 0 ? result : null;
+  const sessionIds = Array.isArray(result)
+    ? result.filter(
+        (sessionId): sessionId is string =>
+          typeof sessionId === 'string' && sessionId.length > 0,
+      )
+    : [];
+  return sessionIds.length > 0 ? sessionIds : null;
 }
-
 // With a SID, revoke only that logical device session (following its rotation aliases).
 // Without a SID, revoke every device session for password reset or account rejection.
 export async function revokeSession(
