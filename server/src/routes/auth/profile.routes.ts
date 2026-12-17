@@ -10,6 +10,8 @@ import { randomUUID } from 'node:crypto';
 
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
+import { revokeOtherSessions } from '../../lib/session';
+import { forceLogoutOtherSessions } from '../../realtime/socket';
 import { requireAuth } from '../../middleware/requireAuth';
 import { authLimiter } from '../../middleware/rateLimiters';
 
@@ -265,14 +267,29 @@ router.post(
       }
     }
 
+    // Revoke other devices first; if Redis is unavailable, do not persist
+    // a password change while leaving other sessions active.
+    const passwordHash = await hashPassword(newPassword);
+    const currentSessionId = req.user!.sid;
+    const preservedSessionId = await revokeOtherSessions(
+      userId,
+      currentSessionId,
+    );
+    if (!preservedSessionId) {
+      throw new AppError(
+        401,
+        'نشست فعلی دیگر معتبر نیست؛ دوباره وارد شوید.',
+      );
+    }
+
     const user = await prisma.user.update({
       where: {
         id: userId,
       },
-      data: {
-        passwordHash: await hashPassword(newPassword),
-      },
+      data: { passwordHash },
     });
+
+    forceLogoutOtherSessions(userId, currentSessionId, 'password-changed');
 
     notifyUser(
       userId,
