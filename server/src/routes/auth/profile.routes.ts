@@ -271,11 +271,14 @@ router.post(
     // a password change while leaving other sessions active.
     const passwordHash = await hashPassword(newPassword);
     const currentSessionId = req.user!.sid;
-    const preservedSessionId = await revokeOtherSessions(
+    const preservedSessionIds = await revokeOtherSessions(
       userId,
       currentSessionId,
     );
-    if (!preservedSessionId) {
+    if (
+      !preservedSessionIds ||
+      !preservedSessionIds.includes(currentSessionId)
+    ) {
       throw new AppError(
         401,
         'نشست فعلی دیگر معتبر نیست؛ دوباره وارد شوید.',
@@ -293,7 +296,7 @@ router.post(
 
     forceLogoutOtherSessions(
       userId,
-      preservedSessionId,
+      preservedSessionIds,
       'password-changed',
     );
 
