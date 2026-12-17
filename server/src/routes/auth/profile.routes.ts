@@ -289,7 +289,7 @@ router.post(
       data: { passwordHash },
     });
 
-    forceLogoutOtherSessions(userId, currentSessionId, 'password-changed');
+    forceLogoutOtherSessions(userId, preservedSessionId, 'password-changed');
 
     notifyUser(
       userId,
