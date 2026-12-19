@@ -24,8 +24,10 @@ before(async () => {
   const app = express();
   // Trust only the local test proxy; the supplied client IP is used as the key.
   app.set('trust proxy', 1);
-  app.get('/subscriptions/callback', paymentCallbackLimiter, (_req, res) =>
-    res.redirect('/plans?payment=pending'),
+  app.get(
+    '/subscriptions/callback',
+    paymentCallbackLimiter,
+    (_req, res) => res.redirect('/plans?payment=pending'),
   );
 
   server = app.listen(0, '127.0.0.1');
