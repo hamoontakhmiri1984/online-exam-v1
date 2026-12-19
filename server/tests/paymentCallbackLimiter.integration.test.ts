@@ -46,14 +46,16 @@ after(async () => {
 });
 
 function uniqueClientIp() {
-  // The random first 56 bits avoid collisions after express-rate-limit's IPv6 subnet masking.
+  // Randomize the first 56 bits to avoid collisions after IPv6 subnet masking.
   const segments = Array.from({ length: 7 }, () =>
     randomBytes(2).readUInt16BE(0).toString(16),
   );
   return ['2001', ...segments].join(':');
 }
 
-test('public payment callback is bounded before any provider verification handler runs', async (t) => {
+test(
+  'public payment callback is bounded before any provider verification handler runs',
+  async (t) => {
   if (!ready) return unavailable(t, 'Redis unavailable');
 
   const ip = uniqueClientIp();
@@ -64,7 +66,11 @@ test('public payment callback is bounded before any provider verification handle
       headers: { 'X-Forwarded-For': ip },
       redirect: 'manual',
     });
-    assert.equal(response.status, 302, 'callback attempts within the budget pass');
+    assert.equal(
+      response.status,
+      302,
+      'callback attempts within the budget pass',
+    );
     assert.match(response.headers.get('location') ?? '', /payment=pending/);
   }
 
@@ -73,6 +79,8 @@ test('public payment callback is bounded before any provider verification handle
     redirect: 'manual',
   });
   assert.equal(limited.status, 429);
-  assert.equal(await limited.json().then((body) => body.code), 'TOO_MANY_REQUESTS');
+  const body = await limited.json();
+  assert.equal(body.code, 'TOO_MANY_REQUESTS');
   assert.ok(Number(limited.headers.get('retry-after')) > 0);
-});
+  },
+);
