@@ -129,6 +129,7 @@ test('Postgres approval: isolated schema, concurrent revisions, registration and
       name: 'Unapproved owner group',
       category: 'test',
       studentIds: [],
+      instructorId: 'waiting',
     });
     assert.equal(unapprovedOwner.status, 400);
 
