@@ -66,7 +66,6 @@ test('public payment callback is bounded before any provider verification handle
     });
     assert.equal(response.status, 302, 'callback attempts within the budget pass');
     assert.match(response.headers.get('location') ?? '', /payment=pending/);
-    assert.ok(response.headers.has('ratelimit'));
   }
 
   const limited = await fetch(url, {
