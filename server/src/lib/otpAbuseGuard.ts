@@ -39,28 +39,30 @@ export async function rememberLoginOtpChallenge(
   await redis.set(verifiedSendKey(ip, identifier), '1', { EX: 120 });
 }
 
-async function bump(key: string, legacyKey: string): Promise<number> {
-  // Migrate the previous raw-identifier key once, preserving its remaining TTL.
-  // An old key without expiry is repaired with a fresh one-hour window.
+async function migrateLegacyCounter(
+  key: string,
+  legacyKey: string,
+): Promise<void> {
   const legacyCount = await redis.get(legacyKey);
-  if (legacyCount !== null) {
-    const parsedLegacyCount = Number(legacyCount);
-    if (!Number.isSafeInteger(parsedLegacyCount) || parsedLegacyCount < 0) {
-      throw new AppError(503, 'سرویس کنترل درخواست موقتاً در دسترس نیست');
-    }
+  if (legacyCount === null) return;
 
-    const legacyTtl = await redis.ttl(legacyKey);
-    if (legacyTtl !== -2) {
-      await redis.set(key, String(parsedLegacyCount), {
-        NX: true,
-        EX:
-          legacyTtl > 0
-            ? legacyTtl
-            : durationToSeconds(WINDOW),
-      });
-    }
-    await redis.del(legacyKey);
+  const parsedLegacyCount = Number(legacyCount);
+  if (!Number.isSafeInteger(parsedLegacyCount) || parsedLegacyCount < 0) {
+    throw new AppError(503, 'سرویس کنترل درخواست موقتاً در دسترس نیست');
   }
+
+  const legacyTtl = await redis.ttl(legacyKey);
+  if (legacyTtl !== -2) {
+    await redis.set(key, String(parsedLegacyCount), {
+      NX: true,
+      EX: legacyTtl > 0 ? legacyTtl : durationToSeconds(WINDOW),
+    });
+  }
+  await redis.del(legacyKey);
+}
+
+async function bump(key: string, legacyKey: string): Promise<number> {
+  await migrateLegacyCounter(key, legacyKey);
 
   // INCR and TTL repair must be one atomic operation. If a previous process
   // stopped after INCR, the next request cannot leave a permanent counter.
@@ -127,8 +129,10 @@ export async function assertOtpVerifyCaptcha(input: {
   captchaAnswer?: string;
   identifier: string;
 }): Promise<void> {
+  const counterKey = ipKey(input.ip);
+  await migrateLegacyCounter(counterKey, legacyIpKey(input.ip));
   if (await redis.get(verifiedSendKey(input.ip, input.identifier))) return;
-  const raw = await redis.get(ipKey(input.ip));
+  const raw = await redis.get(counterKey);
   const count = raw === null ? 0 : Number(raw);
 
   if (!(count > IP_CAPTCHA_AFTER)) return;
