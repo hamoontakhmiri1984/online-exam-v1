@@ -160,66 +160,66 @@ test('ورود جدید و refresh هم‌زمان، دو نشست مستقل ر
   }
 });
 
-test(
-  'password change preserves the current rotated device and revokes all other devices',
-  async (t) => {
-    if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
-    const userId = newUserId();
-    try {
-      const currentDeviceOldSession = await createSession(userId);
-      const intermediateDeviceSession = await rotateSessionWithGrace(
-        userId,
-        currentDeviceOldSession,
-      );
-      assert.ok(intermediateDeviceSession);
-      const currentDeviceSession = await rotateSessionWithGrace(
-        userId,
-        intermediateDeviceSession,
-      );
-      assert.ok(currentDeviceSession);
-      const otherDeviceSession = await createSession(userId);
-      const thirdDeviceSession = await createSession(userId);
+test('password change preserves the current rotated device and revokes all other devices', async (t) => {
+  if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
+  const userId = newUserId();
+  try {
+    const currentDeviceOldSession = await createSession(userId);
+    const intermediateDeviceSession = await rotateSessionWithGrace(
+      userId,
+      currentDeviceOldSession,
+    );
+    assert.ok(intermediateDeviceSession);
+    const currentDeviceSession = await rotateSessionWithGrace(
+      userId,
+      intermediateDeviceSession,
+    );
+    assert.ok(currentDeviceSession);
+    const otherDeviceSession = await createSession(userId);
+    const thirdDeviceSession = await createSession(userId);
 
-      const preserved = await revokeOtherSessions(
-        userId,
-        currentDeviceOldSession,
-      );
-      assert.ok(preserved);
-      assert.ok(preserved.includes(currentDeviceOldSession));
-      assert.ok(preserved.includes(intermediateDeviceSession!));
-      assert.ok(preserved.includes(currentDeviceSession!));
-      assert.equal(preserved.length, 3);
+    const preserved = await revokeOtherSessions(
+      userId,
+      currentDeviceOldSession,
+    );
+    assert.ok(preserved);
+    assert.ok(preserved.includes(currentDeviceOldSession));
+    assert.ok(preserved.includes(intermediateDeviceSession!));
+    assert.ok(preserved.includes(currentDeviceSession!));
+    assert.equal(preserved.length, 3);
 
-      // The access token and refresh cookie from this device remain valid,
-      // including the old SID within its rotation grace window.
-      assert.equal(await isSessionValid(userId, currentDeviceOldSession), true);
-      assert.equal(await isSessionValid(userId, intermediateDeviceSession!), true);
-      assert.equal(await isSessionValid(userId, currentDeviceSession!), true);
-      assert.equal(
-        await rotateSessionWithGrace(userId, currentDeviceOldSession),
-        currentDeviceSession,
-      );
-      assert.equal(
-        await rotateSessionWithGrace(userId, intermediateDeviceSession!),
-        currentDeviceSession,
-      );
+    // The access token and refresh cookie from this device remain valid,
+    // including the old SID within its rotation grace window.
+    assert.equal(await isSessionValid(userId, currentDeviceOldSession), true);
+    assert.equal(
+      await isSessionValid(userId, intermediateDeviceSession!),
+      true,
+    );
+    assert.equal(await isSessionValid(userId, currentDeviceSession!), true);
+    assert.equal(
+      await rotateSessionWithGrace(userId, currentDeviceOldSession),
+      currentDeviceSession,
+    );
+    assert.equal(
+      await rotateSessionWithGrace(userId, intermediateDeviceSession!),
+      currentDeviceSession,
+    );
 
-      // All other devices are revoked, including stale/current aliases.
-      assert.equal(await isSessionValid(userId, otherDeviceSession), false);
-      assert.equal(await isSessionValid(userId, thirdDeviceSession), false);
-      assert.equal(
-        await rotateSessionWithGrace(userId, otherDeviceSession),
-        null,
-      );
-      assert.equal(
-        await rotateSessionWithGrace(userId, thirdDeviceSession),
-        null,
-      );
-    } finally {
-      await revokeSession(userId);
-    }
-  },
-);
+    // All other devices are revoked, including stale/current aliases.
+    assert.equal(await isSessionValid(userId, otherDeviceSession), false);
+    assert.equal(await isSessionValid(userId, thirdDeviceSession), false);
+    assert.equal(
+      await rotateSessionWithGrace(userId, otherDeviceSession),
+      null,
+    );
+    assert.equal(
+      await rotateSessionWithGrace(userId, thirdDeviceSession),
+      null,
+    );
+  } finally {
+    await revokeSession(userId);
+  }
+});
 
 test('logout هم‌زمان با refresh: بعد از logout هیچ sid ای معتبر نمی‌مونه', async (t) => {
   if (!redisAvailable) return unavailable(t, 'Redis در دسترس نیست');
@@ -297,3 +297,4 @@ test('withSessionStore: درخواست معلق (Redis قطع) بعد از timeo
     (e: unknown) => e instanceof AppError && e.statusCode === 503,
   );
 });
+2026-12-17T08:55:33.2446569
