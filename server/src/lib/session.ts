@@ -203,6 +203,58 @@ export async function rotateSessionWithGrace(
   return typeof result === 'string' && result.length > 0 ? result : null;
 }
 
+export const REVOKE_OTHER_SESSIONS_SCRIPT = [
+  LEGACY_MIGRATION_LUA,
+  "redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]))",
+  'local current = ARGV[5]',
+  'local chain = {}',
+  'for i = 1, 10 do',
+  '  table.insert(chain, current)',
+  "  local nextSid = redis.call('GET', ARGV[4] .. current)",
+  '  if nextSid then',
+  '    current = nextSid',
+  '  else',
+  "    local expiry = redis.call('ZSCORE', KEYS[1], current)",
+  '    if expiry and tonumber(expiry) > tonumber(ARGV[1]) then',
+  "      local sessions = redis.call('ZRANGE', KEYS[1], 0, -1)",
+  '      local preserved = chain',
+  '      for j = 1, #sessions do',
+  '        local sessionId = sessions[j]',
+  '        local alreadyPreserved = false',
+  '        for k = 1, #chain do',
+  '          if chain[k] == sessionId then',
+  '            alreadyPreserved = true',
+  '            break',
+  '          end',
+  '        end',
+  '        local candidate = sessionId',
+  '        local keep = alreadyPreserved',
+  '        for k = 1, 11 do',
+  '          if candidate == current then',
+  '            keep = true',
+  '            break',
+  '          end',
+  "          local alias = redis.call('GET', ARGV[4] .. candidate)",
+  '          if not alias then break end',
+  '          candidate = alias',
+  '        end',
+  '        if keep then',
+  '          if not alreadyPreserved then table.insert(preserved, sessionId) end',
+  '        else',
+  "          redis.call('ZREM', KEYS[1], sessionId)",
+  "          redis.call('DEL', ARGV[4] .. sessionId)",
+  '        end',
+  '      end',
+  "      redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))",
+  '      return preserved',
+  '    end',
+  "    if expiry then redis.call('ZREM', KEYS[1], current) end",
+  '    return false',
+  '  end',
+  'end',
+  'return false',
+].join('\n');
+
 export const REVOKE_ONE_SESSION_SCRIPT = [
   LEGACY_MIGRATION_LUA,
   'local current = ARGV[5]',
@@ -222,6 +274,37 @@ export const REVOKE_ONE_SESSION_SCRIPT = [
   'return false',
 ].join('\n');
 
+// Keep the current device's full active refresh-alias chain and revoke other devices.
+export async function revokeOtherSessions(
+  userId: string,
+  currentSessionId: string,
+): Promise<string[] | null> {
+  const now = Date.now() / 1000;
+  const result = await withSessionStore(() =>
+    redis.eval(REVOKE_OTHER_SESSIONS_SCRIPT, {
+      keys: [
+        sessionsKey(userId),
+        rotationKeyPrefix(userId),
+        legacySessionKey(userId),
+        legacyRotatedKey(userId),
+      ],
+      arguments: [
+        String(now),
+        String(REFRESH_TTL_SECONDS),
+        String(GRACE_WINDOW_SECONDS),
+        rotationKeyPrefix(userId),
+        currentSessionId,
+      ],
+    }),
+  );
+  const sessionIds = Array.isArray(result)
+    ? result.filter(
+        (sessionId): sessionId is string =>
+          typeof sessionId === 'string' && sessionId.length > 0,
+      )
+    : [];
+  return sessionIds.length > 0 ? sessionIds : null;
+}
 // With a SID, revoke only that logical device session (following its rotation aliases).
 // Without a SID, revoke every device session for password reset or account rejection.
 export async function revokeSession(
