@@ -22,30 +22,30 @@ before(async () => {
   }
 
   const app = express();
-  // Trust only the local test proxy; the supplied client IP is used as the key.
   app.set('trust proxy', 1);
   app.get(
     '/subscriptions/callback',
     paymentCallbackLimiter,
-    (_req, res) => res.redirect('/plans?payment=pending'),
+    (_req, res) => {
+      res.redirect('/plans?payment=pending');
+    },
   );
 
   server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server!.once('listening', resolve));
-  base = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 });
 
 after(async () => {
-  if (server) {
-    await new Promise<void>((resolve) => {
-      server!.close(() => resolve());
-      server!.closeAllConnections();
-    });
-  }
+  if (!server) return;
+
+  await new Promise<void>((resolve) => {
+    server!.close(() => resolve());
+    server!.closeAllConnections();
+  });
 });
 
 function uniqueClientIp() {
-  // Randomize the first 56 bits to avoid collisions after IPv6 subnet masking.
   const segments = Array.from({ length: 7 }, () =>
     randomBytes(2).readUInt16BE(0).toString(16),
   );
@@ -56,18 +56,14 @@ test('payment callback limiter blocks request 31', async (t) => {
   if (!ready) return unavailable(t, 'Redis unavailable');
 
   const ip = uniqueClientIp();
-  const url = base + '/subscriptions/callback';
+  const url = `${base}/subscriptions/callback`;
 
   for (let attempt = 1; attempt <= 30; attempt++) {
     const response = await fetch(url, {
       headers: { 'X-Forwarded-For': ip },
       redirect: 'manual',
     });
-    assert.equal(
-      response.status,
-      302,
-      'callback attempts within the budget pass',
-    );
+    assert.equal(response.status, 302);
     assert.match(response.headers.get('location') ?? '', /payment=pending/);
   }
 
@@ -76,6 +72,7 @@ test('payment callback limiter blocks request 31', async (t) => {
     redirect: 'manual',
   });
   assert.equal(limited.status, 429);
+
   const body = await limited.json();
   assert.equal(body.code, 'TOO_MANY_REQUESTS');
   assert.ok(Number(limited.headers.get('retry-after')) > 0);
