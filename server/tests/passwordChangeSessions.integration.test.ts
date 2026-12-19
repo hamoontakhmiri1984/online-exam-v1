@@ -62,66 +62,64 @@ after(async () => {
   if (rateLimitRedis.isOpen) rateLimitRedis.destroy();
 });
 
-test(
-  'HTTP password change preserves the current rotated session and revokes other devices',
-  async (t) => {
-    if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
+test('HTTP password change preserves the current rotated session and revokes other devices', async (t) => {
+  if (!ready) return unavailable(t, 'PostgreSQL/Redis unavailable');
 
-    const currentPassword = 'Current-password-Before-Change-123!';
-    const newPassword = 'New-password-After-Change-456!';
-    const user = await prisma.user.create({
-      data: {
-        email: 'password-change-' + randomUUID() + '@example.test',
-        role: 'Student',
-        emailVerifiedAt: new Date(),
-        passwordHash: await hashPassword(currentPassword),
-      },
-    });
-    userId = user.id;
+  const currentPassword = 'Current-password-Before-Change-123!';
+  const newPassword = 'New-password-After-Change-456!';
+  const user = await prisma.user.create({
+    data: {
+      email: 'password-change-' + randomUUID() + '@example.test',
+      role: 'Student',
+      emailVerifiedAt: new Date(),
+      passwordHash: await hashPassword(currentPassword),
+    },
+  });
+  userId = user.id;
 
-    const currentTokens = await issueTokenPair(user.id, 'Student');
-    const currentRotatedSessionId = await rotateSessionWithGrace(
-      user.id,
-      currentTokens.sid,
-    );
-    assert.ok(currentRotatedSessionId);
+  const currentTokens = await issueTokenPair(user.id, 'Student');
+  const currentRotatedSessionId = await rotateSessionWithGrace(
+    user.id,
+    currentTokens.sid,
+  );
+  assert.ok(currentRotatedSessionId);
 
-    const otherDeviceSessionId = await createSession(user.id);
-    assert.equal(await isSessionValid(user.id, otherDeviceSessionId), true);
+  const otherDeviceSessionId = await createSession(user.id);
+  assert.equal(await isSessionValid(user.id, otherDeviceSessionId), true);
 
-    const response = await fetch(base + '/auth/me/password', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + currentTokens.accessToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ currentPassword, newPassword }),
-    });
-    const body: unknown = await response.json();
+  const response = await fetch(base + '/auth/me/password', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + currentTokens.accessToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  const body: unknown = await response.json();
 
-    assert.equal(response.status, 200, JSON.stringify(body));
-    const updated = await prisma.user.findUniqueOrThrow({
-      where: { id: user.id },
-    });
-    assert.ok(await verifyPassword(newPassword, updated.passwordHash!));
-    assert.equal(
-      await verifyPassword(currentPassword, updated.passwordHash!),
-      false,
-    );
+  assert.equal(response.status, 200, JSON.stringify(body));
+  const updated = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+  });
+  assert.ok(await verifyPassword(newPassword, updated.passwordHash!));
+  assert.equal(
+    await verifyPassword(currentPassword, updated.passwordHash!),
+    false,
+  );
 
-    // The current access-token SID and its rotated refresh SID remain valid.
-    assert.equal(await isSessionValid(user.id, currentTokens.sid), true);
-    assert.equal(await isSessionValid(user.id, currentRotatedSessionId), true);
-    assert.equal(
-      await rotateSessionWithGrace(user.id, currentTokens.sid),
-      currentRotatedSessionId,
-    );
+  // The current access-token SID and its rotated refresh SID remain valid.
+  assert.equal(await isSessionValid(user.id, currentTokens.sid), true);
+  assert.equal(await isSessionValid(user.id, currentRotatedSessionId), true);
+  assert.equal(
+    await rotateSessionWithGrace(user.id, currentTokens.sid),
+    currentRotatedSessionId,
+  );
 
-    // Other device sessions cannot authenticate or refresh after the change.
-    assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
-    assert.equal(
-      await rotateSessionWithGrace(user.id, otherDeviceSessionId),
-      null,
-    );
-  },
-);
+  // Other device sessions cannot authenticate or refresh after the change.
+  assert.equal(await isSessionValid(user.id, otherDeviceSessionId), false);
+  assert.equal(
+    await rotateSessionWithGrace(user.id, otherDeviceSessionId),
+    null,
+  );
+});
+2026-12-17T08:55:33.2352966
