@@ -12,12 +12,25 @@ const IDENTIFIER_HARD_LIMIT = 8;
 const TOO_MANY_MESSAGE =
   'تعداد درخواست کد بیش از حد مجازه. بعداً دوباره تلاش کن.';
 
-const ipKey = (ip: string) => `otp:send:ip:${ip}`;
-const identifierKey = (identifier: string) => `otp:send:id:${identifier}`;
+const digest = (value: string) =>
+  createHash('sha256').update(value).digest('hex');
+
+const ipKey = (ip: string) => `otp:send:v2:ip:${digest(ip)}`;
+const identifierKey = (identifier: string) =>
+  `otp:send:v2:id:${digest(identifier)}`;
+const legacyIpKey = (ip: string) => `otp:send:ip:${ip}`;
+const legacyIdentifierKey = (identifier: string) =>
+  `otp:send:id:${identifier}`;
 const verifiedSendKey = (ip: string, identifier: string) =>
-  `otp:captcha:login:${createHash('sha256')
-    .update(JSON.stringify([ip, identifier]))
-    .digest('hex')}`;
+  `otp:captcha:login:${digest(JSON.stringify([ip, identifier]))}`;
+
+const INCREMENT_WITH_EXPIRY_SCRIPT = [
+  "local count = redis.call('INCR', KEYS[1])",
+  "local ttl = redis.call('TTL', KEYS[1])",
+  "if ttl < 0 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end",
+  'return count',
+].join('\\n');
+
 /** Proof is scoped to this IP and identifier, and cannot be used to request more OTPs. */
 export async function rememberLoginOtpChallenge(
   ip: string,
@@ -26,10 +39,38 @@ export async function rememberLoginOtpChallenge(
   await redis.set(verifiedSendKey(ip, identifier), '1', { EX: 120 });
 }
 
-async function bump(key: string): Promise<number> {
-  const count = await redis.incr(key);
-  if (count === 1) {
-    await redis.expire(key, durationToSeconds(WINDOW));
+async function bump(key: string, legacyKey: string): Promise<number> {
+  // Migrate the previous raw-identifier key once, preserving its remaining TTL.
+  // An old key without expiry is repaired with a fresh one-hour window.
+  const legacyCount = await redis.get(legacyKey);
+  if (legacyCount !== null) {
+    const parsedLegacyCount = Number(legacyCount);
+    if (!Number.isSafeInteger(parsedLegacyCount) || parsedLegacyCount < 0) {
+      throw new AppError(503, 'سرویس کنترل درخواست موقتاً در دسترس نیست');
+    }
+
+    const legacyTtl = await redis.ttl(legacyKey);
+    if (legacyTtl !== -2) {
+      await redis.set(key, String(parsedLegacyCount), {
+        NX: true,
+        EX:
+          legacyTtl > 0
+            ? legacyTtl
+            : durationToSeconds(WINDOW),
+      });
+    }
+    await redis.del(legacyKey);
+  }
+
+  // INCR and TTL repair must be one atomic operation. If a previous process
+  // stopped after INCR, the next request cannot leave a permanent counter.
+  const result = await redis.eval(INCREMENT_WITH_EXPIRY_SCRIPT, {
+    keys: [key],
+    arguments: [String(durationToSeconds(WINDOW))],
+  });
+  const count = Number(result);
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new AppError(503, 'سرویس کنترل درخواست موقتاً در دسترس نیست');
   }
   return count;
 }
@@ -44,7 +85,7 @@ export type OtpSendGuardInput = {
 export async function assertOtpSendAllowed(
   input: OtpSendGuardInput,
 ): Promise<void> {
-  const ipCount = await bump(ipKey(input.ip));
+  const ipCount = await bump(ipKey(input.ip), legacyIpKey(input.ip));
 
   if (ipCount > IP_HARD_LIMIT) {
     throw new AppError(429, TOO_MANY_MESSAGE);
@@ -69,7 +110,10 @@ export async function assertOtpSendAllowed(
   }
 
   // Validate captcha before spending the target identifier's OTP allowance.
-  const identifierCount = await bump(identifierKey(input.identifier));
+  const identifierCount = await bump(
+    identifierKey(input.identifier),
+    legacyIdentifierKey(input.identifier),
+  );
 
   if (identifierCount > IDENTIFIER_HARD_LIMIT) {
     throw new AppError(429, TOO_MANY_MESSAGE);
