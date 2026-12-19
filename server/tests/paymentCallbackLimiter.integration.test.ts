@@ -53,30 +53,30 @@ function uniqueClientIp() {
 }
 
 test('payment callback limiter blocks request 31', async (t) => {
-    if (!ready) return unavailable(t, 'Redis unavailable');
+  if (!ready) return unavailable(t, 'Redis unavailable');
 
-    const ip = uniqueClientIp();
-    const url = base + '/subscriptions/callback';
+  const ip = uniqueClientIp();
+  const url = base + '/subscriptions/callback';
 
-    for (let attempt = 1; attempt <= 30; attempt++) {
-      const response = await fetch(url, {
-        headers: { 'X-Forwarded-For': ip },
-        redirect: 'manual',
-      });
-      assert.equal(
-        response.status,
-        302,
-        'callback attempts within the budget pass',
-      );
-      assert.match(response.headers.get('location') ?? '', /payment=pending/);
-    }
-
-    const limited = await fetch(url, {
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    const response = await fetch(url, {
       headers: { 'X-Forwarded-For': ip },
       redirect: 'manual',
     });
-    assert.equal(limited.status, 429);
-    const body = await limited.json();
-    assert.equal(body.code, 'TOO_MANY_REQUESTS');
-    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal(
+      response.status,
+      302,
+      'callback attempts within the budget pass',
+    );
+    assert.match(response.headers.get('location') ?? '', /payment=pending/);
+  }
+
+  const limited = await fetch(url, {
+    headers: { 'X-Forwarded-For': ip },
+    redirect: 'manual',
+  });
+  assert.equal(limited.status, 429);
+  const body = await limited.json();
+  assert.equal(body.code, 'TOO_MANY_REQUESTS');
+  assert.ok(Number(limited.headers.get('retry-after')) > 0);
 });
