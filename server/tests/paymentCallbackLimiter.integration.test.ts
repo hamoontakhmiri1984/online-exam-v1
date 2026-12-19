@@ -23,13 +23,9 @@ before(async () => {
 
   const app = express();
   app.set('trust proxy', 1);
-  app.get(
-    '/subscriptions/callback',
-    paymentCallbackLimiter,
-    (_req, res) => {
-      res.redirect('/plans?payment=pending');
-    },
-  );
+  app.get('/subscriptions/callback', paymentCallbackLimiter, (_req, res) => {
+    res.redirect('/plans?payment=pending');
+  });
 
   server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server!.once('listening', resolve));
