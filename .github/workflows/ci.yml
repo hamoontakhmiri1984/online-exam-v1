@@ -157,6 +157,19 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Temporary Prettier diagnostic
+        run: |
+          npx prettier --write tests/paymentCallbackLimiter.integration.test.ts
+          cat tests/paymentCallbackLimiter.integration.test.ts
+        working-directory: server
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: prettier-formatted-callback-test
+          path: server/tests/paymentCallbackLimiter.integration.test.ts
+          if-no-files-found: error
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
