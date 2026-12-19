@@ -51,7 +51,7 @@ function jsonResponse(body, status = 200) {
 }
 
 function assertVmDeepEqual(actual, expected) {
-  assertVmDeepEqual(JSON.parse(JSON.stringify(actual)), expected);
+  assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
 }
 
 test('requestPayment sends toman as rial and returns the sandbox checkout URL', async () => {
