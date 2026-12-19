@@ -157,15 +157,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Temporary Zarinpal test formatter output
-        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/zarinpal-verification-reference-id' }}
-        working-directory: server
-        run: |
-          npx prettier --write tests/zarinpal.test.cjs
-          printf 'ZARINPAL_FORMATTED_B64='
-          base64 -w0 tests/zarinpal.test.cjs
-          printf '\n'
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
