@@ -17,7 +17,10 @@ import {
   serializePayment,
   startCheckout,
 } from '../lib/payments';
-import { checkoutLimiter } from '../middleware/rateLimiters';
+import {
+  checkoutLimiter,
+  paymentCallbackLimiter,
+} from '../middleware/rateLimiters';
 import { getInstructorUsage, remainingQuota } from '../lib/quota';
 import { getPlan } from '../lib/plans';
 import {
@@ -34,6 +37,7 @@ const router = Router();
 // Provider callbacks have no auth header; verify the payment with the provider instead.
 router.get(
   '/callback',
+  paymentCallbackLimiter,
   asyncHandler(async (req, res) => {
     const parsed = paymentCallbackQuerySchema.safeParse(req.query);
     const authority = parsed.success ? parsed.data.Authority : '';
