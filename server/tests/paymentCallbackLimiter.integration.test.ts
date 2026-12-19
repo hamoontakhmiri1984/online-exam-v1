@@ -53,7 +53,7 @@ function uniqueClientIp() {
 }
 
 test(
-  'public payment callback is bounded before any provider verification handler runs',
+  'payment callback limiter blocks request 31',
   async (t) => {
     if (!ready) return unavailable(t, 'Redis unavailable');
 
