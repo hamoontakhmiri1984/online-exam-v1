@@ -93,10 +93,19 @@ export async function verifyPayment(params: {
       errors?: unknown;
     };
 
-    // Provider codes 100 and 101 both mean successful verification.
+    // Provider codes 100 and 101 are successful only with a valid receipt ID.
+    // A malformed success payload stays pending; never activate a paid plan with refId=0.
     const code = body.data?.code;
+    const refId = body.data?.ref_id;
     if (code === 100 || code === 101) {
-      return { ok: true, refId: body.data?.ref_id ?? 0 };
+      if (
+        typeof refId === 'number' &&
+        Number.isSafeInteger(refId) &&
+        refId > 0
+      ) {
+        return { ok: true, refId };
+      }
+      return unknownOutcome;
     }
 
     const errors = body.errors;
