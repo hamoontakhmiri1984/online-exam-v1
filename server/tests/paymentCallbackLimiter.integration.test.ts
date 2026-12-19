@@ -79,5 +79,4 @@ test('payment callback limiter blocks request 31', async (t) => {
     const body = await limited.json();
     assert.equal(body.code, 'TOO_MANY_REQUESTS');
     assert.ok(Number(limited.headers.get('retry-after')) > 0);
-  },
-);
+});
