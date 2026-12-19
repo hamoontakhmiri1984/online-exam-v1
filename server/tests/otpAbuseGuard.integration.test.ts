@@ -141,11 +141,12 @@ test('verified login captcha proof stays bound to its hashed IP and identifier p
   const otherIdentifier = 'otp-proof-other-' + randomUUID() + '@example.invalid';
   const ipKey = currentIpKey(ip);
   const otherIpKey = currentIpKey(otherIp);
+  const oldOtherIpKey = legacyIpKey(otherIp);
   const proofKey = loginProofKey(ip, identifier);
-  track(ipKey, otherIpKey, proofKey);
+  track(ipKey, otherIpKey, oldOtherIpKey, proofKey);
 
   await redis.set(ipKey, '6', { EX: 3_600 });
-  await redis.set(otherIpKey, '6', { EX: 3_600 });
+  await redis.set(oldOtherIpKey, '6', { EX: 3_600 });
   await rememberLoginOtpChallenge(ip, identifier);
 
   assert.equal(await redis.exists(proofKey), 1);
@@ -169,4 +170,6 @@ test('verified login captcha proof stays bound to its hashed IP and identifier p
       error.statusCode === 400 &&
       Boolean(error.details?.captchaRequired),
   );
+  assert.equal(await redis.get(otherIpKey), '6');
+  assert.equal(await redis.exists(oldOtherIpKey), 0);
 });
