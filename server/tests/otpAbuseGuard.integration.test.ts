@@ -18,13 +18,11 @@ const cleanupKeys = new Set<string>();
 const hash = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 
-const currentIpKey = (ip: string) =>
-  `otp:send:v2:ip:${hash(ip)}`;
+const currentIpKey = (ip: string) => `otp:send:v2:ip:${hash(ip)}`;
 const currentIdentifierKey = (identifier: string) =>
   `otp:send:v2:id:${hash(identifier)}`;
 const legacyIpKey = (ip: string) => `otp:send:ip:${ip}`;
-const legacyIdentifierKey = (identifier: string) =>
-  `otp:send:id:${identifier}`;
+const legacyIdentifierKey = (identifier: string) => `otp:send:id:${identifier}`;
 const loginProofKey = (ip: string, identifier: string) =>
   `otp:captcha:login:${hash(JSON.stringify([ip, identifier]))}`;
 
@@ -112,9 +110,7 @@ test('concurrent OTP send attempts use atomic counters and retain existing limit
   track(ipKey, identifierKey);
 
   await Promise.all(
-    Array.from({ length: 5 }, () =>
-      assertOtpSendAllowed({ ip, identifier }),
-    ),
+    Array.from({ length: 5 }, () => assertOtpSendAllowed({ ip, identifier })),
   );
 
   assert.equal(await redis.get(ipKey), '5');
@@ -138,7 +134,8 @@ test('verified login captcha proof stays bound to its hashed IP and identifier p
   const ip = 'otp-proof-ip-' + randomUUID();
   const otherIp = 'otp-proof-other-ip-' + randomUUID();
   const identifier = 'otp-proof-' + randomUUID() + '@example.invalid';
-  const otherIdentifier = 'otp-proof-other-' + randomUUID() + '@example.invalid';
+  const otherIdentifier =
+    'otp-proof-other-' + randomUUID() + '@example.invalid';
   const ipKey = currentIpKey(ip);
   const otherIpKey = currentIpKey(otherIp);
   const oldOtherIpKey = legacyIpKey(otherIp);
