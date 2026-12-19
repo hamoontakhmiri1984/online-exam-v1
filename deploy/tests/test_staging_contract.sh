@@ -23,7 +23,7 @@ grep -Fq "base-uri 'self'" "$nginx_config"
 grep -Fq "object-src 'none'" "$nginx_config"
 grep -Fq "frame-ancestors 'none'" "$nginx_config"
 grep -Fq "form-action 'self'" "$nginx_config"
-grep -Fq "style-src-attr 'unsafe-inline'" "$nginx_config"
+grep -Fq "style-src-attr 'none';" "$nginx_config"
 grep -Fq 'csp_s3_origins' "$nginx_config"
 # Pin every source directive used by the SPA, Google Sign-In and lesson media.
 grep -Fq "script-src 'self' https://accounts.google.com/gsi/client;" "$nginx_config"
@@ -34,8 +34,8 @@ grep -Fq "media-src 'self' \$csp_s3_origins;" "$nginx_config"
 grep -Fq "frame-src 'self' https://accounts.google.com/gsi/ https://www.youtube.com https://www.aparat.com \$csp_s3_origins;" "$nginx_config"
 grep -Fq "connect-src 'self' wss://\$host https://accounts.google.com/gsi/" "$nginx_config"
 if grep -Fq "'unsafe-eval'" "$nginx_config" ||
-   grep -Eq "script-src(-elem)?[^;]*'unsafe-inline'" "$nginx_config"; then
-  echo "CSP must not allow unsafe-eval or inline scripts" >&2
+   grep -Eq "(script-src|style-src)(-attr|-elem)?[^;]*'unsafe-inline'" "$nginx_config"; then
+  echo "CSP must not allow unsafe-eval or inline scripts/styles" >&2
   exit 1
 fi
 grep -Fq '<script src="/theme-init.js"></script>' "$client_index"
