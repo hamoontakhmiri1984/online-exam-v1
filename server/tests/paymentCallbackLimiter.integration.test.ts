@@ -52,9 +52,7 @@ function uniqueClientIp() {
   return ['2001', ...segments].join(':');
 }
 
-test(
-  'payment callback limiter blocks request 31',
-  async (t) => {
+test('payment callback limiter blocks request 31', async (t) => {
     if (!ready) return unavailable(t, 'Redis unavailable');
 
     const ip = uniqueClientIp();
