@@ -74,26 +74,57 @@ dc run --rm migrate
 dc exec -T postgres psql -U examuser -d examdb -v ON_ERROR_STOP=1 -c 'DROP INDEX IF EXISTS "notifications_userId_createdAt_idx"; DROP INDEX IF EXISTS "exam_attempts_expiresAt_unfinished_idx";'
 dc run --rm --entrypoint node migrate scripts/prepare-concurrency-indexes.cjs
 dc up -d --wait --wait-timeout 180 api web
+
+assert_csp_report_only() {
+  local headers_file="$1"
+  if ! grep -qiE '^Content-Security-Policy-Report-Only:' "$headers_file"; then
+    echo "Missing Content-Security-Policy-Report-Only header in $headers_file" >&2
+    return 1
+  fi
+}
+
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${SMOKE_HTTP_PORT}/")" = 308
 curl --silent --dump-header "$test_root/redirect.headers" --output /dev/null "http://localhost:${SMOKE_HTTP_PORT}/"
 grep -qiE '^Location:[[:space:]]*https://localhost/' "$test_root/redirect.headers"
-curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" https://localhost:${SMOKE_HTTPS_PORT}/api/health | grep -q '"status":"ok"'
+curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/api.headers" -o "$test_root/api-health.json" "https://localhost:${SMOKE_HTTPS_PORT}/api/health"
+grep -q '"status":"ok"' "$test_root/api-health.json"
+assert_csp_report_only "$test_root/api.headers"
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/index.headers" -o "$test_root/index.html" https://localhost:${SMOKE_HTTPS_PORT}/
 grep -qiE '^Cache-Control:[[:space:]]*no-cache' "$test_root/index.headers"
+assert_csp_report_only "$test_root/index.headers"
 grep -q '<div id="root">' "$test_root/index.html"
+grep -q '<script src="/theme-init.js"></script>' "$test_root/index.html"
 asset_path=$(grep -oE '/assets/[^"]+\.(js|css)' "$test_root/index.html" | head -n1)
 test -n "$asset_path"
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/asset.headers" -o /dev/null "https://localhost:${SMOKE_HTTPS_PORT}$asset_path"
 grep -qiE '^Cache-Control:[[:space:]]*public, max-age=31536000, immutable' "$test_root/asset.headers"
+assert_csp_report_only "$test_root/asset.headers"
 test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -o /dev/null -w '%{http_code}' https://localhost:${SMOKE_HTTPS_PORT}/assets/not-found.js)" = 404
+
 for endpoint in /metrics /api/metrics /api/metrics/ /api/METRICS; do
-  test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -o /dev/null -w '%{http_code}' "https://localhost:${SMOKE_HTTPS_PORT}$endpoint")" = 404
+  status=$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/metrics.headers" -o /dev/null -w '%{http_code}' "https://localhost:${SMOKE_HTTPS_PORT}$endpoint")
+  test "$status" = 404
+  assert_csp_report_only "$test_root/metrics.headers"
 done
+
 test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -X POST -o /dev/null -w '%{http_code}' https://localhost:${SMOKE_HTTPS_PORT}/api/auth/refresh)" = 403
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/headers" -X POST -H 'Origin: https://exam.ci-domain.ir' https://localhost:${SMOKE_HTTPS_PORT}/api/auth/logout > /dev/null
 grep -qi 'Path=/api/auth' "$test_root/headers"
 grep -qi 'Strict-Transport-Security:' "$test_root/headers"
-curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" "https://localhost:${SMOKE_HTTPS_PORT}/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
+
+# Verify CSP inheritance for the two exact upload locations and Socket.IO.
+for upload in video attachment; do
+  curl --silent --show-error --cacert "$TLS_DIR/fullchain.pem" \
+    -D "$test_root/upload-$upload.headers" -o /dev/null -X POST \
+    "https://localhost:${SMOKE_HTTPS_PORT}/api/uploads/$upload"
+  assert_csp_report_only "$test_root/upload-$upload.headers"
+done
+curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" \
+  -D "$test_root/socket.headers" -o "$test_root/socket.body" \
+  "https://localhost:${SMOKE_HTTPS_PORT}/socket.io/?EIO=4&transport=polling"
+grep -q '"sid"' "$test_root/socket.body"
+assert_csp_report_only "$test_root/socket.headers"
+
 # No service except web may publish a port.
 python3 - <<'PY'
 import json, os, subprocess

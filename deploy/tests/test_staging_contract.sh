@@ -13,6 +13,31 @@ grep -Fq '.[0].conclusion == "success"' "$workflow"
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
 
+# Keep CSP in report-only mode until real browser violations have been reviewed.
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+nginx_config="$root/deploy/nginx.production.conf"
+client_index="$root/client/index.html"
+grep -Fq 'add_header Content-Security-Policy-Report-Only' "$nginx_config"
+grep -Fq "default-src 'self'" "$nginx_config"
+grep -Fq "base-uri 'self'" "$nginx_config"
+grep -Fq "object-src 'none'" "$nginx_config"
+grep -Fq "frame-ancestors 'none'" "$nginx_config"
+grep -Fq "form-action 'self'" "$nginx_config"
+grep -Fq "style-src-attr 'unsafe-inline'" "$nginx_config"
+grep -Fq 'csp_s3_origins' "$nginx_config"
+grep -Fq 'https://accounts.google.com/gsi/client' "$nginx_config"
+grep -Fq 'wss://$host' "$nginx_config"
+if grep -Fq "'unsafe-eval'" "$nginx_config" ||
+   grep -Eq "script-src(-elem)?[^;]*'unsafe-inline'" "$nginx_config"; then
+  echo "CSP must not allow unsafe-eval or inline scripts" >&2
+  exit 1
+fi
+grep -Fq '<script src="/theme-init.js"></script>' "$client_index"
+test -s "$root/client/public/theme-init.js"
+if grep -Eq 'fonts\.googleapis\.com|fonts\.gstatic\.com' "$client_index"; then
+  echo "The production shell must use the self-hosted Vazirmatn font" >&2
+  exit 1
+fi
 
 workflow_dir="$(cd "$(dirname "$0")/../../.github/workflows" && pwd)"
 for workflow_file in "$workflow_dir"/*.yml; do
@@ -51,9 +76,9 @@ for workflow_file in "$workflow_dir"/*.yml; do
 done
 
 # Keep the runtime and the full CI test environment on the same supported Node LTS.
-grep -Fq 'FROM node:26-bookworm-slim AS build' "$(cd "$(dirname "$0")/../.." && pwd)/Dockerfile"
-grep -Fq 'FROM node:26-bookworm-slim' "$(cd "$(dirname "$0")/../.." && pwd)/Dockerfile"
-grep -Fq 'FROM node:26-bookworm-slim AS build' "$(cd "$(dirname "$0")/../.." && pwd)/deploy/Web.Dockerfile"
+grep -Fq 'FROM node:26-bookworm-slim AS build' "$root/Dockerfile"
+grep -Fq 'FROM node:26-bookworm-slim' "$root/Dockerfile"
+grep -Fq 'FROM node:26-bookworm-slim AS build' "$root/deploy/Web.Dockerfile"
 [[ "$(grep -c 'node-version: 26' "$ci")" -eq 2 ]]
 
 base="ghcr.io/example/online-exam-v1"
