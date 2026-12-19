@@ -1,12 +1,48 @@
-
 import { io, type Socket } from 'socket.io-client';
 import { resolveServiceBaseUrl } from './apiClient';
 
-const SOCKET_URL = resolveServiceBaseUrl(
-  (import.meta.env.VITE_SOCKET_URL ??
-    import.meta.env.VITE_API_BASE_URL) as string | undefined,
-);
-const SOCKET_PATH = SOCKET_URL === '' ? '/__api/socket.io' : '/socket.io';
+type SocketLocation = {
+  hostname: string;
+  protocol: string;
+  origin: string;
+};
+
+export type SocketConnectionConfig = {
+  url: string;
+  path: string;
+};
+
+// An empty production socket URL means "use the current site origin".
+// Codespaces still resolves forwarded/local URLs to its isolated Vite proxy.
+export function resolveSocketConnectionConfig(
+  configuredSocketUrl: string | undefined,
+  configuredApiUrl: string | undefined,
+  currentLocation?: SocketLocation,
+): SocketConnectionConfig {
+  const location =
+    currentLocation ??
+    (typeof window !== 'undefined' ? window.location : undefined);
+
+  if (configuredSocketUrl === '' && location) {
+    return { url: location.origin, path: '/socket.io' };
+  }
+
+  const serviceUrl = resolveServiceBaseUrl(
+    configuredSocketUrl ?? configuredApiUrl,
+    location,
+  );
+
+  return {
+    url: serviceUrl,
+    path: serviceUrl === '' ? '/__api/socket.io' : '/socket.io',
+  };
+}
+
+const { url: SOCKET_URL, path: SOCKET_PATH } =
+  resolveSocketConnectionConfig(
+    import.meta.env.VITE_SOCKET_URL as string | undefined,
+    import.meta.env.VITE_API_BASE_URL as string | undefined,
+  );
 
 let socket: Socket | null = null;
 
