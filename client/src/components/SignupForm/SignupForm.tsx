@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthBack from '../AuthBack/AuthBack';
 import Captcha from '../Captcha/Captcha';
 import Button from '../Button/Button';
@@ -33,6 +33,45 @@ export default function SignupForm() {
 function SimpleSignup({ identifier }: { identifier: string }) {
   const navigate = useNavigate();
   const form = useSimpleSignup(identifier);
+  const consentField = (
+    <div className="space-y-1.5">
+      <div className="flex items-start gap-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+        <input
+          id="signup-legal-consent"
+          type="checkbox"
+          required
+          checked={form.legalConsentAccepted}
+          disabled={form.busy}
+          onChange={(event) => form.setLegalConsentAccepted(event.target.checked)}
+          aria-invalid={form.legalConsentError ? true : undefined}
+          aria-describedby={form.legalConsentError ? 'signup-consent-error' : undefined}
+          className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-violet-600 accent-violet-600 focus:ring-violet-500 dark:border-gray-600"
+        />
+        <label htmlFor="signup-legal-consent">
+          شرایط استفاده و سیاست حریم خصوصی را خوانده‌ام و می‌پذیرم.
+        </label>
+      </div>
+      <div className="flex gap-3 pr-6 text-xs">
+        <Link
+          to="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
+        >
+          مطالعه شرایط استفاده
+        </Link>
+        <Link
+          to="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300"
+        >
+          مطالعه سیاست حریم خصوصی
+        </Link>
+      </div>
+      <FieldError id="signup-consent-error" message={form.legalConsentError} />
+    </div>
+  );
   const captcha = form.captcha.required ? (
     <Captcha
       onChange={(value) => {
@@ -78,7 +117,9 @@ function SimpleSignup({ identifier }: { identifier: string }) {
             onNext={form.next}
             loading={form.busy}
             error={form.roleError}
-          />
+          >
+            {consentField}
+          </RoleStep>
         </fieldset>
       )}
       {form.step === 'password' && (
@@ -106,6 +147,7 @@ function SimpleSignup({ identifier }: { identifier: string }) {
           />
           {captcha}
           <FieldError message={form.captchaError} />
+          {consentField}
           <Button type="submit" disabled={form.busy}>
             {form.busy ? 'در حال ارسال…' : 'دریافت کد تأیید ایمیل'}
           </Button>

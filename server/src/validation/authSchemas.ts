@@ -36,6 +36,9 @@ export const registerSchema = z
     name: z.string().min(2).max(100).optional(),
 
     role: z.enum(['Student', 'Instructor']),
+    legalConsent: z.literal(true, {
+      error: 'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
+    }),
 
     joinCode: z.string().min(1).max(20).optional(),
   })
@@ -91,6 +94,9 @@ export const googleAuthSchema = z.object({
         .min(2, 'نام باید حداقل ۲ کاراکتر باشد')
         .max(100)
         .optional(),
+      legalConsent: z.literal(true, {
+        error: 'برای ادامه، پذیرش شرایط استفاده و سیاست حریم خصوصی الزامی است',
+      }),
     })
     .optional(),
 });

@@ -146,12 +146,21 @@ test('Postgres approval: isolated schema, concurrent revisions, registration and
       username: 'free_instructor',
       role: 'Instructor',
       password: 'Passw0rd1',
+      legalConsent: true,
     });
     assert.equal(free.status, 200, JSON.stringify(free.body));
+    const registeredUser = await db.user.findUnique({
+      where: { email: 'free@example.test' },
+    });
+    assert.equal(registeredUser?.approvalStatus, 'Approved');
+    assert.ok(
+      registeredUser?.legalConsentAcceptedAt instanceof Date,
+      'registration must persist the server-side consent timestamp in PostgreSQL',
+    );
     assert.equal(
-      (await db.user.findUnique({ where: { email: 'free@example.test' } }))
-        .approvalStatus,
-      'Approved',
+      registeredUser?.legalConsentVersion,
+      'draft-2026-12-15',
+      'registration must persist the accepted legal-document version in PostgreSQL',
     );
     const current = await r(actor, 'GET', url);
     assert.equal(

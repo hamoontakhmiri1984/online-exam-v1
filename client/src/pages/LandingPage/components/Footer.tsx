@@ -22,6 +22,11 @@ const DEFAULT_LINKS: LinkItem[] = [
   { label: 'تعرفه‌ها', href: '#pricing' },
 ];
 
+const LEGAL_LINKS: LinkItem[] = [
+  { label: 'شرایط استفاده', href: '/terms' },
+  { label: 'سیاست حریم خصوصی', href: '/privacy' },
+];
+
 const DEFAULT_DESCRIPTION =
   'سامانه‌ی ساده و حرفه‌ای برای برگزاری آزمون‌های آنلاین، از بانک سوال تا اعلام نتیجه.';
 
@@ -104,7 +109,7 @@ function Footer({ data }: FooterProps) {
           </div>
 
           <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-start">
-            {links.map((link, index) => (
+            {[...links, ...LEGAL_LINKS].map((link, index) => (
               <a
                 key={`${link.href}-${index}`}
                 href={link.href}
