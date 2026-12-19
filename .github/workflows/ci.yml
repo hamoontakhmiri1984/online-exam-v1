@@ -157,21 +157,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Temporary format dump for password-session hardening PR
-        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/password-change-revoke-other-sessions-v2' }}
-        working-directory: server
-        run: |
-          npx prettier --write src/routes/auth/profile.routes.ts tests/passwordChangeSessions.integration.test.ts tests/session.integration.test.ts
-          echo '=== FORMAT-BEGIN: PROFILE ==='
-          cat src/routes/auth/profile.routes.ts
-          echo '=== FORMAT-END: PROFILE ==='
-          echo '=== FORMAT-BEGIN: HTTP-TEST ==='
-          cat tests/passwordChangeSessions.integration.test.ts
-          echo '=== FORMAT-END: HTTP-TEST ==='
-          echo '=== FORMAT-BEGIN: SESSION-TEST ==='
-          cat tests/session.integration.test.ts
-          echo '=== FORMAT-END: SESSION-TEST ==='
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
