@@ -19,8 +19,7 @@ const ipKey = (ip: string) => `otp:send:v2:ip:${digest(ip)}`;
 const identifierKey = (identifier: string) =>
   `otp:send:v2:id:${digest(identifier)}`;
 const legacyIpKey = (ip: string) => `otp:send:ip:${ip}`;
-const legacyIdentifierKey = (identifier: string) =>
-  `otp:send:id:${identifier}`;
+const legacyIdentifierKey = (identifier: string) => `otp:send:id:${identifier}`;
 const verifiedSendKey = (ip: string, identifier: string) =>
   `otp:captcha:login:${digest(JSON.stringify([ip, identifier]))}`;
 
