@@ -6,10 +6,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 const source = ts.transpileModule(
-  fs.readFileSync(
-    path.resolve(__dirname, '../src/lib/zarinpal.ts'),
-    'utf8',
-  ),
+  fs.readFileSync(path.resolve(__dirname, '../src/lib/zarinpal.ts'), 'utf8'),
   {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -87,9 +84,7 @@ test('requestPayment sends toman as rial and returns the sandbox checkout URL', 
 });
 
 test('requestPayment rejects a response without a successful authority', async () => {
-  const api = loadZarinpal(async () =>
-    jsonResponse({ data: { code: 100 } }),
-  );
+  const api = loadZarinpal(async () => jsonResponse({ data: { code: 100 } }));
   const result = await api.requestPayment({
     amount: 99000,
     description: 'plan checkout',
@@ -111,7 +106,10 @@ test('verifyPayment accepts code 100 only with a positive integer ref_id', async
   });
 
   assertVmDeepEqual(result, { ok: true, refId: 12345 });
-  assert.equal(request.url, 'https://payment.zarinpal.com/pg/v4/payment/verify.json');
+  assert.equal(
+    request.url,
+    'https://payment.zarinpal.com/pg/v4/payment/verify.json',
+  );
   assert.equal(request.body.merchant_id, merchantId);
   assert.equal(request.body.amount, 990000);
   assert.equal(request.body.authority, 'A-123');
@@ -135,25 +133,26 @@ for (const [label, refId] of [
   ['unsafe integer', Number.MAX_SAFE_INTEGER + 1],
   ['string', '12345'],
 ]) {
-  test('verifyPayment keeps code 100 pending when ref_id is ' + label, async () => {
-    const data = { code: 100 };
-    if (refId !== undefined) data.ref_id = refId;
-    const api = loadZarinpal(async () => jsonResponse({ data }));
-    assertVmDeepEqual(
-      await api.verifyPayment({ amount: 99000, authority: 'A-123' }),
-      {
-        ok: false,
-        retryable: true,
-        message: 'نتیجه‌ی تراکنش هنوز مشخص نشده',
-      },
-    );
-  });
+  test(
+    'verifyPayment keeps code 100 pending when ref_id is ' + label,
+    async () => {
+      const data = { code: 100 };
+      if (refId !== undefined) data.ref_id = refId;
+      const api = loadZarinpal(async () => jsonResponse({ data }));
+      assertVmDeepEqual(
+        await api.verifyPayment({ amount: 99000, authority: 'A-123' }),
+        {
+          ok: false,
+          retryable: true,
+          message: 'نتیجه‌ی تراکنش هنوز مشخص نشده',
+        },
+      );
+    },
+  );
 }
 
 test('verifyPayment keeps code 101 pending when ref_id is missing', async () => {
-  const api = loadZarinpal(async () =>
-    jsonResponse({ data: { code: 101 } }),
-  );
+  const api = loadZarinpal(async () => jsonResponse({ data: { code: 101 } }));
   const result = await api.verifyPayment({
     amount: 99000,
     authority: 'A-123',
@@ -163,9 +162,7 @@ test('verifyPayment keeps code 101 pending when ref_id is missing', async () => 
 });
 
 test('verifyPayment treats definitive provider verification errors as failed', async () => {
-  const api = loadZarinpal(async () =>
-    jsonResponse({ errors: { code: -51 } }),
-  );
+  const api = loadZarinpal(async () => jsonResponse({ errors: { code: -51 } }));
   const result = await api.verifyPayment({
     amount: 99000,
     authority: 'A-123',
