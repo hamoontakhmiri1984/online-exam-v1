@@ -68,6 +68,9 @@ test('register, reset and change-password schemas share the same new-password po
       identifier: 'student@example.com',
       role: 'Student',
       password: validPassword,
+      // Registration now requires explicit legal acceptance; keep this test
+      // focused on password-policy parity by supplying valid consent.
+      legalConsent: true,
     }).success,
     true,
   );

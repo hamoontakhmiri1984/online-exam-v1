@@ -72,6 +72,8 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
 
         role: input.role,
 
+        legalConsent: input.legalConsent,
+
         joinCode: input.joinCode,
 
         ...input.captcha,
@@ -103,7 +105,7 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
   }
 }
 
-export async function googleLogin(idToken: string, registration?: { role: 'Student' | 'Instructor'; name?: string }): Promise<GoogleLoginResult> {
+export async function googleLogin(idToken: string, registration?: { role: 'Student' | 'Instructor'; name?: string; legalConsent: true }): Promise<GoogleLoginResult> {
   try {
     const data = await apiRequest<{
       registrationRequired?: boolean;

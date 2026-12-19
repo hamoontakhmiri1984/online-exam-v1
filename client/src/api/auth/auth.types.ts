@@ -102,6 +102,7 @@ export type RegisterInput = {
   password?: string;
   name?: string;
   role: 'Student' | 'Instructor';
+  legalConsent: true;
   joinCode?: string;
   captcha?: CaptchaAnswer;
 };

@@ -117,6 +117,8 @@ model User {
   onboardingCompleted Boolean        @default(false)
   organizationName    String?
   avatarKey           String?
+  legalConsentAcceptedAt DateTime?
+  legalConsentVersion    String?
 
   supportThread      SupportThread?
   supportTickets     SupportTicket[] @relation("SupportTicketOwner")
