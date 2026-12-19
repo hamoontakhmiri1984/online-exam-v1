@@ -279,10 +279,7 @@ router.post(
       !preservedSessionIds ||
       !preservedSessionIds.includes(currentSessionId)
     ) {
-      throw new AppError(
-        401,
-        'نشست فعلی دیگر معتبر نیست؛ دوباره وارد شوید.',
-      );
+      throw new AppError(401, 'نشست فعلی دیگر معتبر نیست؛ دوباره وارد شوید.');
     }
 
     const user = await prisma.user.update({
@@ -294,11 +291,7 @@ router.post(
       },
     });
 
-    forceLogoutOtherSessions(
-      userId,
-      preservedSessionIds,
-      'password-changed',
-    );
+    forceLogoutOtherSessions(userId, preservedSessionIds, 'password-changed');
 
     notifyUser(
       userId,
@@ -356,3 +349,4 @@ router.post(
 );
 
 export default router;
+2026-12-17T08:55:33.2326455
