@@ -105,6 +105,20 @@ export const joinGroupLimiter = rateLimit({
   },
 });
 
+// Provider callbacks are public and each accepted request triggers an external verify call.
+export const paymentCallbackLimiter = rateLimit({
+  store: new RedisRateLimitStore(rateLimitRedis, 'paymentCallback'),
+  passOnStoreError: false,
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد تلاش‌های تأیید پرداخت بیش از حد مجاز است؛ کمی صبر کنید.',
+  },
+});
+
 export const checkoutLimiter = rateLimit({
   store: new RedisRateLimitStore(rateLimitRedis, 'checkout'),
   passOnStoreError: false,
