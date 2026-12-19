@@ -29,7 +29,7 @@ const INCREMENT_WITH_EXPIRY_SCRIPT = [
   "local ttl = redis.call('TTL', KEYS[1])",
   "if ttl < 0 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end",
   'return count',
-].join('\\n');
+].join('\n');
 
 /** Proof is scoped to this IP and identifier, and cannot be used to request more OTPs. */
 export async function rememberLoginOtpChallenge(
