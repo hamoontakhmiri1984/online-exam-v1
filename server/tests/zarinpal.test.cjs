@@ -50,6 +50,10 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function assertVmDeepEqual(actual, expected) {
+  assertVmDeepEqual(JSON.parse(JSON.stringify(actual)), expected);
+}
+
 test('requestPayment sends toman as rial and returns the sandbox checkout URL', async () => {
   let request;
   const api = loadZarinpal(async (url, options) => {
@@ -63,7 +67,7 @@ test('requestPayment sends toman as rial and returns the sandbox checkout URL', 
     callbackUrl: 'https://api.example.test/subscriptions/callback',
   });
 
-  assert.deepEqual(result, {
+  assertVmDeepEqual(result, {
     ok: true,
     authority: 'A-123',
     paymentUrl: 'https://sandbox.zarinpal.com/pg/StartPay/A-123',
@@ -106,7 +110,7 @@ test('verifyPayment accepts code 100 only with a positive integer ref_id', async
     authority: 'A-123',
   });
 
-  assert.deepEqual(result, { ok: true, refId: 12345 });
+  assertVmDeepEqual(result, { ok: true, refId: 12345 });
   assert.equal(request.url, 'https://payment.zarinpal.com/pg/v4/payment/verify.json');
   assert.equal(request.body.merchant_id, merchantId);
   assert.equal(request.body.amount, 990000);
@@ -117,7 +121,7 @@ test('verifyPayment accepts repeated-success code 101 with a valid ref_id', asyn
   const api = loadZarinpal(async () =>
     jsonResponse({ data: { code: 101, ref_id: 12345 } }),
   );
-  assert.deepEqual(
+  assertVmDeepEqual(
     await api.verifyPayment({ amount: 99000, authority: 'A-123' }),
     { ok: true, refId: 12345 },
   );
@@ -135,7 +139,7 @@ for (const [label, refId] of [
     const data = { code: 100 };
     if (refId !== undefined) data.ref_id = refId;
     const api = loadZarinpal(async () => jsonResponse({ data }));
-    assert.deepEqual(
+    assertVmDeepEqual(
       await api.verifyPayment({ amount: 99000, authority: 'A-123' }),
       {
         ok: false,
