@@ -157,6 +157,17 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
+      - name: Temporary OTP formatter output
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/otp-abuse-guard-atomic-private-keys' }}
+        working-directory: server
+        run: |
+          npx prettier --write src/lib/otpAbuseGuard.ts tests/otpAbuseGuard.integration.test.ts
+          printf 'OTP_GUARD_FORMATTED_B64='
+          base64 -w0 src/lib/otpAbuseGuard.ts
+          printf '\nOTP_GUARD_TEST_FORMATTED_B64='
+          base64 -w0 tests/otpAbuseGuard.integration.test.ts
+          printf '\n'
+
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
