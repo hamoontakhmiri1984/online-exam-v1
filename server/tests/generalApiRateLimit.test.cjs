@@ -4,6 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
+const jwt = require('jsonwebtoken');
 
 function load(filename) {
   const module = { exports: {} };
@@ -68,6 +69,20 @@ test('API limiter keys valid Bearer requests by user id rather than shared IP', 
   assert.equal(
     getGeneralApiRateLimitBucketKey(req, verifyKnownToken),
     'api:user:student-123',
+  );
+});
+
+test('API limiter verifies a real signed access token before using its subject', () => {
+  const token = jwt.sign(
+    { sub: 'verified-user-1', role: 'Student', sid: 'test-session-1' },
+    process.env.JWT_ACCESS_SECRET,
+    { algorithm: 'HS256', expiresIn: 60 },
+  );
+  assert.equal(
+    getGeneralApiRateLimitKey(
+      request('/students', { authorization: `Bearer ${token}` }),
+    ),
+    'user:verified-user-1',
   );
 });
 
