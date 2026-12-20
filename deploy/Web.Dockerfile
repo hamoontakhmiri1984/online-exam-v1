@@ -3,7 +3,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY client/package.json client/package.json
 COPY server/package.json server/package.json
-RUN npm ci --workspace client --ignore-scripts
+COPY vendor/xlsx-0.20.3.tgz vendor/xlsx-0.20.3.tgz
+COPY vendor/xlsx-0.20.3.tgz.sha512 vendor/xlsx-0.20.3.tgz.sha512
+COPY scripts/verify-vendored-xlsx.cjs scripts/verify-vendored-xlsx.cjs
+RUN node scripts/verify-vendored-xlsx.cjs && npm ci --workspace client --ignore-scripts
 COPY client/ client/
 ENV VITE_API_BASE_URL=/api
 ENV VITE_SOCKET_URL=
