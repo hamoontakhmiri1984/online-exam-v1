@@ -76,6 +76,93 @@ if grep -Eq 'fonts\.googleapis\.com|fonts\.gstatic\.com' "$client_index"; then
   exit 1
 fi
 
+# Nginx body limits are small by default and raised only for real Multer routes.
+python3 - "$nginx_config" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+config = Path(sys.argv[1]).read_text()
+
+def extract_block_at(start: int) -> str:
+    opening = config.index("{", start)
+    depth = 0
+    for index in range(opening, len(config)):
+        if config[index] == "{":
+            depth += 1
+        elif config[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return config[opening + 1:index]
+    raise SystemExit("Unclosed Nginx block")
+
+def extract_block(marker: str) -> str:
+    return extract_block_at(config.index(marker))
+
+api_listen = config.index("listen 8443 ssl;")
+api_server_start = config.rfind("server {", 0, api_listen)
+api_server = extract_block_at(api_server_start)
+default_limits = re.findall(
+    r"(?m)^ {8}client_max_body_size ([^;]+);$", api_server
+)
+if default_limits != ["1m"]:
+    raise SystemExit(
+        f"Expected one server-level 1m request limit, got {default_limits}"
+    )
+
+upload_limits = {
+    "location = /api/uploads/video {": "501m",
+    "location = /api/uploads/attachment {": "21m",
+    "location = /api/auth/me/avatar {": "6m",
+    "location ~ ^/api/cms/admin/[^/]+/image$ {": "6m",
+    "location ~ ^/api/blog/admin/[^/]+/cover$ {": "6m",
+    "location ~ ^/api/banks/[^/]+/questions/import-excel$ {": "11m",
+}
+for marker, expected in upload_limits.items():
+    block = extract_block(marker)
+    actual = re.findall(
+        r"(?m)^\s*client_max_body_size ([^;]+);$", block
+    )
+    if actual != [expected]:
+        raise SystemExit(
+            f"{marker} must have exactly client_max_body_size {expected}; got {actual}"
+        )
+
+all_limits = re.findall(
+    r"(?m)^\s*client_max_body_size ([^;]+);$", config
+)
+expected_all = ["1m", "501m", "21m", "6m", "6m", "6m", "11m"]
+if sorted(all_limits) != sorted(expected_all):
+    raise SystemExit(
+        f"Unexpected Nginx request-body limits: {all_limits}"
+    )
+
+video_block = extract_block("location = /api/uploads/video {")
+attachment_block = extract_block("location = /api/uploads/attachment {")
+if "proxy_request_buffering off;" not in video_block:
+    raise SystemExit("Video upload must keep proxy_request_buffering off")
+if "proxy_request_buffering off;" not in attachment_block:
+    raise SystemExit("Attachment upload must keep proxy_request_buffering off")
+if len(re.findall(r"(?m)^\s*proxy_request_buffering off;$", config)) != 2:
+    raise SystemExit("proxy_request_buffering off must remain only on video and attachment")
+for marker in list(upload_limits)[2:]:
+    if "proxy_request_buffering off;" in extract_block(marker):
+        raise SystemExit(f"Do not disable proxy request buffering in {marker}")
+
+for marker in (
+    "location ~ ^/api/cms/admin/[^/]+/image$ {",
+    "location ~ ^/api/blog/admin/[^/]+/cover$ {",
+    "location ~ ^/api/banks/[^/]+/questions/import-excel$ {",
+):
+    block = extract_block(marker)
+    if "rewrite ^/api(/.*)$ $1 break;" not in block:
+        raise SystemExit(f"{marker} must strip /api before proxying")
+    if "proxy_pass http://backend;" not in block:
+        raise SystemExit(f"{marker} must proxy the rewritten backend URI")
+
+print("Nginx per-route request-body limits passed.")
+PY
+
 workflow_dir="$(cd "$(dirname "$0")/../../.github/workflows" && pwd)"
 for workflow_file in "$workflow_dir"/*.yml; do
   while IFS= read -r action_line; do

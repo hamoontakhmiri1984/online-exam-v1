@@ -89,6 +89,20 @@ grep -qiE '^Location:[[:space:]]*https://localhost/' "$test_root/redirect.header
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/api.headers" -o "$test_root/api-health.json" "https://localhost:${SMOKE_HTTPS_PORT}/api/health"
 grep -q '"status":"ok"' "$test_root/api-health.json"
 assert_csp_report_only "$test_root/api.headers"
+# Generic API JSON is capped at 1 MiB by Nginx before it reaches Express.
+python3 - "$test_root/oversized-api.json" <<'PY'
+import json, sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps({"payload": "x" * (2 * 1024 * 1024)}))
+PY
+oversized_api_status=$(curl --silent --show-error --cacert "$TLS_DIR/fullchain.pem" -H 'Content-Type: application/json' --data-binary "@$test_root/oversized-api.json" -o /dev/null -w '%{http_code}' "https://localhost:${SMOKE_HTTPS_PORT}/api/")
+test "$oversized_api_status" = 413
+
+# A 5 MiB multipart body must pass Nginx's 6 MiB avatar envelope limit.
+# The unauthenticated API then returns 401 before Multer validates this test payload.
+dd if=/dev/zero of="$test_root/avatar-5m.bin" bs=1M count=5 status=none
+avatar_upload_status=$(curl --silent --show-error --cacert "$TLS_DIR/fullchain.pem" -F "file=@$test_root/avatar-5m.bin;filename=probe.png;type=image/png" -o /dev/null -w '%{http_code}' "https://localhost:${SMOKE_HTTPS_PORT}/api/auth/me/avatar")
+test "$avatar_upload_status" = 401
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/index.headers" -o "$test_root/index.html" https://localhost:${SMOKE_HTTPS_PORT}/
 grep -qiE '^Cache-Control:[[:space:]]*no-cache' "$test_root/index.headers"
 assert_csp_report_only "$test_root/index.headers"
