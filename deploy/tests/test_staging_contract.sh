@@ -25,12 +25,12 @@ grep -Fq "frame-ancestors 'none'" "$nginx_config"
 grep -Fq "form-action 'self'" "$nginx_config"
 grep -Fq "style-src-attr 'none';" "$nginx_config"
 grep -Fq 'map $host $csp_s3_origins {' "$nginx_config"
-map_default_count="$(grep -Ec '^[[:space:]]*default "[^"]*";$' "$nginx_config" || true)"
+map_default_count="$(sed -n '/map \$host \$csp_s3_origins {/,/^[[:space:]]*}/p' "$nginx_config" | grep -Ec '^[[:space:]]*default "[^"]*";$' || true)"
 if [[ "$map_default_count" -ne 1 ]]; then
   echo "CSP must define exactly one S3 origin list" >&2
   exit 1
 fi
-s3_origins="$(sed -nE 's/^[[:space:]]*default "([^"]*)";$/\1/p' "$nginx_config")"
+s3_origins="$(sed -n '/map \$host \$csp_s3_origins {/,/^[[:space:]]*}/s/^[[:space:]]*default "\([^"]*\)";$/\1/p' "$nginx_config")"
 for s3_origin in $s3_origins; do
   if [[ ! "$s3_origin" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]]; then
     echo "S3 CSP entries must be exact HTTPS origins without paths or wildcards" >&2
