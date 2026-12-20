@@ -24,15 +24,46 @@ grep -Fq "object-src 'none'" "$nginx_config"
 grep -Fq "frame-ancestors 'none'" "$nginx_config"
 grep -Fq "form-action 'self'" "$nginx_config"
 grep -Fq "style-src-attr 'none';" "$nginx_config"
-grep -Fq 'csp_s3_origins' "$nginx_config"
-# Pin every source directive used by the SPA, Google Sign-In and lesson media.
+grep -Fq 'map $host $csp_s3_origins {' "$nginx_config"
+map_default_count="$(sed -n '/map \$host \$csp_s3_origins {/,/^[[:space:]]*}/p' "$nginx_config" | grep -Ec '^[[:space:]]*default "[^"]*";$' || true)"
+if [[ "$map_default_count" -ne 1 ]]; then
+  echo "CSP must define exactly one S3 origin list" >&2
+  exit 1
+fi
+s3_origins="$(sed -n '/map \$host \$csp_s3_origins {/,/^[[:space:]]*}/s/^[[:space:]]*default "\([^"]*\)";$/\1/p' "$nginx_config")"
+for s3_origin in $s3_origins; do
+  if [[ ! "$s3_origin" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]]; then
+    echo "S3 CSP entries must be exact HTTPS origins without paths or wildcards" >&2
+    exit 1
+  fi
+done
+if grep -Eq 'replace-with-s3|https://[^[:space:]]*\.invalid' "$nginx_config"; then
+  echo "CSP must not ship placeholder or invalid storage origins" >&2
+  exit 1
+fi
+# Pin every source directive used by the SPA and Google Sign-In.
 grep -Fq "script-src 'self' https://accounts.google.com/gsi/client;" "$nginx_config"
 grep -Fq "style-src 'self' https://accounts.google.com/gsi/style;" "$nginx_config"
 grep -Fq "font-src 'self';" "$nginx_config"
 grep -Fq "img-src 'self' data: \$csp_s3_origins;" "$nginx_config"
 grep -Fq "media-src 'self' \$csp_s3_origins;" "$nginx_config"
-grep -Fq "frame-src 'self' https://accounts.google.com/gsi/ https://www.youtube.com https://www.aparat.com \$csp_s3_origins;" "$nginx_config"
+grep -Fq "frame-src https://accounts.google.com/gsi/ https://www.youtube.com/embed/ https://www.aparat.com/video/embed/;" "$nginx_config"
+if grep -Fq 'frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.aparat.com $csp_s3_origins;' "$nginx_config" ||
+   grep -Eq 'frame-src[^;]*https:([;[:space:]]|$)' "$nginx_config"; then
+  echo "S3 origins must not be allowed as iframe sources" >&2
+  exit 1
+fi
 grep -Fq "connect-src 'self' wss://\$host https://accounts.google.com/gsi/" "$nginx_config"
+# Compare the complete policy, so no wildcard or unreviewed source can be appended.
+expected_csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+expected_csp+="script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; style-src-attr 'none'; font-src 'self'; "
+expected_csp+="img-src 'self' data: \$csp_s3_origins; media-src 'self' \$csp_s3_origins; "
+expected_csp+="frame-src https://accounts.google.com/gsi/ https://www.youtube.com/embed/ https://www.aparat.com/video/embed/; "
+expected_csp+="connect-src 'self' wss://\$host https://accounts.google.com/gsi/"
+if ! grep -Fq "add_header Content-Security-Policy-Report-Only \"$expected_csp\" always;" "$nginx_config"; then
+  echo "CSP must match the complete reviewed source allowlist" >&2
+  exit 1
+fi
 if grep -Fq "'unsafe-eval'" "$nginx_config" ||
    grep -Eq "(script-src|style-src)(-attr|-elem)?[^;]*'unsafe-inline'" "$nginx_config"; then
   echo "CSP must not allow unsafe-eval or inline scripts/styles" >&2

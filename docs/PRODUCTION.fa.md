@@ -45,10 +45,11 @@ Nginx در حال حاضر هدر `Content-Security-Policy-Report-Only` را ا�
 
 ### تنظیم مبدأهای ذخیره‌سازی
 
-در فایل `deploy/nginx.production.conf`، مقدار `$csp_s3_origins` هنوز نمونه و دارای دامنه‌های `.invalid` است. پیش از انتشار وب، آن‌ها را با originهایی جایگزین کنید که مرورگر واقعاً از آن‌ها فایل دریافت می‌کند:
+در فایل `deploy/nginx.production.conf`، مقدار `$csp_s3_origins` عمداً خالی است تا CSP به‌صورت پیش‌فرض به هیچ میزبان خارجی S3 اعتماد نکند. آن را تا زمان استخراج و تأیید origin واقعی خالی نگه دارید. فقط پیش از تغییر Report-Only به Enforce، originهای دقیق مرورگر را به مقدار `default` اضافه کنید:
 
-- origin دقیق URL امضاشده‌ای که API برای ویدئوها/فایل‌های خصوصی S3 برمی‌گرداند؛ آن را از URL واقعی بردارید و صرفاً از روی `S3_ENDPOINT` حدس نزنید، چون در حالت virtual-host ممکن است hostname شامل نام bucket هم باشد.
-- origin مقدار `S3_PUBLIC_BASE_URL` برای تصاویر عمومی CMS و آواتارها، در صورت استفاده.
+- origin دقیق URL امضاشدهٔ S3 برای ویدئوها/فایل‌های خصوصی؛ این origin فقط در `media-src` مجاز است. آن را از URL واقعی بردارید و صرفاً از روی `S3_ENDPOINT` حدس نزنید، چون در حالت virtual-host ممکن است hostname شامل نام bucket هم باشد.
+- origin مقدار `S3_PUBLIC_BASE_URL` برای تصاویر عمومی CMS و آواتارها؛ این origin فقط در `img-src` مجاز است.
+- originهای S3 در `frame-src` مجاز نیستند؛ iframe فقط برای Google Sign-In، YouTube و Aparat باز است.
 
 نمونهٔ صرفاً نمایشی؛ دامنه‌های واقعی سرویس خود را قرار دهید:
 
@@ -69,7 +70,7 @@ map $host $csp_s3_origins {
 3. هر پیام violation را با directive و origin مسدودشده ثبت کنید. فقط origin موردنیاز و تأییدشده را به همان directive اضافه کنید. پیام‌های مربوط به افزونه‌های مرورگر یا ابزارهای توسعه را به policy سایت اضافه نکنید.
 4. پس از رفع violationهای واقعی و اجرای دوبارهٔ سناریوها، در همان directive سرور TLS فقط نام هدر را از `Content-Security-Policy-Report-Only` به `Content-Security-Policy` تغییر دهید. سپس image وب را دوباره بسازید/deploy کنید و smoke test و سناریوهای مرورگر را تکرار کنید.
 
-**نکتهٔ لینک‌های ویدئوی قدیمی:** در کد فعلی `videoLinkSchema` هر URL معتبر HTTP(S) را می‌پذیرد و `toEmbedUrl` نیز برای hostهای ناشناخته همان URL را به iframe می‌دهد؛ درحالی‌که متن فرم فقط YouTube/Aparat را پیشنهاد می‌کند. قبل از Enforce، URLهای ذخیره‌شدهٔ جلسه‌ها را در دیتابیس production به‌صورت فقط‌خواندنی inventory کنید و hostهای واقعی را با owner محصول بررسی کنید. hostهای تأییدنشده را با wildcard مثل `https:` به CSP اضافه نکنید؛ provider جدید باید جداگانه بررسی و allowlist شود. این مخزن به دیتابیس production وصل نیست، بنابراین وجود یا نبود لینک‌های قدیمیِ سایر providerها از اینجا قابل تأیید نیست.
+**محدودیت مبدأ ویدئوی iframe:** اعتبارسنجی کلاینت و سرور فقط لینک‌های HTTPS با host دقیق YouTube/Aparat را می‌پذیرد؛ hostهای مشابه، provider ناشناخته و HTTP رد می‌شوند. در CSP نیز مسیر iframe به `/gsi/` گوگل، `/embed/` یوتیوب و `/video/embed/` آپارات محدود است؛ مبدأ S3 و مسیرهای دیگر این دامنه‌ها در `frame-src` مجاز نیستند. پس از انتشار این تغییر، لینک‌های قدیمیِ سایر providerها نیز در رابط کاربری پخش نخواهند شد. پیش از Enforce، URLهای ذخیره‌شدهٔ جلسه‌ها را در دیتابیس production به‌صورت فقط‌خواندنی inventory کنید؛ این مخزن به دیتابیس production وصل نیست و نمی‌تواند hostهای واقعی رکوردهای موجود را تأیید کند. provider جدید فقط پس از بررسی جداگانه و افزودن host دقیق به اعتبارسنجی کلاینت/سرور و CSP مجاز شود؛ wildcard مثل `https:` اضافه نکنید.
 
 گزارش‌ها در پیکربندی فعلی به endpoint مرکزی ارسال نمی‌شوند؛ آن‌ها را از Console مرورگر جمع‌آوری کنید. برای جمع‌آوری مرکزی، باید endpoint گزارش‌دهی و دستورهای `report-to`/`report-uri` جداگانه طراحی و امن شوند. `unsafe-eval` یا `unsafe-inline` را برای اسکریپت‌ها یا styleها اضافه نکنید. `style-src-attr 'none'`، style attributeهای inline را مسدود می‌کند؛ React و Framer Motion در این برنامه style propertyها را با DOM API تنظیم می‌کنند و این تغییرات propertyمحور طبق CSP به مجوز inline-style نیاز ندارند. stylesheetهای برنامه و Google در `style-src` مجاز شده‌اند. `blob:` نیز صرفاً برای دانلودهای Blob لازم نیست و تا زمانی که violation واقعی دیگری ثابت نشده، اضافه نشود.
 

@@ -6,7 +6,47 @@ import {
   attachmentFileSizeSchema,
 } from './uploadSchemas';
 
-// Accept only HTTP(S) links; uploaded videos use private object keys.
+const youtubeHosts = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+]);
+const aparatHosts = new Set(['aparat.com', 'www.aparat.com']);
+
+function isSupportedVideoLink(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
+
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+      return false;
+    }
+
+    if (youtubeHosts.has(hostname)) {
+      const id =
+        hostname === 'youtu.be'
+          ? url.pathname.match(/^\/([\w-]+)\/?$/)?.[1]
+          : url.pathname === '/watch'
+            ? url.searchParams.get('v')
+            : url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)\/?$/)?.[1];
+
+      return Boolean(id && /^[\w-]{1,128}$/.test(id));
+    }
+
+    if (aparatHosts.has(hostname)) {
+      const id = url.pathname.match(/^\/(?:v|video)\/([\w-]+)\/?$/)?.[1];
+      return Boolean(id);
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+// Allow only HTTPS YouTube/Aparat embeds; uploaded videos use private object
+// keys.
 export const videoLinkSchema = z
   .string()
   .trim()
@@ -15,19 +55,10 @@ export const videoLinkSchema = z
   .transform((value) =>
     /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`,
   )
-  .refine((value) => {
-    try {
-      const u = new URL(value);
-      return (
-        (u.protocol === 'https:' || u.protocol === 'http:') &&
-        u.hostname.includes('.') &&
-        !u.username &&
-        !u.password
-      );
-    } catch {
-      return false;
-    }
-  }, 'لینک ویدیو نامعتبر است');
+  .refine(
+    isSupportedVideoLink,
+    'فقط لینک HTTPS یوتیوب یا آپارات پذیرفته می‌شود',
+  );
 
 export const videoSourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('link'), url: videoLinkSchema }),
