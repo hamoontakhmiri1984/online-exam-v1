@@ -169,7 +169,7 @@ if len(zone_directives) != 1:
     raise SystemExit("Expected one $binary_remote_addr API rate-limit zone")
 
 limit_directives = re.findall(
-    r"(?m)^ {12}limit_req zone=api_general burst=300 nodelay;$", config
+    r"(?m)^ {12}limit_req zone=api_general burst=1000 nodelay;$", config
 )
 if len(limit_directives) != 7:
     raise SystemExit(
@@ -186,7 +186,7 @@ api_limit_locations = (
     "location /api/ {",
 )
 for marker in api_limit_locations:
-    if "limit_req zone=api_general burst=300 nodelay;" not in extract_block(marker):
+    if "limit_req zone=api_general burst=1000 nodelay;" not in extract_block(marker):
         raise SystemExit(f"{marker} must use the general API rate-limit zone")
 
 attempt_block = extract_block(
@@ -205,7 +205,7 @@ if "error_page 429 = @api_rate_limited;" not in api_server:
     raise SystemExit("Nginx 429 responses must use the standard JSON handler")
 rate_limited_block = extract_block("location @api_rate_limited {")
 if "default_type application/json;" not in rate_limited_block or not re.search(
-    r"""return 429 '\\{["]code["]:"TOO_MANY_REQUESTS"[^']+\\}';""",
+    r"""return 429 '\{"code":"TOO_MANY_REQUESTS","error":"[^']+"\}';""",
     rate_limited_block,
 ):
     raise SystemExit("Nginx throttling response must be standard JSON with TOO_MANY_REQUESTS")
