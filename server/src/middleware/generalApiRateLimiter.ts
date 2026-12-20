@@ -18,20 +18,14 @@ export type GeneralApiRateLimitLimits = {
   publicReadMax: number;
 };
 
-type RateLimitRequest = Pick<
-  Request,
-  'headers' | 'ip' | 'method' | 'path'
->;
-type AccessTokenVerifier = (
-  token: string,
-) => Pick<AccessTokenPayload, 'sub'>;
+type RateLimitRequest = Pick<Request, 'headers' | 'ip' | 'method' | 'path'>;
+type AccessTokenVerifier = (token: string) => Pick<AccessTokenPayload, 'sub'>;
 
 const HEALTH_OR_METRICS_PATH = /^\/(?:health|metrics)(?:\/|$)/i;
 const EXAM_ATTEMPT_PATH = /^\/exams\/[^/]+\/attempts(?:\/|$)/i;
 // Blog public endpoints are the listing and one-segment published post slug.
 // The /admin subtree must keep the ordinary authenticated API budget.
-const PUBLIC_BLOG_READ_PATH =
-  /^\/blog(?:\/(?!admin(?:\/|$))[^/]+)?\/?$/i;
+const PUBLIC_BLOG_READ_PATH = /^\/blog(?:\/(?!admin(?:\/|$))[^/]+)?\/?$/i;
 const PUBLIC_CMS_READ_PATH = /^\/cms\/?$/i;
 
 const verifiedUserIds = new WeakMap<object, string | null>();
@@ -48,17 +42,18 @@ function ipRateLimitKey(ip: string): string {
     // Normalize IPv4-mapped IPv6 tails into the equivalent two hexadecimal groups.
     if (address.includes('.')) {
       const lastColon = address.lastIndexOf(':');
-      const octets = address.slice(lastColon + 1).split('.').map(Number);
+      const octets = address
+        .slice(lastColon + 1)
+        .split('.')
+        .map(Number);
       if (
         octets.length !== 4 ||
         octets.some((part) => part < 0 || part > 255)
       ) {
         return ip;
       }
-      const high =
-        (((octets[0] ?? 0) << 8) | (octets[1] ?? 0)).toString(16);
-      const low =
-        (((octets[2] ?? 0) << 8) | (octets[3] ?? 0)).toString(16);
+      const high = (((octets[0] ?? 0) << 8) | (octets[1] ?? 0)).toString(16);
+      const low = (((octets[2] ?? 0) << 8) | (octets[3] ?? 0)).toString(16);
       address = `${address.slice(0, lastColon + 1)}${high}:${low}`;
     }
 
