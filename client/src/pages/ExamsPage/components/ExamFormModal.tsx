@@ -5,6 +5,7 @@ import { DURATION_PRESETS } from '../../../hooks/useExamFormModal';
 import ExamFormCoreSection from './ExamFormCoreSection';
 import ExamFormRulesSection from './ExamFormRulesSection';
 import ExamFormGroupsSection from './ExamFormGroupsSection';
+import type { Group } from '../../../api/groupApi';
 import type { AttemptResultPolicy, MultiAnswerScoring } from '../../../api/examApi';
 
 type ExamFormModalProps = {
