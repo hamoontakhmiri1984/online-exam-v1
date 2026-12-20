@@ -84,8 +84,7 @@ from pathlib import Path
 
 config = Path(sys.argv[1]).read_text()
 
-def extract_block(marker: str) -> str:
-    start = config.index(marker)
+def extract_block_at(start: int) -> str:
     opening = config.index("{", start)
     depth = 0
     for index in range(opening, len(config)):
@@ -95,13 +94,16 @@ def extract_block(marker: str) -> str:
             depth -= 1
             if depth == 0:
                 return config[opening + 1:index]
-    raise SystemExit(f"Unclosed Nginx block: {marker}")
+    raise SystemExit("Unclosed Nginx block")
 
-server_marker = "server {\\n        listen 8443 ssl;"
-server_start = config.index(server_marker)
-server_block = extract_block("server {")
+def extract_block(marker: str) -> str:
+    return extract_block_at(config.index(marker))
+
+api_listen = config.index("listen 8443 ssl;")
+api_server_start = config.rfind("server {", 0, api_listen)
+api_server = extract_block_at(api_server_start)
 default_limits = re.findall(
-    r"(?m)^ {8}client_max_body_size ([^;]+);$", server_block
+    r"(?m)^ {8}client_max_body_size ([^;]+);$", api_server
 )
 if default_limits != ["1m"]:
     raise SystemExit(
@@ -119,7 +121,7 @@ upload_limits = {
 for marker, expected in upload_limits.items():
     block = extract_block(marker)
     actual = re.findall(
-        r"(?m)^\\s*client_max_body_size ([^;]+);$", block
+        r"(?m)^\s*client_max_body_size ([^;]+);$", block
     )
     if actual != [expected]:
         raise SystemExit(
@@ -127,7 +129,7 @@ for marker, expected in upload_limits.items():
         )
 
 all_limits = re.findall(
-    r"(?m)^\\s*client_max_body_size ([^;]+);$", config
+    r"(?m)^\s*client_max_body_size ([^;]+);$", config
 )
 expected_all = ["1m", "501m", "21m", "6m", "6m", "6m", "11m"]
 if sorted(all_limits) != sorted(expected_all):
@@ -141,7 +143,7 @@ if "proxy_request_buffering off;" not in video_block:
     raise SystemExit("Video upload must keep proxy_request_buffering off")
 if "proxy_request_buffering off;" not in attachment_block:
     raise SystemExit("Attachment upload must keep proxy_request_buffering off")
-if len(re.findall(r"(?m)^\\s*proxy_request_buffering off;$", config)) != 2:
+if len(re.findall(r"(?m)^\s*proxy_request_buffering off;$", config)) != 2:
     raise SystemExit("proxy_request_buffering off must remain only on video and attachment")
 for marker in list(upload_limits)[2:]:
     if "proxy_request_buffering off;" in extract_block(marker):
