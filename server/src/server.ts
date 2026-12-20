@@ -80,11 +80,12 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json({ limit: '100kb' }));
-app.use(cookieParser());
-// Apply a user-aware API budget after proxy trust is configured and before routes.
+// CORS answers preflight requests before they consume the API request budget.
+// Apply the limiter before body parsing and route handlers to bound parser work too.
 app.use(generalApiLimiter);
 app.get('/metrics', metrics.serve);
+app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 
 app.get('/', (_req, res) => {
   res.json({ service: 'online-exam-api', health: '/health' });
