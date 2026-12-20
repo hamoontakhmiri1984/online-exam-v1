@@ -24,7 +24,12 @@ grep -Fq "object-src 'none'" "$nginx_config"
 grep -Fq "frame-ancestors 'none'" "$nginx_config"
 grep -Fq "form-action 'self'" "$nginx_config"
 grep -Fq "style-src-attr 'none';" "$nginx_config"
-grep -Fq 'csp_s3_origins' "$nginx_config"
+grep -Fq 'map $host $csp_s3_origins {' "$nginx_config"
+grep -Fq '        default "";' "$nginx_config"
+if grep -Eq 'replace-with-s3|https://[^[:space:]]*\.invalid' "$nginx_config"; then
+  echo "CSP must not ship placeholder or invalid storage origins" >&2
+  exit 1
+fi
 # Pin every source directive used by the SPA and Google Sign-In.
 grep -Fq "script-src 'self' https://accounts.google.com/gsi/client;" "$nginx_config"
 grep -Fq "style-src 'self' https://accounts.google.com/gsi/style;" "$nginx_config"
