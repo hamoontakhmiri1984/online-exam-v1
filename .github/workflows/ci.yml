@@ -157,17 +157,6 @@ jobs:
         if: ${{ success() }}
         run: npm test -w server
 
-      - name: Show canonical formatting for the rate-limit files
-        if: always()
-        run: |
-          npx prettier --write src/middleware/generalApiRateLimiter.ts tests/generalApiRateLimit.test.cjs
-          for file in src/middleware/generalApiRateLimiter.ts tests/generalApiRateLimit.test.cjs; do
-            echo "----- BEGIN $file -----"
-            cat "$file"
-            echo "----- END $file -----"
-          done
-        working-directory: server
-
       - name: Lint and check server formatting
         run: npm run lint -w server && npm run format:check -w server
 
