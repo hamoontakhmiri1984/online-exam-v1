@@ -224,7 +224,7 @@ test('Redis integration: shared atomic counters, independent scopes, expiry, ref
   assert.deepEqual(await generalLimited.json(), {
     code: 'TOO_MANY_REQUESTS',
     error:
-      'تعداد درخواست‌های شما بیش از حد مجاز بود. کمی بعد دوباره تلاش کنید.',
+      'تعداد درخواست‌های شما بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
   });
   await generalStore.resetKey('api:ip:127.0.0.1');
 });
