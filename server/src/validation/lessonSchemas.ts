@@ -60,7 +60,10 @@ export const videoLinkSchema = z
   .transform((value) =>
     /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`,
   )
-  .refine(isSupportedVideoLink, 'فقط لینک HTTPS یوتیوب یا آپارات پذیرفته می‌شود');
+  .refine(
+    isSupportedVideoLink,
+    'فقط لینک HTTPS یوتیوب یا آپارات پذیرفته می‌شود',
+  );
 
 export const videoSourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('link'), url: videoLinkSchema }),
