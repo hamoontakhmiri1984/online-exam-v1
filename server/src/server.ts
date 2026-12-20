@@ -39,6 +39,7 @@ import adminRouter from './routes/admin';
 import blogRouter from './routes/blog';
 import cmsRouter from './routes/cms';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { generalApiLimiter } from './middleware/rateLimiters';
 import { asyncHandler } from './lib/asyncHandler';
 import { isCodespacesClientOrigin } from './lib/codespacesOrigin';
 
@@ -49,7 +50,6 @@ setErrorReporter(reportOperationalError);
 const app = express();
 const metrics = createMetrics(env.METRICS_TOKEN);
 app.use(metrics.observe);
-app.get('/metrics', metrics.serve);
 const httpServer = createServer(app);
 const drainHttp = httpDrainer(httpServer);
 let stopping = false;
@@ -82,6 +82,9 @@ app.use(
 );
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+// Apply a user-aware API budget after proxy trust is configured and before routes.
+app.use(generalApiLimiter);
+app.get('/metrics', metrics.serve);
 
 app.get('/', (_req, res) => {
   res.json({ service: 'online-exam-api', health: '/health' });
