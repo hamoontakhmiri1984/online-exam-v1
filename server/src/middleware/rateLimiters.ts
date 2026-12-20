@@ -2,6 +2,11 @@ import { otpSendKey, otpVerifyKey } from '../lib/otpRateLimitKey';
 import rateLimit from 'express-rate-limit';
 import { RedisRateLimitStore } from '../lib/redisRateLimitStore';
 import { rateLimitRedis } from '../lib/rateLimitRedis';
+import { createGeneralApiRateLimiter } from './generalApiRateLimiter';
+
+export const generalApiLimiter = createGeneralApiRateLimiter(
+  new RedisRateLimitStore(rateLimitRedis, 'generalApi'),
+);
 
 // Successful logins do not consume the shared-IP failure budget.
 export const authLimiter = rateLimit({
