@@ -5,8 +5,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/package.json
 COPY client/package.json client/package.json
+COPY vendor/xlsx-0.20.3.tgz vendor/xlsx-0.20.3.tgz
+COPY vendor/xlsx-0.20.3.tgz.sha512 vendor/xlsx-0.20.3.tgz.sha512
+COPY scripts/verify-vendored-xlsx.cjs scripts/verify-vendored-xlsx.cjs
 COPY server/prisma server/prisma
-RUN npm ci --workspace server --include-workspace-root
+RUN node scripts/verify-vendored-xlsx.cjs && npm ci --workspace server --include-workspace-root
 COPY server/ server/
 RUN npm run build -w server
 RUN npm prune --omit=dev --workspace server --include-workspace-root --ignore-scripts
