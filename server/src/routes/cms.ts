@@ -16,6 +16,9 @@ import {
 } from '../validation/cmsSchemas';
 const router = Router();
 
+const PUBLIC_CONTENT_CACHE_CONTROL =
+  'public, max-age=60, stale-while-revalidate=30';
+
 router.get(
   '/',
   asyncHandler(async (_req, res) => {
@@ -32,6 +35,7 @@ router.get(
     const hiddenSections = SITE_CONTENT_SECTIONS.filter((section) =>
       bySection.has(`hidden:${section}`),
     );
+    res.setHeader('Cache-Control', PUBLIC_CONTENT_CACHE_CONTROL);
     res.json({ sections, hiddenSections });
   }),
 );
