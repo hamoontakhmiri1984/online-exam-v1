@@ -1,5 +1,6 @@
+import { isIP } from 'node:net';
 import type { Request } from 'express';
-import rateLimit, { ipKeyGenerator, type Store } from 'express-rate-limit';
+import rateLimit, { type Store } from 'express-rate-limit';
 import { verifyAccessToken, type AccessTokenPayload } from '../lib/jwt';
 
 export const GENERAL_API_RATE_LIMITS = {
@@ -33,6 +34,53 @@ const PUBLIC_BLOG_READ_PATH =
 const PUBLIC_CMS_READ_PATH = /^\/cms\/?$/i;
 
 const verifiedUserIds = new WeakMap<object, string | null>();
+
+const IPV6_SUBNET_PREFIX_BITS = 56;
+
+function ipRateLimitKey(ip: string): string {
+  const family = isIP(ip);
+  if (family !== 6) return ip;
+
+  try {
+    // WHATWG URL canonicalizes compressed and expanded IPv6 spellings.
+    let address = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+    // Normalize IPv4-mapped IPv6 tails into the equivalent two hexadecimal groups.
+    if (address.includes('.')) {
+      const lastColon = address.lastIndexOf(':');
+      const octets = address.slice(lastColon + 1).split('.').map(Number);
+      if (octets.length !== 4 || octets.some((part) => part < 0 || part > 255)) {
+        return ip;
+      }
+      const high = ((octets[0] << 8) | octets[1]).toString(16);
+      const low = ((octets[2] << 8) | octets[3]).toString(16);
+      address = `${address.slice(0, lastColon + 1)}${high}:${low}`;
+    }
+
+    const [leftPart, rightPart = ''] = address.split('::');
+    const left = leftPart ? leftPart.split(':') : [];
+    const right = rightPart ? rightPart.split(':') : [];
+    const missingGroups = 8 - left.length - right.length;
+    if (missingGroups < 0) return ip;
+    const groups = [
+      ...left,
+      ...Array.from({ length: missingGroups }, () => '0'),
+      ...right,
+    ].map((group) => Number.parseInt(group || '0', 16));
+    if (
+      groups.length !== 8 ||
+      groups.some((group) => !Number.isInteger(group) || group < 0 || group > 0xffff)
+    ) {
+      return ip;
+    }
+
+    // Group the IPv6 /56 subnet, preventing easy rotation across adjacent /128s.
+    const firstThreeGroups = groups.slice(0, 3).map((group) => group.toString(16));
+    const fourthGroup = (groups[3] & 0xff00).toString(16);
+    return `${firstThreeGroups.join(':')}:${fourthGroup}::/${IPV6_SUBNET_PREFIX_BITS}`;
+  } catch {
+    return ip;
+  }
+}
 
 function getBearerToken(req: RateLimitRequest): string | null {
   const authorization = req.headers.authorization;
@@ -78,7 +126,7 @@ export function getGeneralApiRateLimitKey(
   const userId = getVerifiedUserId(req, verifyToken);
   if (userId) return `user:${userId}`;
 
-  return req.ip ? `ip:${ipKeyGenerator(req.ip)}` : 'ip:unknown';
+  return req.ip ? `ip:${ipRateLimitKey(req.ip)}` : 'ip:unknown';
 }
 
 export function isExamAttemptRequest(req: Pick<Request, 'path'>): boolean {
@@ -137,7 +185,7 @@ export function createGeneralApiRateLimiter(
     passOnStoreError: false,
     windowMs: limits.windowMs,
     max: (req) => getGeneralApiRateLimitMax(req, verifyAccessToken, limits),
-    keyGenerator: getGeneralApiRateLimitBucketKey,
+    keyGenerator: (req) => getGeneralApiRateLimitBucketKey(req),
     skip: shouldSkipGeneralApiRateLimit,
     standardHeaders: true,
     legacyHeaders: false,
