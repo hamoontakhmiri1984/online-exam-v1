@@ -70,8 +70,7 @@ function ipRateLimitKey(ip: string): string {
     if (
       groups.length !== 8 ||
       groups.some(
-        (group) =>
-          !Number.isInteger(group) || group < 0 || group > 0xffff,
+        (group) => !Number.isInteger(group) || group < 0 || group > 0xffff,
       )
     ) {
       return ip;
