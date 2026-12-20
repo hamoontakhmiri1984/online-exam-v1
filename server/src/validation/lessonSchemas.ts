@@ -35,7 +35,7 @@ function isSupportedVideoLink(value: string): boolean {
           : url.pathname === '/watch'
             ? url.searchParams.get('v')
             : url.pathname.match(
-                /^\\/(?:shorts|live|embed)\\/([\\w-]+)\\/?$/,
+                /^\/(?:shorts|live|embed)\/([\w-]+)\/?$/,
               )?.[1];
 
       return Boolean(id && /^[\w-]{1,128}$/.test(id));
