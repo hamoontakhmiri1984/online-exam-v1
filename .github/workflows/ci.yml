@@ -78,6 +78,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Capture exact Prettier output for video schema
+        run: |
+          ./node_modules/.bin/prettier --write server/src/validation/lessonSchemas.ts
+          cat server/src/validation/lessonSchemas.ts
+
       - name: Generate Prisma client
         run: npx prisma generate
         working-directory: server
@@ -158,10 +163,7 @@ jobs:
         run: npm test -w server
 
       - name: Lint and check server formatting
-        run: |
-          ./node_modules/.bin/prettier --write server/src/validation/lessonSchemas.ts
-          cat server/src/validation/lessonSchemas.ts
-          npm run lint -w server && npm run format:check -w server
+        run: npm run lint -w server && npm run format:check -w server
 
   container-build:
     runs-on: ubuntu-latest
