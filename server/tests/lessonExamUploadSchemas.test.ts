@@ -93,6 +93,50 @@ test('lesson schema validates group IDs without extra collection caps', () => {
   }
 });
 
+test('lesson video links accept only HTTPS YouTube and Aparat hosts', () => {
+  const accepted = [
+    'https://youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    'https://m.youtube.com/live/dQw4w9WgXcQ',
+    'https://youtu.be/dQw4w9WgXcQ',
+    'https://www.aparat.com/v/abc123',
+    'https://aparat.com/video/abc123',
+    'youtu.be/dQw4w9WgXcQ',
+  ];
+
+  for (const url of accepted) {
+    assert.equal(
+      createSessionSchema.safeParse({
+        ...lessonInput,
+        video: { type: 'link', url },
+      }).success,
+      true,
+      url,
+    );
+  }
+
+  const rejected = [
+    'http://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.attacker.example/watch?v=dQw4w9WgXcQ',
+    'https://evil.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://aparat.com.attacker.example/v/abc123',
+    'https://storage.example.com/lesson.mp4',
+    'https://user@youtube.com/watch?v=dQw4w9WgXcQ',
+    'javascript:alert(1)',
+  ];
+
+  for (const url of rejected) {
+    assert.equal(
+      createSessionSchema.safeParse({
+        ...lessonInput,
+        video: { type: 'link', url },
+      }).success,
+      false,
+      url,
+    );
+  }
+});
+
 test('exam group IDs are bounded, valid and unique', () => {
   const examInput = {
     title: 'آزمون ریاضی',
