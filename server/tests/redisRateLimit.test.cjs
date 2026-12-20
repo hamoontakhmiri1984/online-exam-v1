@@ -24,6 +24,8 @@ function load(filename) {
       module,
       exports: module.exports,
       console,
+      process,
+      Buffer,
       setTimeout,
       clearTimeout,
       require: (name) =>
