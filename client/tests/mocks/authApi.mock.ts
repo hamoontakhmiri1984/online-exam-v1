@@ -34,3 +34,6 @@ export function loginWithPassword(...args: unknown[]): Promise<never> {
 export function verifyOtp(...args: unknown[]): Promise<never> {
   return authApiMock.verifyOtp(...args);
 }
+export async function getCaptcha(): Promise<{ captchaId: string; svg: string }> {
+  return { captchaId: 'mock-captcha', svg: '' };
+}
