@@ -107,6 +107,24 @@ test('API limiter falls back to normalized IP for missing, malformed and invalid
   );
 });
 
+test('IPv6 IP fallback groups addresses by /56 subnet', () => {
+  const first = getGeneralApiRateLimitKey(
+    request('/auth/login', { ip: '2001:db8:abcd:1200::1' }),
+    verifyKnownToken,
+  );
+  const sameSubnet = getGeneralApiRateLimitKey(
+    request('/auth/login', { ip: '2001:db8:abcd:12ff::2' }),
+    verifyKnownToken,
+  );
+  const differentSubnet = getGeneralApiRateLimitKey(
+    request('/auth/login', { ip: '2001:db8:abcd:1300::1' }),
+    verifyKnownToken,
+  );
+  assert.equal(first, 'ip:2001:db8:abcd:1200::/56');
+  assert.equal(sameSubnet, first);
+  assert.notEqual(differentSubnet, first);
+});
+
 test('health and metrics are skipped but exam attempts use a high independent budget', () => {
   assert.equal(shouldSkipGeneralApiRateLimit(request('/health')), true);
   assert.equal(shouldSkipGeneralApiRateLimit(request('/health/ready')), true);
