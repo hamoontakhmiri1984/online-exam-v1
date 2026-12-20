@@ -32,7 +32,8 @@ grep -Fq "font-src 'self';" "$nginx_config"
 grep -Fq "img-src 'self' data: \$csp_s3_origins;" "$nginx_config"
 grep -Fq "media-src 'self' \$csp_s3_origins;" "$nginx_config"
 grep -Fq "frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.aparat.com;" "$nginx_config"
-if grep -Eq "frame-src[^;]*\$csp_s3_origins|frame-src[^;]*https:([;[:space:]]|$)" "$nginx_config"; then
+if grep -Fq 'frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.aparat.com $csp_s3_origins;' "$nginx_config" ||
+   grep -Eq 'frame-src[^;]*https:([;[:space:]]|$)' "$nginx_config"; then
   echo "S3 origins must not be allowed as iframe sources" >&2
   exit 1
 fi
