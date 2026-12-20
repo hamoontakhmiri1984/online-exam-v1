@@ -34,7 +34,9 @@ function isSupportedVideoLink(value: string): boolean {
           ? url.pathname.match(/^\/([\w-]+)\/?$/)?.[1]
           : url.pathname === '/watch'
             ? url.searchParams.get('v')
-            : url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)\/?$/)?.[1];
+            : url.pathname.match(
+                /^\\/(?:shorts|live|embed)\\/([\\w-]+)\\/?$/,
+              )?.[1];
 
       return Boolean(id && /^[\w-]{1,128}$/.test(id));
     }
@@ -59,7 +61,10 @@ export const videoLinkSchema = z
   .transform((value) =>
     /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`,
   )
-  .refine(isSupportedVideoLink, 'فقط لینک HTTPS یوتیوب یا آپارات پذیرفته می‌شود');
+  .refine(
+    isSupportedVideoLink,
+    'فقط لینک HTTPS یوتیوب یا آپارات پذیرفته می‌شود',
+  );
 
 export const videoSourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('link'), url: videoLinkSchema }),
