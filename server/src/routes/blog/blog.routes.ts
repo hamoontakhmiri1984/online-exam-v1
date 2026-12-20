@@ -27,6 +27,9 @@ import {
 } from './blog.service';
 const router = Router();
 
+const PUBLIC_CONTENT_CACHE_CONTROL =
+  'public, max-age=60, stale-while-revalidate=30';
+
 router.get(
   '/',
   asyncHandler(async (_req, res) => {
@@ -35,6 +38,7 @@ router.get(
       orderBy: { publishedAt: 'desc' },
       include: authorSelect,
     });
+    res.setHeader('Cache-Control', PUBLIC_CONTENT_CACHE_CONTROL);
     res.json(posts.map(serializeSummary));
   }),
 );
@@ -200,6 +204,7 @@ router.get(
       include: authorSelect,
     });
     if (!post || !post.published) throw notFound('پست بلاگ یافت نشد');
+    res.setHeader('Cache-Control', PUBLIC_CONTENT_CACHE_CONTROL);
     res.json(serializeDetail(post));
   }),
 );

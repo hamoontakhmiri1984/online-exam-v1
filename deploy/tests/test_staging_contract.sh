@@ -160,8 +160,62 @@ for marker in (
     if "proxy_pass http://backend;" not in block:
         raise SystemExit(f"{marker} must proxy the rewritten backend URI")
 
+# General API throttling must use the shared IP zone, with a broad burst and exam-path bypass.
+zone_directives = re.findall(
+    r"(?m)^ {4}limit_req_zone \$binary_remote_addr zone=api_general:10m rate=30r/s;$",
+    config,
+)
+if len(zone_directives) != 1:
+    raise SystemExit("Expected one $binary_remote_addr API rate-limit zone")
+
+limit_directives = re.findall(
+    r"(?m)^ {12}limit_req zone=api_general burst=1000 nodelay;$", config
+)
+if len(limit_directives) != 7:
+    raise SystemExit(
+        f"Expected generic API plus six explicit API locations to be throttled, got {len(limit_directives)}"
+    )
+
+api_limit_locations = (
+    "location = /api/uploads/video {",
+    "location = /api/uploads/attachment {",
+    "location = /api/auth/me/avatar {",
+    "location ~ ^/api/cms/admin/[^/]+/image$ {",
+    "location ~ ^/api/blog/admin/[^/]+/cover$ {",
+    "location ~ ^/api/banks/[^/]+/questions/import-excel$ {",
+    "location /api/ {",
+)
+for marker in api_limit_locations:
+    if "limit_req zone=api_general burst=1000 nodelay;" not in extract_block(marker):
+        raise SystemExit(f"{marker} must use the general API rate-limit zone")
+
+attempt_block = extract_block(
+    "location ~ ^/api/exams/[^/]+/attempts(?:/|$) {"
+)
+if "limit_req " in attempt_block:
+    raise SystemExit("Exam attempt routes must bypass Nginx's shared-IP rate limit")
+if "rewrite ^/api(/.*)$ $1 break;" not in attempt_block:
+    raise SystemExit("Exam attempt bypass must strip the external /api prefix")
+if "proxy_pass http://backend;" not in attempt_block:
+    raise SystemExit("Exam attempt bypass must preserve the rewritten backend URI")
+
+if "limit_req_status 429;" not in api_server:
+    raise SystemExit("Nginx API rate limiting must return HTTP 429")
+if "error_page 429 = @api_rate_limited;" not in api_server:
+    raise SystemExit("Nginx 429 responses must use the standard JSON handler")
+rate_limited_block = extract_block("location @api_rate_limited {")
+if "default_type application/json;" not in rate_limited_block or not re.search(
+    r"""return 429 '\{"code":"TOO_MANY_REQUESTS","error":"[^']+"\}';""",
+    rate_limited_block,
+):
+    raise SystemExit("Nginx throttling response must be standard JSON with TOO_MANY_REQUESTS")
+
 print("Nginx per-route request-body limits passed.")
 PY
+
+# Only public published blog/CMS reads receive a short shared-cache lifetime.
+grep -Fq "public, max-age=60, stale-while-revalidate=30" "$root/server/src/routes/blog/blog.routes.ts"
+grep -Fq "public, max-age=60, stale-while-revalidate=30" "$root/server/src/routes/cms.ts"
 
 workflow_dir="$(cd "$(dirname "$0")/../../.github/workflows" && pwd)"
 for workflow_file in "$workflow_dir"/*.yml; do

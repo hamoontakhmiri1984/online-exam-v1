@@ -55,6 +55,8 @@ function setup(doubles = {}) {
         },
         Date,
         Error,
+        process,
+        Buffer,
         setTimeout,
         clearTimeout,
         require: (name) =>
