@@ -153,7 +153,8 @@ test('review screen shows unanswered count and invokes the final submit action',
     onFinish: () => { finished += 1; },
   }));
   const unansweredLabel = screen.getByText('بدون پاسخ');
-  assert.equal(unansweredLabel.parentElement?.textContent?.replace(/\s+/g, ''), '۱بدونپاسخ');
+  assert.equal(unansweredLabel.parentElement?.parentElement?.textContent?.replace(/\s+/g, ''), '۱بدونپاسخ');
+  assert.equal(finished, 0);
   fireEvent.click(screen.getByRole('button', { name: 'ثبت نهایی و مشاهده‌ی نمره' }));
   assert.equal(finished, 1);
 });
