@@ -38,6 +38,9 @@ function load(filename) {
 const { RedisRateLimitStore } = load(
   path.resolve(__dirname, '../src/lib/redisRateLimitStore.ts'),
 );
+const { createGeneralApiRateLimiter } = load(
+  path.resolve(__dirname, '../src/middleware/generalApiRateLimiter.ts'),
+);
 function store(client, scope, windowMs = 10000, timeoutMs) {
   const s = new RedisRateLimitStore(client, scope, timeoutMs);
   s.init({ windowMs });
@@ -203,4 +206,22 @@ test('Redis integration: shared atomic counters, independent scopes, expiry, ref
   const limited = await request();
   assert.equal(limited.status, 429);
   assert.ok(Number(limited.headers.get('retry-after')) > 0);
+
+  // Exercise the production API limiter factory against the shared Redis store.
+  const generalStore = store(a, `${scope}-general-api`);
+  const generalLimiter = createGeneralApiRateLimiter(generalStore, {
+    windowMs: 10000,
+    generalMax: 1,
+    examAttemptMax: 3,
+    publicReadMax: 1,
+  });
+  const generalRequest = await http(t, generalLimiter);
+  assert.equal((await generalRequest()).status, 200);
+  const generalLimited = await generalRequest();
+  assert.equal(generalLimited.status, 429);
+  assert.deepEqual(await generalLimited.json(), {
+    code: 'TOO_MANY_REQUESTS',
+    error: 'تعداد درخواست‌های شما بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
+  });
+  await generalStore.resetKey('api:ip:127.0.0.1');
 });
