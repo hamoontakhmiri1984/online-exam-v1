@@ -19,12 +19,7 @@ function isSupportedVideoLink(value: string): boolean {
     const url = new URL(value);
     const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
 
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.port
-    ) {
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) {
       return false;
     }
 
