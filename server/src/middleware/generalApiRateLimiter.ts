@@ -51,8 +51,10 @@ function ipRateLimitKey(ip: string): string {
       if (octets.length !== 4 || octets.some((part) => part < 0 || part > 255)) {
         return ip;
       }
-      const high = ((octets[0] << 8) | octets[1]).toString(16);
-      const low = ((octets[2] << 8) | octets[3]).toString(16);
+      const high =
+        (((octets[0] ?? 0) << 8) | (octets[1] ?? 0)).toString(16);
+      const low =
+        (((octets[2] ?? 0) << 8) | (octets[3] ?? 0)).toString(16);
       address = `${address.slice(0, lastColon + 1)}${high}:${low}`;
     }
 
@@ -75,7 +77,7 @@ function ipRateLimitKey(ip: string): string {
 
     // Group the IPv6 /56 subnet, preventing easy rotation across adjacent /128s.
     const firstThreeGroups = groups.slice(0, 3).map((group) => group.toString(16));
-    const fourthGroup = (groups[3] & 0xff00).toString(16);
+    const fourthGroup = ((groups[3] ?? 0) & 0xff00).toString(16);
     return `${firstThreeGroups.join(':')}:${fourthGroup}::/${IPV6_SUBNET_PREFIX_BITS}`;
   } catch {
     return ip;
