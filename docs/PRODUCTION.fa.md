@@ -45,7 +45,7 @@ Nginx در حال حاضر هدر `Content-Security-Policy-Report-Only` را ا�
 
 ### تنظیم مبدأهای ذخیره‌سازی
 
-در فایل `deploy/nginx.production.conf`، مقدار `$csp_s3_origins` هنوز نمونه و دارای دامنه‌های `.invalid` است. پیش از انتشار وب، آن‌ها را با originهایی جایگزین کنید که مرورگر واقعاً از آن‌ها فایل دریافت می‌کند:
+در فایل `deploy/nginx.production.conf`، مقدار `$csp_s3_origins` عمداً خالی است تا CSP به‌صورت پیش‌فرض به هیچ میزبان خارجی S3 اعتماد نکند. آن را تا زمان استخراج و تأیید origin واقعی خالی نگه دارید. فقط پیش از تغییر Report-Only به Enforce، originهای دقیق مرورگر را به مقدار `default` اضافه کنید:
 
 - origin دقیق URL امضاشدهٔ S3 برای ویدئوها/فایل‌های خصوصی؛ این origin فقط در `media-src` مجاز است. آن را از URL واقعی بردارید و صرفاً از روی `S3_ENDPOINT` حدس نزنید، چون در حالت virtual-host ممکن است hostname شامل نام bucket هم باشد.
 - origin مقدار `S3_PUBLIC_BASE_URL` برای تصاویر عمومی CMS و آواتارها؛ این origin فقط در `img-src` مجاز است.
