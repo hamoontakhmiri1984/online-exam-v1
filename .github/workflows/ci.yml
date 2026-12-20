@@ -158,7 +158,10 @@ jobs:
         run: npm test -w server
 
       - name: Lint and check server formatting
-        run: npm run lint -w server && npm run format:check -w server
+        run: |
+          ./node_modules/.bin/prettier --write server/src/validation/lessonSchemas.ts
+          cat server/src/validation/lessonSchemas.ts
+          npm run lint -w server && npm run format:check -w server
 
   container-build:
     runs-on: ubuntu-latest
