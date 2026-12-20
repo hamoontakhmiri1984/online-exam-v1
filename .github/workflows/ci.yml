@@ -78,11 +78,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Capture exact Prettier output for video schema
-        run: |
-          ./node_modules/.bin/prettier --write server/src/validation/lessonSchemas.ts
-          cat server/src/validation/lessonSchemas.ts
-
       - name: Generate Prisma client
         run: npx prisma generate
         working-directory: server
