@@ -43,6 +43,16 @@ if grep -Fq 'frame-src https://accounts.google.com/gsi/ https://www.youtube.com 
   exit 1
 fi
 grep -Fq "connect-src 'self' wss://\$host https://accounts.google.com/gsi/" "$nginx_config"
+# Compare the complete policy, so no wildcard or unreviewed source can be appended.
+expected_csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+expected_csp+="script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; style-src-attr 'none'; font-src 'self'; "
+expected_csp+="img-src 'self' data: \$csp_s3_origins; media-src 'self' \$csp_s3_origins; "
+expected_csp+="frame-src https://accounts.google.com/gsi/ https://www.youtube.com/embed/ https://www.aparat.com/video/embed/; "
+expected_csp+="connect-src 'self' wss://\$host https://accounts.google.com/gsi/"
+if ! grep -Fq "add_header Content-Security-Policy-Report-Only \"$expected_csp\" always;" "$nginx_config"; then
+  echo "CSP must match the complete reviewed source allowlist" >&2
+  exit 1
+fi
 if grep -Fq "'unsafe-eval'" "$nginx_config" ||
    grep -Eq "(script-src|style-src)(-attr|-elem)?[^;]*'unsafe-inline'" "$nginx_config"; then
   echo "CSP must not allow unsafe-eval or inline scripts/styles" >&2
