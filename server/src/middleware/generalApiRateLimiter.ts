@@ -145,8 +145,7 @@ export function isUnauthenticatedPublicContentRead(
 ): boolean {
   if (req.method !== 'GET') return false;
   const isPublicContentPath =
-    PUBLIC_BLOG_READ_PATH.test(req.path) ||
-    PUBLIC_CMS_READ_PATH.test(req.path);
+    PUBLIC_BLOG_READ_PATH.test(req.path) || PUBLIC_CMS_READ_PATH.test(req.path);
   return isPublicContentPath && getVerifiedUserId(req, verifyToken) === null;
 }
 
