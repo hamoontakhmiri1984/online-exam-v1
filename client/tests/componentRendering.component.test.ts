@@ -110,10 +110,11 @@ test('question screen selects and changes a single answer', () => {
   const view = render(createElement(QuestionScreen, props));
   fireEvent.click(screen.getByRole('button', { name: 'گزینه اول' }));
   assert.deepEqual(selected, [0]);
+  fireEvent.click(screen.getByRole('button', { name: 'گزینه دوم' }));
+  assert.deepEqual(selected, [0, 1]);
   view.rerender(createElement(QuestionScreen, { ...props, answers: { [singleQuestion.id]: 1 } }));
   assert.equal(screen.getByRole('button', { name: 'گزینه دوم' }).getAttribute('aria-pressed'), 'true');
-  fireEvent.click(screen.getByRole('button', { name: 'گزینه اول' }));
-  assert.deepEqual(selected, [0, 0]);
+  assert.equal(screen.getByRole('button', { name: 'گزینه اول' }).getAttribute('aria-pressed'), 'false');
 });
 
 test('question screen supports multiple selected answers', () => {
