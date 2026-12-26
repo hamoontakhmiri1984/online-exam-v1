@@ -4,7 +4,7 @@ import {
   calculateCorrectCount,
   calculateEarnedScore,
   sanitizeAnswers,
-} from '../src/lib/attemptFinalize';
+} from '../src/lib/attemptScoring';
 import { getOptionOrder } from '../src/lib/examShuffle';
 
 test('sanitizeAnswers preserves valid multi-select arrays and drops invalid values', () => {
