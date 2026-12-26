@@ -124,7 +124,7 @@ done
 test "$(curl --silent --cacert "$TLS_DIR/fullchain.pem" -X POST -o /dev/null -w '%{http_code}' https://localhost:${SMOKE_HTTPS_PORT}/api/auth/refresh)" = 403
 curl --fail --silent --cacert "$TLS_DIR/fullchain.pem" -D "$test_root/headers" -X POST -H 'Origin: https://exam.ci-domain.ir' https://localhost:${SMOKE_HTTPS_PORT}/api/auth/logout > /dev/null
 grep -qi 'Path=/api/auth' "$test_root/headers"
-grep -qi 'Strict-Transport-Security:' "$test_root/headers"
+grep -qiF 'Strict-Transport-Security: max-age=31536000; includeSubDomains' "$test_root/headers"
 
 # Verify CSP inheritance for the two exact upload locations and Socket.IO.
 for upload in video attachment; do
