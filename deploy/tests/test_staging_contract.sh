@@ -17,6 +17,14 @@ grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 nginx_config="$root/deploy/nginx.production.conf"
 client_index="$root/client/index.html"
+
+# Pin the one-year HSTS policy and require explicit opt-in before enabling preload.
+expected_hsts='        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;'
+actual_hsts="$(grep -F 'add_header Strict-Transport-Security' "$nginx_config" || true)"
+if [[ "$actual_hsts" != "$expected_hsts" ]]; then
+  echo "HSTS must include subdomains without enabling preload" >&2
+  exit 1
+fi
 grep -Fq 'add_header Content-Security-Policy-Report-Only' "$nginx_config"
 grep -Fq "default-src 'self'" "$nginx_config"
 grep -Fq "base-uri 'self'" "$nginx_config"
