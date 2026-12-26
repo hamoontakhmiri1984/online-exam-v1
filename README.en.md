@@ -86,7 +86,43 @@ npm run dev -w client
 
 The server's `predev` hook runs Prisma generation and migrations. Codespaces users may use `bash scripts/start-codespace.sh` to start the backend; do not start a second backend instance on the same port. Keep PostgreSQL, Redis, and MinIO ports private.
 
-The pinned SheetJS Community Edition `xlsx@0.20.3` dependency is installed from the official versioned SheetJS CDN package tarball. Keep the lockfile integrity data intact; do not replace it with the outdated public npm registry release.
+The pinned SheetJS Community Edition `xlsx@0.20.3` package is vendored at `vendor/xlsx-0.20.3.tgz`. Both workspaces install this local tarball; builds do not fetch SheetJS from its CDN or the outdated npm-registry copy. The adjacent `.sha512` file records the package's SHA-512 SRI value, and `scripts/verify-vendored-xlsx.cjs` verifies the tarball against that value and the lockfile before CI or either Docker build installs dependencies.
+
+
+### Updating the vendored SheetJS package
+
+Two approaches are possible:
+
+- **Vendored tarball (used here):** the exact upstream artifact is committed with the application. Builds do not depend on a separate package host, and SHA-512 can be checked offline. The trade-off is a larger repository and a deliberate manual update for each release.
+- **Private registry or mirror:** centralizes package storage and access controls, but adds registry availability, credentials, permissions, and network configuration to every build.
+
+For this application, keep the vendored approach. To upgrade, choose a specific supported SheetJS release and use its official versioned tarball URL (never substitute the public npm-registry `xlsx` package). Replace `<new-version>` below with the exact release selected:
+
+```bash
+VERSION="<new-version>"
+mkdir -p vendor
+curl --fail --location --retry 3 --output "vendor/xlsx-${VERSION}.tgz" "https://cdn.sheetjs.com/xlsx-${VERSION}/xlsx-${VERSION}.tgz"
+printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "vendor/xlsx-${VERSION}.tgz" | openssl base64 -A)" > "vendor/xlsx-${VERSION}.tgz.sha512"
+```
+
+Update both `client/package.json` and `server/package.json` to `file:../vendor/xlsx-${VERSION}.tgz`. The verifier derives the version and filename from the workspace manifests, so it does not need a version-specific code edit. Regenerate the lockfile from the repository root using:
+
+```bash
+npm install --package-lock-only --ignore-scripts --workspaces --include-workspace-root --no-audit --no-fund
+node scripts/verify-vendored-xlsx.cjs
+```
+
+Review the lockfile diff: `node_modules/xlsx` must retain a SHA-512 integrity value matching the checksum file, both workspace dependency specs must point to the local tarball, and no manifest or lockfile entry may contain `cdn.sheetjs.com`. Validate a clean install using the public npm registry only for registry-hosted dependencies; the xlsx package must resolve from the checked-in file:
+
+```bash
+npm ci --registry=https://registry.npmjs.org/ --fetch-retries=0
+npm run build -w client
+npm run build -w server
+npm test -w client
+npm test -w server
+```
+
+Commit the tarball, checksum, manifests, lockfile, verifier, Dockerfiles, and this documentation together. Do not update the version or checksum from an unverified mirror.
 
 ## Quality checks
 
