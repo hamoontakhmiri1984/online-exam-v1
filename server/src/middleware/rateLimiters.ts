@@ -3,9 +3,20 @@ import rateLimit from 'express-rate-limit';
 import { RedisRateLimitStore } from '../lib/redisRateLimitStore';
 import { rateLimitRedis } from '../lib/rateLimitRedis';
 import { createGeneralApiRateLimiter } from './generalApiRateLimiter';
+import { createUploadRateLimiter } from './uploadRateLimiters';
 
 export const generalApiLimiter = createGeneralApiRateLimiter(
   new RedisRateLimitStore(rateLimitRedis, 'generalApi'),
+);
+
+// Per-account hourly quotas complement, rather than replace, in-flight limits.
+export const videoUploadLimiter = createUploadRateLimiter(
+  new RedisRateLimitStore(rateLimitRedis, 'videoUpload'),
+  'video',
+);
+export const attachmentUploadLimiter = createUploadRateLimiter(
+  new RedisRateLimitStore(rateLimitRedis, 'attachmentUpload'),
+  'attachment',
 );
 
 // Successful logins do not consume the shared-IP failure budget.
