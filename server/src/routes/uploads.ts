@@ -14,6 +14,10 @@ import { buildObjectKey } from '../lib/objectKeys';
 import { asyncHandler } from '../lib/asyncHandler';
 import { validateUploadedFile } from '../lib/uploadValidation';
 import { createUploadConcurrencyLimiter } from '../lib/uploadConcurrency';
+import {
+  attachmentUploadLimiter,
+  videoUploadLimiter,
+} from '../middleware/rateLimiters';
 
 const router = Router();
 router.use(requireAuth);
@@ -41,6 +45,7 @@ function decodeUploadedFileName(name: string): string {
 router.post(
   '/video',
   requireRole('Instructor', 'SuperAdmin'),
+  videoUploadLimiter,
   limitVideoUpload,
   (req, res, next) => {
     videoUpload.single('video')(req, res, (err) => {
@@ -91,6 +96,7 @@ router.post(
 router.post(
   '/attachment',
   requireRole('Instructor', 'SuperAdmin'),
+  attachmentUploadLimiter,
   limitAttachmentUpload,
   (req, res, next) => {
     attachmentUpload.single('attachment')(req, res, (err) => {
