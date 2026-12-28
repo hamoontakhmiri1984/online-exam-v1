@@ -64,11 +64,8 @@ const envSchema = z.object({
 
 const parsedEnv = envSchema.parse(process.env);
 
-if (
-  parsedEnv.DEPLOYMENT_ENV === 'staging' &&
-  parsedEnv.NODE_ENV !== 'production'
-) {
-  throw new Error('DEPLOYMENT_ENV=staging requires NODE_ENV=production');
+if (parsedEnv.DEPLOYMENT_ENV && parsedEnv.NODE_ENV !== 'production') {
+  throw new Error('DEPLOYMENT_ENV requires NODE_ENV=production');
 }
 
 if (parsedEnv.RESEND_API_KEY || parsedEnv.NODE_ENV === 'production') {
