@@ -202,7 +202,15 @@ function recordingPrisma(overrides = {}) {
           },
       },
     );
-  const prisma = new Proxy({}, { get: (_t, name) => model(name) });
+  const prisma = new Proxy(
+    {},
+    {
+      get: (_t, name) =>
+        name === '$transaction'
+          ? async (operations) => Promise.all(operations)
+          : model(name),
+    },
+  );
   return { prisma, calls };
 }
 
