@@ -8,23 +8,25 @@ readonly legacy_api_container="online-exam-staging"
 validate_images() {
   local api_image="${1:-}"
   local web_image="${2:-}"
-  local image_pattern='^ghcr[.]io/[a-z0-9._/-]+:[a-f0-9]{40}$'
+  local commit_sha="${3:-}"
+  local image_pattern='^ghcr[.]io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$'
+  local commit_pattern='^[a-f0-9]{40}$'
 
   [[ "$api_image" =~ $image_pattern ]] || {
-    echo "API image must use a full 40-character commit SHA tag" >&2
+    echo "API image must use a full SHA-256 digest reference from GHCR" >&2
     return 1
   }
   [[ "$web_image" =~ $image_pattern ]] || {
-    echo "Web image must use a full 40-character commit SHA tag" >&2
+    echo "Web image must use a full SHA-256 digest reference from GHCR" >&2
     return 1
   }
-  [[ "${api_image##*:}" == "${web_image##*:}" ]] || {
-    echo "API and web images must use the same commit SHA" >&2
+  [[ "$commit_sha" =~ $commit_pattern ]] || {
+    echo "Deployment must include the full 40-character commit SHA" >&2
     return 1
   }
 
-  local api_repository="${api_image%:*}"
-  local web_repository="${web_image%:*}"
+  local api_repository="${api_image%@sha256:*}"
+  local web_repository="${web_image%@sha256:*}"
   [[ "$api_repository" == *-api && "$web_repository" == *-web ]] || {
     echo "Expected separate -api and -web image repositories" >&2
     return 1
@@ -36,15 +38,17 @@ validate_images() {
 }
 
 if [[ "${1:-}" == "--validate-images" ]]; then
-  [[ "$#" -eq 3 ]] || { echo "Usage: $0 --validate-images API_IMAGE WEB_IMAGE" >&2; exit 2; }
-  validate_images "$2" "$3"
-  echo "Image references are valid and use one commit SHA."
+  [[ "$#" -eq 4 ]] || { echo "Usage: $0 --validate-images API_DIGEST WEB_DIGEST COMMIT_SHA" >&2; exit 2; }
+  validate_images "$2" "$3" "$4"
+  echo "Digest references are valid and belong to one commit deployment."
   exit 0
 fi
 
-api_image="${1:?Pass the immutable API image reference}"
-web_image="${2:?Pass the immutable web image reference}"
-validate_images "$api_image" "$web_image"
+api_image="${1:?Pass the API image digest reference}"
+web_image="${2:?Pass the Web image digest reference}"
+commit_sha="${3:?Pass the full commit SHA}"
+[[ "$#" -eq 3 ]] || { echo "Usage: $0 API_DIGEST WEB_DIGEST COMMIT_SHA" >&2; exit 2; }
+validate_images "$api_image" "$web_image" "$commit_sha"
 
 : "${DEPLOY_ENV_FILE:=/opt/online-exam/server.env}"
 : "${DEPLOY_TLS_DIR:=/opt/online-exam/tls}"
@@ -62,21 +66,22 @@ flock -n 9 || { echo "Another staging deployment is running" >&2; exit 1; }
 docker pull "$api_image"
 docker pull "$web_image"
 
-# Capture the registry digests before migration or container replacement.
-api_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$api_image")"
-web_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$web_image")"
-api_digest_hash="${api_digest##*@sha256:}"
-web_digest_hash="${web_digest##*@sha256:}"
-[[ "$api_digest" == "${api_image%:*}@sha256:$api_digest_hash" && "$api_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
-  echo "Could not resolve a valid registry digest for the API image: $api_image" >&2
+# Pull and verify the exact digests captured by the CI runner after pushing.
+docker pull "$api_image"
+docker pull "$web_image"
+
+api_digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$api_image" | grep -Fx "$api_image" || true)"
+web_digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$web_image" | grep -Fx "$web_image" || true)"
+[[ "$api_digest" == "$api_image" ]] || {
+  echo "Pulled API image does not match the digest produced by CI: $api_image" >&2
   exit 1
 }
-[[ "$web_digest" == "${web_image%:*}@sha256:$web_digest_hash" && "$web_digest_hash" =~ ^[a-f0-9]{64}$ ]] || {
-  echo "Could not resolve a valid registry digest for the web image: $web_image" >&2
+[[ "$web_digest" == "$web_image" ]] || {
+  echo "Pulled Web image does not match the digest produced by CI: $web_image" >&2
   exit 1
 }
 echo "Staging deployment target:"
-echo "  Commit SHA: ${api_image##*:}"
+echo "  Commit SHA: $commit_sha"
 echo "  API image digest: $api_digest"
 echo "  Web image digest: $web_digest"
 
