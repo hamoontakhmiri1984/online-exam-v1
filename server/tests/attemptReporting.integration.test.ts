@@ -577,6 +577,13 @@ test('admin dashboard participant count', async (t) => {
       ],
     });
 
+    await t.test('legacy trigger and retakes create five run records', async () => {
+      const runCount = await prisma.examAttemptRun.count({
+        where: { examId: exam.id },
+      });
+      assert.equal(runCount, 5);
+    });
+
     const response = await request('/');
     assert.equal(response.status, 200, await response.clone().text());
     const body = await response.json();
@@ -584,7 +591,7 @@ test('admin dashboard participant count', async (t) => {
       (item: { id: string }) => item.id === exam.id,
     );
 
-    await t.test('participant count stays at two despite four runs', () => {
+    await t.test('participant count stays at two despite five runs', () => {
       assert.ok(recentExam);
       assert.equal(recentExam.participants, 2);
     });
