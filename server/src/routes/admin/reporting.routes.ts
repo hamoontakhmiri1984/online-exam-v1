@@ -27,11 +27,79 @@ router.get(
         prisma.$queryRaw<
           { started: number; completed: number; average: number | null }[]
         >(Prisma.sql`
-      SELECT COUNT(*) FILTER (WHERE a."startedAt" >= ${start} AND a."startedAt" <= ${end})::int AS started,
-        COUNT(*) FILTER (WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end})::int AS completed,
-        AVG(100.0 * a."earnedScore" / NULLIF(a."totalQuestions", 0)) FILTER (WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end})::float AS average
-      FROM exam_attempts a JOIN exams e ON e.id = a."examId"
-      WHERE (a."startedAt" >= ${start} OR a."finishedAt" >= ${start}) ${examScope}`),
+      WITH scoped_runs AS (
+        SELECT
+          a."examId",
+          a."studentId",
+          a."attemptNumber",
+          a."startedAt",
+          a."finishedAt",
+          a."earnedScore",
+          a."totalQuestions",
+          e."attemptResultPolicy"
+        FROM "exam_attempt_runs" a
+        JOIN "exams" e ON e.id = a."examId"
+        WHERE 1 = 1 ${examScope}
+      ),
+      activity AS (
+        SELECT
+          COUNT(*) FILTER (
+            WHERE "startedAt" >= ${start} AND "startedAt" <= ${end}
+          )::int AS started,
+          COUNT(*) FILTER (
+            WHERE "finishedAt" >= ${start} AND "finishedAt" <= ${end}
+          )::int AS completed
+        FROM scoped_runs
+      ),
+      ranked_results AS (
+        SELECT
+          *,
+          ROW_NUMBER() OVER (
+            PARTITION BY "examId", "studentId"
+            ORDER BY
+              CASE
+                WHEN "attemptResultPolicy" = 'HIGHEST'
+                THEN COALESCE(
+                  100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+                  0
+                )
+              END DESC,
+              CASE
+                WHEN "attemptResultPolicy" = 'LATEST'
+                THEN "attemptNumber"
+              END DESC,
+              "attemptNumber" DESC
+          ) AS "policyRank",
+          AVG(
+            COALESCE(
+              100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+              0
+            )
+          ) OVER (PARTITION BY "examId", "studentId") AS "averagePercentage",
+          COALESCE(
+            100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+            0
+          ) AS "scorePercentage"
+        FROM scoped_runs
+        WHERE "finishedAt" IS NOT NULL
+      ),
+      effective_results AS (
+        SELECT
+          CASE
+            WHEN "attemptResultPolicy" = 'AVERAGE'
+            THEN "averagePercentage"
+            ELSE "scorePercentage"
+          END AS "scorePercentage"
+        FROM ranked_results
+        WHERE "policyRank" = 1
+          AND "finishedAt" >= ${start}
+          AND "finishedAt" <= ${end}
+      )
+      SELECT
+        activity.started,
+        activity.completed,
+        (SELECT AVG("scorePercentage")::float FROM effective_results) AS average
+      FROM activity`),
         prisma.payment.aggregate({
           where: {
             status: 'Success',
@@ -49,7 +117,7 @@ router.get(
       ) latest WHERE "planId" != 'free' AND ("endDate" IS NULL OR "endDate" > ${end})`),
         prisma.$queryRaw<{ day: string; completed: number }[]>(Prisma.sql`
       SELECT to_char(a."finishedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Tehran', 'YYYY-MM-DD') AS day, COUNT(*)::int AS completed
-      FROM exam_attempts a JOIN exams e ON e.id = a."examId"
+      FROM "exam_attempt_runs" a JOIN exams e ON e.id = a."examId"
       WHERE a."finishedAt" >= ${start} AND a."finishedAt" <= ${end} ${examScope}
       GROUP BY day ORDER BY day`),
         instructorId
@@ -94,7 +162,7 @@ router.get(
     if (!['newest', 'oldest'].includes(order))
       throw badRequest('ترتیب نامعتبر است');
     const contains = { contains: paging.q, mode: 'insensitive' as const };
-    const where: Prisma.ExamAttemptWhereInput = {
+    const where: Prisma.ExamAttemptRunWhereInput = {
       finishedAt: { gte: start, lte: end },
       ...(instructorId ? { exam: { instructorId } } : {}),
       ...(paging.q
@@ -108,7 +176,7 @@ router.get(
         : {}),
     };
     const [items, total] = await prisma.$transaction([
-      prisma.examAttempt.findMany({
+      prisma.examAttemptRun.findMany({
         where,
         skip: paging.skip,
         take: paging.take,
@@ -119,6 +187,7 @@ router.get(
         select: {
           id: true,
           finishedAt: true,
+          attemptNumber: true,
           correctCount: true,
           earnedScore: true,
           totalQuestions: true,
@@ -129,7 +198,7 @@ router.get(
           },
         },
       }),
-      prisma.examAttempt.count({ where }),
+      prisma.examAttemptRun.count({ where }),
     ]);
     res.json(
       pagedResult(
