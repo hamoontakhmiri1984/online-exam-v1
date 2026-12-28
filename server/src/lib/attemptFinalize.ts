@@ -143,6 +143,84 @@ export async function notifyInstructorsAboutFinish(attempt: {
 }
 
 // Finalize abandoned attempts using saved answers after the grace period.
+type ExpiredAttemptCandidate = Pick<
+  ExamAttemptRun,
+  'id' | 'examId' | 'expiresAt'
+>;
+
+type ExpiredAttemptScoringSettings = {
+  questionsRevision: number;
+  multiAnswerScoring: MultiAnswerScoringMode;
+  negativeMarkingPenalty: { toNumber(): number };
+};
+
+type ExpiredAttemptSweepDependencies = {
+  finalizeAttempt?: typeof finalizeAttempt;
+  notifyInstructors?: typeof notifyInstructorsAboutFinish;
+  onAttemptError?: (
+    attempt: ExpiredAttemptCandidate,
+    error: unknown,
+  ) => void;
+};
+
+// Keep failures isolated: one damaged/stale run must not block other students.
+export async function finalizeExpiredAttemptBatch(
+  stale: readonly ExpiredAttemptCandidate[],
+  settingsByExamId: ReadonlyMap<
+    string,
+    ExpiredAttemptScoringSettings
+  >,
+  dependencies: ExpiredAttemptSweepDependencies = {},
+): Promise<number> {
+  const finalize = dependencies.finalizeAttempt ?? finalizeAttempt;
+  const notify =
+    dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
+  const reportAttemptError =
+    dependencies.onAttemptError ??
+    ((candidate, error) => {
+      const message =
+        error instanceof Error ? error.message : String(error);
+      logEvent(
+        'error',
+        'attempt_sweep_attempt_failed',
+        new Error(
+          `Expired attempt ${candidate.id} for exam ${candidate.examId}: ${message}`,
+        ),
+      );
+    });
+
+  let finalized = 0;
+  for (const attempt of stale) {
+    try {
+      const exam = settingsByExamId.get(attempt.examId);
+      if (!exam) {
+        throw new Error('Missing exam scoring settings for expired attempt');
+      }
+
+      const { won, attempt: finalizedAttempt } = await finalize({
+        attemptRunId: attempt.id,
+        examId: attempt.examId,
+        questionsRevision: exam.questionsRevision,
+        multiAnswerScoring: exam.multiAnswerScoring,
+        negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
+        // Resolve saved answers under the finalizer's row locks.
+        finishedAt: attempt.expiresAt,
+        endedByTimeout: true,
+      });
+      if (!won) continue;
+
+      finalized++;
+      await notify(finalizedAttempt).catch((error) =>
+        logEvent('error', 'notifyInstructorsAboutFinish failed:', error),
+      );
+    } catch (error) {
+      reportAttemptError(attempt, error);
+    }
+  }
+
+  return finalized;
+}
+
 export async function finalizeExpiredAttempts(
   opts: {
     examId?: string;
@@ -181,29 +259,7 @@ export async function finalizeExpiredAttempts(
   });
   const settingsByExamId = new Map(examSettings.map((exam) => [exam.id, exam]));
 
-  let finalized = 0;
-  for (const a of stale) {
-    const exam = settingsByExamId.get(a.examId);
-    if (!exam) {
-      throw new Error('Missing exam scoring settings for expired attempt');
-    }
-    const { won, attempt } = await finalizeAttempt({
-      attemptRunId: a.id,
-      examId: a.examId,
-      questionsRevision: exam.questionsRevision,
-      multiAnswerScoring: exam.multiAnswerScoring,
-      negativeMarkingPenalty: exam.negativeMarkingPenalty.toNumber(),
-      // Resolve saved answers under the finalizer's row locks.
-      finishedAt: a.expiresAt,
-      endedByTimeout: true,
-    });
-    if (!won) continue;
-    finalized++;
-    await notifyInstructorsAboutFinish(attempt).catch((err) =>
-      logEvent('error', 'notifyInstructorsAboutFinish failed:', err),
-    );
-  }
-  return finalized;
+  return finalizeExpiredAttemptBatch(stale, settingsByExamId);
 }
 
 export function startAttemptSweeper(intervalMs = 60_000) {
