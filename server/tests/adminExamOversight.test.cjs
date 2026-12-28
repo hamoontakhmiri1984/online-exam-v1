@@ -50,7 +50,7 @@ async function withApi(t, run) {
             {
               month: new Date('2026-10-01T00:00:00.000Z'),
               averageScore: 80,
-              attemptCount: 2,
+              attemptCount: 3,
             },
           ];
         },
@@ -205,7 +205,7 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
     assert.equal(response.status, 200, responseBody);
     const summary = JSON.parse(responseBody);
     assert.deepEqual(summary, {
-      completedAttemptCount: 2,
+      completedAttemptCount: 3,
       averageScorePercent: 80,
       participantsByExam: [{ examId: 'examA', participants: 3 }],
       monthlyProgress: [
@@ -217,8 +217,23 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
     });
 
     assert.equal(calls.dashboard.queries.length, 2);
-    assert.ok(
-      calls.dashboard.queries[0].sql.includes('COUNT(DISTINCT "studentId")'),
+    await t.test(
+      'participant aggregate reads run records and counts each student once',
+      () => {
+        const query = calls.dashboard.queries[0].sql;
+        assert.match(query, /FROM "exam_attempt_runs"/);
+        assert.match(query, /COUNT\\(DISTINCT "studentId"\\)/);
+      },
+    );
+    await t.test(
+      'completed activity counts every finished run and score average uses exam policy',
+      () => {
+        const query = calls.dashboard.queries[1].sql;
+        assert.match(query, /FROM "exam_attempt_runs"/);
+        assert.match(query, /COUNT\\(\\*\\)/);
+        assert.match(query, /"attemptNumber"/);
+        assert.match(query, /"attemptResultPolicy"/);
+      },
     );
     assert.ok(
       calls.dashboard.queries.every(
