@@ -40,6 +40,7 @@ for (const scenario of [
   'nginx-config-failure',
   'api-health-failure',
   'web-health-failure',
+  'digest-mismatch',
   'split-success',
 ]) {
   test(`staging deployment: ${scenario}`, () => {
@@ -74,7 +75,12 @@ fs.appendFileSync(path.join(dir, 'calls'), JSON.stringify(args) + '\\n');
 let status = 0;
 
 if (args[0] === 'image' && args[1] === 'inspect') {
-  console.log(args.at(-1));
+  const image = args.at(-1);
+  console.log(
+    process.env.TEST_DEPLOY_SCENARIO === 'digest-mismatch'
+      ? image.replace(/[a-f0-9]{64}$/, 'c'.repeat(64))
+      : image,
+  );
 }
 if (args[0] === 'container' && args[1] === 'inspect') {
   status = names.includes(args.at(-1)) ? 0 : 1;
@@ -185,7 +191,7 @@ process.exitCode = status;
         (call) => call[0] === 'run' && call.includes(apiDigest),
       );
       const expectedApiExecutionCalls =
-        scenario === 'nginx-config-failure'
+        scenario === 'nginx-config-failure' || scenario === 'digest-mismatch'
           ? 0
           : scenario === 'migration-failure'
             ? 2
@@ -215,7 +221,9 @@ process.exitCode = status;
 
       assert.equal(
         calls.some((call) => call[0] === 'stop'),
-        scenario !== 'migration-failure' && scenario !== 'nginx-config-failure',
+        scenario !== 'migration-failure' &&
+          scenario !== 'nginx-config-failure' &&
+          scenario !== 'digest-mismatch',
       );
       assert.equal(
         calls.some((call) => call[0] === 'start'),
