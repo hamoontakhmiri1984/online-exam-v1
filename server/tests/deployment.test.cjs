@@ -31,8 +31,8 @@ assert.ok(
 );
 
 const sha = 'a'.repeat(40);
-const apiImage = `ghcr.io/owner/exam-api:${sha}`;
-const webImage = `ghcr.io/owner/exam-web:${sha}`;
+const apiImage = `ghcr.io/owner/exam-api@sha256:${'a'.repeat(64)}`;
+const webImage = `ghcr.io/owner/exam-web@sha256:${'b'.repeat(64)}`;
 
 for (const scenario of [
   'success',
@@ -40,6 +40,7 @@ for (const scenario of [
   'nginx-config-failure',
   'api-health-failure',
   'web-health-failure',
+  'digest-mismatch',
   'split-success',
 ]) {
   test(`staging deployment: ${scenario}`, () => {
@@ -75,9 +76,11 @@ let status = 0;
 
 if (args[0] === 'image' && args[1] === 'inspect') {
   const image = args.at(-1);
-  const repository = image.slice(0, image.lastIndexOf(':'));
-  const digest = repository.endsWith('-api') ? 'a'.repeat(64) : 'b'.repeat(64);
-  console.log(repository + '@sha256:' + digest);
+  console.log(
+    process.env.TEST_DEPLOY_SCENARIO === 'digest-mismatch'
+      ? image.replace(/[a-f0-9]{64}$/, 'c'.repeat(64))
+      : image,
+  );
 }
 if (args[0] === 'container' && args[1] === 'inspect') {
   status = names.includes(args.at(-1)) ? 0 : 1;
@@ -147,6 +150,7 @@ process.exitCode = status;
           path.resolve(__dirname, '../../deploy/staging.sh'),
           apiImage,
           webImage,
+          sha,
         ],
         {
           env: {
@@ -177,12 +181,17 @@ process.exitCode = status;
         fs.readFileSync(path.join(dir, 'state.json'), 'utf8'),
       );
 
-      const apiDigest = `ghcr.io/owner/exam-api@sha256:${'a'.repeat(64)}`;
+      assert.deepEqual(
+        calls.filter((call) => call[0] === 'pull').map((call) => call[1]),
+        [apiImage, webImage],
+        'staging must pull the exact API and Web digests supplied by CI',
+      );
+      const apiDigest = apiImage;
       const apiExecutionCalls = calls.filter(
         (call) => call[0] === 'run' && call.includes(apiDigest),
       );
       const expectedApiExecutionCalls =
-        scenario === 'nginx-config-failure'
+        scenario === 'nginx-config-failure' || scenario === 'digest-mismatch'
           ? 0
           : scenario === 'migration-failure'
             ? 2
@@ -212,7 +221,9 @@ process.exitCode = status;
 
       assert.equal(
         calls.some((call) => call[0] === 'stop'),
-        scenario !== 'migration-failure' && scenario !== 'nginx-config-failure',
+        scenario !== 'migration-failure' &&
+          scenario !== 'nginx-config-failure' &&
+          scenario !== 'digest-mismatch',
       );
       assert.equal(
         calls.some((call) => call[0] === 'start'),

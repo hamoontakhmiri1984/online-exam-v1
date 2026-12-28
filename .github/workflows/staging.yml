@@ -35,7 +35,7 @@ jobs:
           [[ "$STAGING_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
           [[ "$STAGING_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
 
-      - name: Build and publish immutable API and web images
+      - name: Build API and Web images and capture registry digests
         id: publish_images
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,8 +51,24 @@ jobs:
           docker push "$api_image"
           docker push "$web_image"
 
-          echo "api_image=$api_image" >> "$GITHUB_OUTPUT"
-          echo "web_image=$web_image" >> "$GITHUB_OUTPUT"
+          api_repository="${api_image%:*}"
+          web_repository="${web_image%:*}"
+          api_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$api_image")"
+          web_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$web_image")"
+
+          if [[ "$api_digest" != "$api_repository@sha256:"* ]] ||
+             [[ ! "${api_digest##*@sha256:}" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Could not capture the pushed API image digest" >&2
+            exit 1
+          fi
+          if [[ "$web_digest" != "$web_repository@sha256:"* ]] ||
+             [[ ! "${web_digest##*@sha256:}" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Could not capture the pushed Web image digest" >&2
+            exit 1
+          fi
+
+          echo "api_digest=$api_digest" >> "$GITHUB_OUTPUT"
+          echo "web_digest=$web_digest" >> "$GITHUB_OUTPUT"
 
       - name: Deploy API and web from the same commit
         env:
@@ -60,8 +76,9 @@ jobs:
           STAGING_USER: ${{ vars.STAGING_USER }}
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
-          STAGING_API_IMAGE: ${{ steps.publish_images.outputs.api_image }}
-          STAGING_WEB_IMAGE: ${{ steps.publish_images.outputs.web_image }}
+          STAGING_API_IMAGE: ${{ steps.publish_images.outputs.api_digest }}
+          STAGING_WEB_IMAGE: ${{ steps.publish_images.outputs.web_digest }}
+          STAGING_COMMIT_SHA: ${{ github.sha }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
@@ -69,7 +86,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           trap 'rm -f ~/.ssh/id_ed25519' EXIT
 
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" "bash -s -- '$STAGING_API_IMAGE' '$STAGING_WEB_IMAGE'" < deploy/staging.sh
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" "bash -s -- '$STAGING_API_IMAGE' '$STAGING_WEB_IMAGE' '$STAGING_COMMIT_SHA'" < deploy/staging.sh
 
       - name: Verify the public staging endpoint
         env:
