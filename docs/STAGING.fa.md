@@ -32,7 +32,7 @@ Workflow از مسیر Actions → Deploy staging و روی شاخهٔ `main` ب
 - `OTP_EMAIL_FROM` روی دامنهٔ تأییدشده و کلیدهای واقعی ارائه‌دهندگان SMS/Email محیط staging.
 - `ZARINPAL_SANDBOX=true` و شناسهٔ پذیرندهٔ sandbox معتبر و غیرپیش‌فرض.
 
-در production واقعی، `DEPLOYMENT_ENV` را روی `staging` قرار ندهید؛ sandbox در production واقعی رد می‌شود. استقرار staging نباید از دیتابیس، Redis، bucket، کلیدهای امضا یا حساب‌های مشتری production استفاده کند.
+در production واقعی، `DEPLOYMENT_ENV` را روی `staging` قرار ندهید؛ Compose تولیدی آن را صریحاً روی `production` تنظیم می‌کند تا مقدار فایل env نتواند این هویت را تغییر دهد. در نتیجه sandbox در production واقعی رد می‌شود. استقرار staging نباید از دیتابیس، Redis، bucket، کلیدهای امضا یا حساب‌های مشتری production استفاده کند.
 
 ## آماده‌سازی میزبان
 
