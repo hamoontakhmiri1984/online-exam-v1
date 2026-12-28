@@ -72,9 +72,7 @@ test('deployment identities cannot run with a development runtime', () => {
 });
 
 test('staging does not bypass production storage or HTTPS checks', () => {
-  assert.throws(() =>
-    parse({ ...staging, S3_ACCESS_KEY_ID: 'minioadmin' }),
-  );
+  assert.throws(() => parse({ ...staging, S3_ACCESS_KEY_ID: 'minioadmin' }));
   assert.throws(() =>
     parse({ ...staging, CLIENT_URL: 'http://staging.example.com' }),
   );
