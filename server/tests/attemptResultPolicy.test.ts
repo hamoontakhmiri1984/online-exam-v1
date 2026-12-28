@@ -45,7 +45,9 @@ test('HIGHEST breaks equal-score ties in favor of the newer run', () => {
   assert.equal(summary?.percentage, 70);
 });
 
-test('LATEST selects the greatest attempt number, independent of input order', () => {
+test(
+  'LATEST selects the greatest attempt number, independent of input order',
+  () => {
   const summary = summarizeAttemptResults(
     [run(3, 6, 10), run(1, 9, 10), run(2, 8, 10)],
     'LATEST',
@@ -56,7 +58,9 @@ test('LATEST selects the greatest attempt number, independent of input order', (
   assert.equal(summary?.percentage, 60);
 });
 
-test('AVERAGE averages completed percentages and uses the latest run scale', () => {
+test(
+  'AVERAGE averages completed percentages and uses the latest run scale',
+  () => {
   const summary = summarizeAttemptResults(
     [run(1, 8, 10), run(2, 9, 20), run(3, 0, 10, false)],
     'AVERAGE',
@@ -72,7 +76,9 @@ test('AVERAGE averages completed percentages and uses the latest run scale', () 
   });
 });
 
-test('unfinished runs are excluded and Decimal-like scores are supported', () => {
+test(
+  'unfinished runs are excluded and Decimal-like scores are supported',
+  () => {
   const summary = summarizeAttemptResults(
     [
       {
@@ -91,7 +97,9 @@ test('unfinished runs are excluded and Decimal-like scores are supported', () =>
   assert.equal(summary?.selectedAttemptNumber, 1);
 });
 
-test('90%, then 60%, then an unfinished run distinguish every result policy', () => {
+test(
+  '90%, then 60%, then an unfinished run distinguish every result policy',
+  () => {
   const attempts = [run(1, 9, 10), run(2, 6, 10), run(3, 0, 10, false)];
 
   const highest = summarizeAttemptResults(attempts, 'HIGHEST');
