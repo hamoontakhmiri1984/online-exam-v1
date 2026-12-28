@@ -142,7 +142,7 @@ export async function notifyInstructorsAboutFinish(attempt: {
   );
 }
 
-// Finalize abandoned attempts using saved answers after the grace period.
+// Process expired attempt candidates independently.
 type ExpiredAttemptCandidate = Pick<
   ExamAttemptRun,
   'id' | 'examId' | 'expiresAt'
@@ -166,10 +166,7 @@ type ExpiredAttemptSweepDependencies = {
 // Keep failures isolated: one damaged/stale run must not block other students.
 export async function finalizeExpiredAttemptBatch(
   stale: readonly ExpiredAttemptCandidate[],
-  settingsByExamId: ReadonlyMap<
-    string,
-    ExpiredAttemptScoringSettings
-  >,
+  settingsByExamId: ReadonlyMap<string, ExpiredAttemptScoringSettings>,
   dependencies: ExpiredAttemptSweepDependencies = {},
 ): Promise<number> {
   const finalize = dependencies.finalizeAttempt ?? finalizeAttempt;
@@ -178,8 +175,7 @@ export async function finalizeExpiredAttemptBatch(
   const reportAttemptError =
     dependencies.onAttemptError ??
     ((candidate, error) => {
-      const message =
-        error instanceof Error ? error.message : String(error);
+      const message = error instanceof Error ? error.message : String(error);
       logEvent(
         'error',
         'attempt_sweep_attempt_failed',
@@ -221,6 +217,7 @@ export async function finalizeExpiredAttemptBatch(
   return finalized;
 }
 
+// Finalize abandoned attempts using saved answers after the grace period.
 export async function finalizeExpiredAttempts(
   opts: {
     examId?: string;
