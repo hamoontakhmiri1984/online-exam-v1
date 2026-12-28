@@ -1,6 +1,6 @@
 # استقرار محیط Staging
 
-این گردش‌کار دو تصویر مستقل API و Web را از یک commit می‌سازد و فقط در صورت موفقیت CI همان SHA اجازهٔ استقرار می‌دهد. هر دو تصویر با tag کامل commit منتشر می‌شوند؛ از tag متغیر `latest` استفاده نمی‌شود.
+این گردش‌کار دو تصویر مستقل API و Web را از یک commit می‌سازد و فقط در صورت موفقیت CI همان SHA اجازهٔ استقرار می‌دهد. برای ردیابی build، هر تصویر با tag کامل commit push می‌شود؛ اما میزبان tag را دوباره resolve نمی‌کند. runner پس از push، digest واقعی هر دو تصویر را از metadata داکر می‌خواند و همان referenceهای `@sha256` را به میزبان می‌فرستد.
 
 ## تنظیم GitHub
 
@@ -52,11 +52,13 @@ API عمداً با `--network host` اجرا می‌شود تا تنظیمات 
 
 ## رفتار استقرار و rollback
 
-1. workflow هر دو تصویر API و Web را با SHA یکسان build و push می‌کند.
-2. هر دو تصویر روی میزبان pull می‌شوند؛ سپس آماده‌سازی index و `prisma migrate deploy` پیش از جایگزینی برنامه اجرا می‌شود.
-3. کانتینر API بالا می‌آید و باید health check داخلی Docker را پاس کند.
-4. کانتینر Web با همان SHA بالا می‌آید و health check آن از مسیر HTTPS داخلی Nginx، سلامت API پشت reverse proxy را نیز بررسی می‌کند.
-5. runner پس از SSH، `https://STAGING_HOST/api/health` را از بیرون بررسی می‌کند. شکست هر مرحله باعث fail شدن workflow می‌شود.
+1. workflow هر دو تصویر API و Web را با tag کامل SHA کامیت build و push می‌کند.
+2. runner digestهای ثبت‌شده در `RepoDigests` را می‌خواند، قالب و repository هر دو را بررسی می‌کند و همراه SHA کامیت به میزبان می‌فرستد.
+3. میزبان فقط referenceهای `repository@sha256:digest` را pull می‌کند و بررسی می‌کند digest محلی دقیقاً با digest دریافتی برابر باشد؛ هیچ tagای روی میزبان دوباره resolve نمی‌شود.
+4. سپس آماده‌سازی index و `prisma migrate deploy` پیش از جایگزینی برنامه اجرا می‌شود.
+5. کانتینر API بالا می‌آید و باید health check داخلی Docker را پاس کند.
+6. کانتینر Web بالا می‌آید و health check آن از مسیر HTTPS داخلی Nginx، سلامت API پشت reverse proxy را نیز بررسی می‌کند.
+7. runner پس از SSH، `https://STAGING_HOST/api/health` را از بیرون بررسی می‌کند. شکست هر مرحله باعث fail شدن workflow می‌شود.
 
 اگر deploy در مرحلهٔ جایگزینی شکست بخورد، اسکریپت کانتینرهای جدید را حذف و کانتینرهای قبلی را با نام اصلی start می‌کند. migration دیتابیس عمداً reverse نمی‌شود؛ migrationها باید برای rollout و rollback برنامه backward-compatible باشند.
 
