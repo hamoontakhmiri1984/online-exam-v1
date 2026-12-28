@@ -14,6 +14,7 @@ type ReportSummaryResponse = {
   started: number;
   completed: number;
   average: number | null;
+  from: string;
   series: { day: string; completed: number; registered: number }[];
 };
 
@@ -27,6 +28,19 @@ function expectedDays(start: Date, count: number) {
       .toISOString()
       .slice(0, 10),
   );
+}
+
+function tehranDay(date: Date) {
+  return new Date(date.getTime() + 3.5 * 3_600_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function expectedDailyCounts(from: string, finishedAt: Date[]) {
+  return expectedDays(new Date(from), 7).map((day) => ({
+    day,
+    completed: finishedAt.filter((date) => tehranDay(date) === day).length,
+  }));
 }
 
 function createReportingApp() {
@@ -73,8 +87,12 @@ test('retake-aware reporting', async (t) => {
   // Capture the clock once so the fixture cannot cross a Tehran midnight boundary.
   const now = new Date();
   const window = reportRange({ days: '7' }, now);
-  const firstAttemptAt = new Date(window.start.getTime() - 60_000);
-  const secondAttemptAt = new Date(window.start.getTime() + 60 * 60_000);
+  const firstAttemptAt = new Date(
+    window.start.getTime() - 2 * 86_400_000,
+  );
+  const secondAttemptAt = new Date(
+    window.start.getTime() + 2 * 86_400_000 + 60 * 60_000,
+  );
   const unfinishedStartedAt = new Date(now.getTime() - 30_000);
   const expiresAt = new Date(now.getTime() + 60 * 60_000);
   const prefix = `attempt-policy-${crypto.randomUUID()}`;
@@ -164,12 +182,6 @@ test('retake-aware reporting', async (t) => {
     }
 
     const request = await startServer(t, createReportingApp());
-    const dayKeys = expectedDays(window.start, 7);
-    const expectedDailyActivity = dayKeys.map((day, index) => ({
-      day,
-      completed: index === 0 ? 1 : 0,
-    }));
-
     for (const { id, policy } of instructors) {
       await t.test(`${policy}: effective score`, async () => {
         const response = await request(
@@ -203,7 +215,7 @@ test('retake-aware reporting', async (t) => {
       assert.equal(summary.completed, 1);
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
-        expectedDailyActivity,
+        expectedDailyCounts(summary.from, [secondAttemptAt]),
       );
     });
 
@@ -279,8 +291,12 @@ test('retake scoring with two students', async (t) => {
   // Capture the clock once. Both completed runs are safely inside the range.
   const now = new Date();
   const window = reportRange({ days: '7' }, now);
-  const firstAttemptAt = new Date(window.start.getTime() + 60 * 60_000);
-  const secondAttemptAt = new Date(window.start.getTime() + 25 * 60 * 60_000);
+  const firstAttemptAt = new Date(
+    window.start.getTime() + 2 * 86_400_000 + 60 * 60_000,
+  );
+  const secondAttemptAt = new Date(
+    window.start.getTime() + 3 * 86_400_000 + 60 * 60_000,
+  );
   const expiresAt = new Date(now.getTime() + 60 * 60_000);
   const prefix = `attempt-cohort-${crypto.randomUUID()}`;
   const userIds: string[] = [];
@@ -386,13 +402,14 @@ test('retake scoring with two students', async (t) => {
     });
 
     await t.test('daily activity counts both runs per student', () => {
-      const dayKeys = expectedDays(window.start, 7);
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
-        dayKeys.map((day, index) => ({
-          day,
-          completed: index === 0 ? 2 : index === 1 ? 2 : 0,
-        })),
+        expectedDailyCounts(summary.from, [
+          firstAttemptAt,
+          firstAttemptAt,
+          secondAttemptAt,
+          secondAttemptAt,
+        ]),
       );
       assert.equal(summary.started, 4);
       assert.equal(summary.completed, 4);
