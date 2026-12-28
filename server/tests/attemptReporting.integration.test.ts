@@ -199,23 +199,31 @@ test('retake-aware reporting', async (t) => {
       });
     }
 
-    await t.test('activity totals and daily series count runs', async () => {
-      const latestInstructor = instructors.find(
-        (item) => item.policy === 'LATEST',
-      );
-      assert.ok(latestInstructor);
+    const latestInstructor = instructors.find(
+      (item) => item.policy === 'LATEST',
+    );
+    assert.ok(latestInstructor);
 
-      const response = await request(
-        `/summary?days=7&instructorId=${latestInstructor.id}`,
-      );
-      assert.equal(response.status, 200, await response.clone().text());
-      const summary = (await response.json()) as ReportSummaryResponse;
+    const latestResponse = await request(
+      `/summary?days=7&instructorId=${latestInstructor.id}`,
+    );
+    assert.equal(
+      latestResponse.status,
+      200,
+      await latestResponse.clone().text(),
+    );
+    const latestSummary =
+      (await latestResponse.json()) as ReportSummaryResponse;
 
-      assert.equal(summary.started, 2);
-      assert.equal(summary.completed, 1);
+    await t.test('activity totals count every started and finished run', () => {
+      assert.equal(latestSummary.started, 2);
+      assert.equal(latestSummary.completed, 1);
+    });
+
+    await t.test('daily series assigns the finished run to its Tehran date', () => {
       assert.deepEqual(
-        summary.series.map(({ day, completed }) => ({ day, completed })),
-        expectedDailyCounts(summary.from, [secondAttemptAt]),
+        latestSummary.series.map(({ day, completed }) => ({ day, completed })),
+        expectedDailyCounts(latestSummary.from, [secondAttemptAt]),
       );
     });
 
@@ -401,7 +409,7 @@ test('retake scoring with two students', async (t) => {
       assert.equal(summary.average, 80);
     });
 
-    await t.test('daily activity counts both runs per student', () => {
+    await t.test('daily series counts each finished run on its Tehran date', () => {
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
         expectedDailyCounts(summary.from, [
@@ -411,6 +419,9 @@ test('retake scoring with two students', async (t) => {
           secondAttemptAt,
         ]),
       );
+    });
+
+    await t.test('activity totals count all four runs', () => {
       assert.equal(summary.started, 4);
       assert.equal(summary.completed, 4);
     });
