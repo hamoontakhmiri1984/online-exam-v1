@@ -31,9 +31,7 @@ function expectedDays(start: Date, count: number) {
 }
 
 function tehranDay(date: Date) {
-  return new Date(date.getTime() + 3.5 * 3_600_000)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(date.getTime() + 3.5 * 3_600_000).toISOString().slice(0, 10);
 }
 
 function expectedDailyCounts(from: string, finishedAt: Date[]) {
@@ -88,9 +86,7 @@ test('retake-aware reporting', async (t) => {
   // boundary.
   const now = new Date();
   const window = reportRange({ days: '7' }, now);
-  const firstAttemptAt = new Date(
-    window.start.getTime() - 2 * 86_400_000,
-  );
+  const firstAttemptAt = new Date(window.start.getTime() - 2 * 86_400_000);
   const secondAttemptAt = new Date(
     window.start.getTime() + 2 * 86_400_000 + 16 * 3_600_000,
   );
@@ -185,9 +181,7 @@ test('retake-aware reporting', async (t) => {
     const request = await startServer(t, createReportingApp());
     for (const { id, policy } of instructors) {
       await t.test(`${policy}: effective score`, async () => {
-        const response = await request(
-          `/summary?days=7&instructorId=${id}`,
-        );
+        const response = await request(`/summary?days=7&instructorId=${id}`);
         assert.equal(response.status, 200, await response.clone().text());
         const summary = (await response.json()) as ReportSummaryResponse;
         const expectedAverage = {
