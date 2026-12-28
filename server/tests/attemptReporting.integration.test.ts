@@ -63,9 +63,7 @@ async function startServer(
   return (path: string) => fetch(`http://127.0.0.1:${address.port}${path}`);
 }
 
-test(
-  'report summary applies each exam attemptResultPolicy independently',
-  async (t) => {
+test('retake-aware reporting', async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -173,9 +171,7 @@ test(
     }));
 
     for (const { id, policy } of instructors) {
-      await t.test(
-        `${policy}: returns its policy-specific effective score`,
-        async () => {
+      await t.test(`${policy}: effective score`, async () => {
         const response = await request(
           `/summary?days=7&instructorId=${id}`,
         );
@@ -191,9 +187,7 @@ test(
       });
     }
 
-    await t.test(
-      'activity totals and daily series count all runs',
-      async () => {
+    await t.test('activity totals and daily series count all runs', async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -213,9 +207,7 @@ test(
       );
     });
 
-    await t.test(
-      'date-filtered attempt list includes the finished retake',
-      async () => {
+    await t.test('attempt list includes the finished retake', async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -233,9 +225,7 @@ test(
       assert.equal(page.items[0].earnedScore, 6);
     });
 
-    await t.test(
-      'instructor history includes all runs, including unfinished',
-      async () => {
+    await t.test('instructor history includes the unfinished run', async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -279,9 +269,7 @@ test(
   }
 });
 
-test(
-  'effective score counts one result per student while the attempt list keeps both runs',
-  async (t) => {
+test('retake scoring with two students', async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -397,7 +385,7 @@ test(
       assert.equal(summary.average, 80);
     });
 
-    await t.test('daily activity counts both runs for both students', () => {
+    await t.test('daily activity counts both runs per student', () => {
       const dayKeys = expectedDays(window.start, 7);
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
@@ -410,9 +398,7 @@ test(
       assert.equal(summary.completed, 4);
     });
 
-    await t.test(
-      'attempt list returns both runs for each student',
-      async () => {
+    await t.test('attempt list returns both runs per student', async () => {
       const response = await request(
         `/attempts?days=7&instructorId=${instructor.id}&pageSize=20`,
       );
@@ -446,9 +432,7 @@ test(
   }
 });
 
-test(
-  'admin dashboard counts unique students, not runs',
-  async (t) => {
+test('admin dashboard participant count', async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -583,7 +567,7 @@ test(
       (item: { id: string }) => item.id === exam.id,
     );
 
-    await t.test('participant count is distinct by student and exam', () => {
+    await t.test('participant count stays at two despite four runs', () => {
       assert.ok(recentExam);
       assert.equal(recentExam.participants, 2);
     });
