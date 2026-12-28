@@ -85,9 +85,13 @@ docker run --rm --network bridge --add-host api:host-gateway \
   --volume "$DEPLOY_TLS_DIR:/etc/nginx/tls:ro" \
   --entrypoint nginx "$web_digest" -t
 
+# Staging must use production security behavior even when its payment gateway is sandboxed.
+# The explicit deployment identity is the only permission to use Zarinpal sandbox mode.
+readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging)
+
 # Run schema/index preparation before replacing containers. Rollback never reverses migrations.
-docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_digest" node scripts/prepare-concurrency-indexes.cjs
-docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "$api_digest" npx --no-install prisma migrate deploy
+docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" node scripts/prepare-concurrency-indexes.cjs
+docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" npx --no-install prisma migrate deploy
 
 has_api=false
 has_web=false
@@ -173,7 +177,7 @@ fi
 # Keep the existing host-network API setup so server.env can continue using host-local services.
 new_api_started=true
 docker run -d --name "$api_container" --restart unless-stopped --network host \
-  --env-file "$DEPLOY_ENV_FILE" "$api_digest" >/dev/null
+  --env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" >/dev/null
 wait_healthy() {
   local name="$1"
   local health state

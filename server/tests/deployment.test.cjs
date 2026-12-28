@@ -53,7 +53,7 @@ for (const scenario of [
       scenario === 'web-health-failure' || scenario === 'split-success'
         ? ['online-exam-staging-api', 'online-exam-staging-web']
         : ['online-exam-staging'];
-    fs.writeFileSync(path.join(dir, 'server.env'), 'NODE_ENV=production\n');
+    fs.writeFileSync(path.join(dir, 'server.env'), 'NODE_ENV=development\n');
     fs.writeFileSync(
       path.join(dir, 'state.json'),
       JSON.stringify(initialNames),
@@ -176,6 +176,34 @@ process.exitCode = status;
       const finalNames = JSON.parse(
         fs.readFileSync(path.join(dir, 'state.json'), 'utf8'),
       );
+
+      const apiDigest = `ghcr.io/owner/exam-api@sha256:${'a'.repeat(64)}`;
+      const apiExecutionCalls = calls.filter(
+        (call) => call[0] === 'run' && call.includes(apiDigest),
+      );
+      const expectedApiExecutionCalls =
+        scenario === 'nginx-config-failure'
+          ? 0
+          : scenario === 'migration-failure'
+            ? 2
+            : 3;
+      assert.equal(
+        apiExecutionCalls.length,
+        expectedApiExecutionCalls,
+        'staging must stop at the failed preflight/migration stage',
+      );
+      for (const call of apiExecutionCalls) {
+        const nodeEnvIndex = call.indexOf('NODE_ENV=production');
+        const deploymentEnvIndex = call.indexOf('DEPLOYMENT_ENV=staging');
+        assert.ok(
+          nodeEnvIndex > 0 && call[nodeEnvIndex - 1] === '--env',
+          'every API execution must explicitly set NODE_ENV=production',
+        );
+        assert.ok(
+          deploymentEnvIndex > 0 && call[deploymentEnvIndex - 1] === '--env',
+          'every API execution must explicitly set DEPLOYMENT_ENV=staging',
+        );
+      }
 
       assert.equal(
         calls.some((call) => call[0] === 'stop'),

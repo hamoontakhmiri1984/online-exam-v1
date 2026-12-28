@@ -8,6 +8,7 @@ x-app: &app
   env_file: ${SERVER_ENV_FILE:?Set absolute path to production server.env}
   environment:
     NODE_ENV: production
+    DEPLOYMENT_ENV: production
     PORT: "4000"
     TRUST_PROXY: "1"
   read_only: true

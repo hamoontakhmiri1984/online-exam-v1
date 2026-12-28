@@ -9,6 +9,7 @@ grep -Fq '.workflow_runs | length == 1' "$workflow"
 grep -Fq '.[0].head_sha == env.GITHUB_SHA' "$workflow"
 grep -Fq '.[0].status == "completed"' "$workflow"
 grep -Fq '.[0].conclusion == "success"' "$workflow"
+grep -Fq 'readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging)' "$script"
 
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
@@ -16,6 +17,11 @@ grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
 # Keep CSP in report-only mode until real browser violations have been reviewed.
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 nginx_config="$root/deploy/nginx.production.conf"
+production_compose="$root/deploy/compose.production.yml"
+grep -Fq '    DEPLOYMENT_ENV: production' "$production_compose" || {
+  echo "Production Compose must override any staging deployment identity" >&2
+  exit 1
+}
 client_index="$root/client/index.html"
 
 # Pin the one-year HSTS policy and require explicit opt-in before enabling preload.
@@ -275,8 +281,8 @@ grep -Fq 'API image digest: $api_digest' "$script"
 grep -Fq 'Web image digest: $web_digest' "$script"
 # All operational image executions must use digest references, not the mutable-looking SHA tags.
 grep -Fq -- '--entrypoint nginx "$web_digest" -t' "$script"
-grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "$api_digest" npx --no-install prisma migrate deploy' "$script"
-grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "$api_digest" >/dev/null' "$script"
+grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" npx --no-install prisma migrate deploy' "$script"
+grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" >/dev/null' "$script"
 grep -Fq -- '  "$web_digest" >/dev/null' "$script"
 
 bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
