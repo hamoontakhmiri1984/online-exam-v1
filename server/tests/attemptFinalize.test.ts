@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ExamAttemptRun } from '@prisma/client';
 
-import {
-  finalizeAttempt,
-  finalizeExpiredAttemptBatch,
-} from '../src/lib/attemptFinalize';
+import { finalizeExpiredAttemptBatch } from '../src/lib/attemptFinalize';
+import type { finalizeAttempt } from '../src/lib/attemptFinalize';
 
 function makeFinalizedAttempt(
   input: Parameters<typeof finalizeAttempt>[0],
