@@ -240,25 +240,3 @@ test('reporting test files match Prettier output', async (t) => {
     });
   }
 });
-
-
-test('TEMP: print exact Prettier output for reporting files', async () => {
-  for (const relativePath of [
-    '../src/routes/admin/dashboard.routes.ts',
-    '../src/routes/exams/dashboardAttempts.service.ts',
-  ]) {
-    const filePath = path.resolve(__dirname, relativePath);
-    const source = fs.readFileSync(filePath, 'utf8');
-    const config = await prettier.resolveConfig(filePath);
-    const formatted = await prettier.format(source, {
-      ...config,
-      filepath: filePath,
-    });
-    process.stdout.write(
-      `<<<PRETTIER:${relativePath}>>>
-${formatted}
-<<<END-PRETTIER:${relativePath}>>>
-`,
-    );
-  }
-});
