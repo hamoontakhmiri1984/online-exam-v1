@@ -161,7 +161,10 @@ jobs:
         run: npm test -w server
 
       - name: Lint and check server formatting
-        run: npm run lint -w server && npm run format:check -w server
+        run: |
+          npx prettier server/tests/envHardening.test.cjs > /tmp/envHardening.formatted.cjs
+          diff -u server/tests/envHardening.test.cjs /tmp/envHardening.formatted.cjs || true
+          npm run lint -w server && npm run format:check -w server
 
   container-build:
     runs-on: ubuntu-latest
