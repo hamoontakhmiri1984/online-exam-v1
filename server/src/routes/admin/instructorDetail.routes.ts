@@ -333,7 +333,7 @@ router.get(
   '/results',
   asyncHandler(async (req, res) => {
     const paging = parsePaging(req.query);
-    const where: Prisma.ExamAttemptWhereInput = {
+    const where: Prisma.ExamAttemptRunWhereInput = {
       exam: { instructorId: res.locals.instructorId },
       ...(paging.q
         ? {
@@ -344,11 +344,12 @@ router.get(
           }
         : {}),
     };
-    const [items, total] = await Promise.all([
-      prisma.examAttempt.findMany({
+    const [items, total] = await prisma.$transaction([
+      prisma.examAttemptRun.findMany({
         where,
         select: {
           id: true,
+          attemptNumber: true,
           correctCount: true,
           earnedScore: true,
           totalQuestions: true,
@@ -362,7 +363,7 @@ router.get(
         skip: paging.skip,
         take: paging.take,
       }),
-      prisma.examAttempt.count({ where }),
+      prisma.examAttemptRun.count({ where }),
     ]);
     res.json(
       pagedResult(
