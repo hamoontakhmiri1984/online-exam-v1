@@ -5,21 +5,31 @@ import express from 'express';
 
 import { prisma } from '../src/lib/prisma';
 import { reportRange } from '../src/lib/adminReportQuery';
+import adminDashboard from '../src/routes/admin/dashboard.routes';
 import instructorDetail from '../src/routes/admin/instructorDetail.routes';
 import reporting from '../src/routes/admin/reporting.routes';
 import { unavailable } from './helpers/serviceGuard';
+
+type ReportSummaryResponse = {
+  started: number;
+  completed: number;
+  average: number | null;
+  series: { day: string; completed: number; registered: number }[];
+};
 
 after(async () => {
   await prisma.$disconnect();
 });
 
-test('reporting counts every run and dates policy-based averages by the effective result', async (t) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-  } catch {
-    return unavailable(t, 'Postgres unavailable');
-  }
+function expectedDays(start: Date, count: number) {
+  return Array.from({ length: count }, (_, index) =>
+    new Date(start.getTime() + index * 86_400_000 + 3.5 * 3_600_000)
+      .toISOString()
+      .slice(0, 10),
+  );
+}
 
+function createReportingApp() {
   const app = express();
   app.use(reporting);
   app.use('/instructors/:instructorId', instructorDetail);
@@ -33,7 +43,13 @@ test('reporting counts every run and dates policy-based averages by the effectiv
       res.status(err.statusCode || 500).json({ error: err.message });
     },
   );
+  return app;
+}
 
+async function startServer(
+  t: { after: (fn: () => void | Promise<void>) => void },
+  app: express.Express,
+) {
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   t.after(
@@ -43,42 +59,47 @@ test('reporting counts every run and dates policy-based averages by the effectiv
         server.closeAllConnections();
       }),
   );
-
   const address = server.address() as { port: number };
-  const request = (path: string) =>
-    fetch(`http://127.0.0.1:${address.port}${path}`);
-  const prefix = `attempt-report-${crypto.randomUUID()}`;
-  const reportWindow = reportRange({ days: '7' });
-  const firstAttemptAt = new Date(reportWindow.start.getTime() - 60_000);
-  const secondAttemptAt = new Date(reportWindow.start.getTime() + 60_000);
-  const thirdAttemptAt = new Date();
-  const userIds: string[] = [];
+  return (path: string) => fetch(`http://127.0.0.1:${address.port}${path}`);
+}
+
+test('retake-aware reporting uses a separate instructor for each result policy', async (t) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    return unavailable(t, 'Postgres unavailable');
+  }
+
+  // Capture the clock once so the fixture cannot cross a Tehran midnight boundary.
+  const now = new Date();
+  const window = reportRange({ days: '7' }, now);
+  const firstAttemptAt = new Date(window.start.getTime() - 60_000);
+  const secondAttemptAt = new Date(window.start.getTime() + 60 * 60_000);
+  const unfinishedStartedAt = new Date(now.getTime() - 30_000);
+  const expiresAt = new Date(now.getTime() + 60 * 60_000);
+  const prefix = `attempt-policy-${crypto.randomUUID()}`;
+  const instructors: { id: string; policy: 'HIGHEST' | 'LATEST' | 'AVERAGE' }[] =
+    [];
+  const studentIds: string[] = [];
   const examIds: string[] = [];
 
   try {
-    const instructor = await prisma.user.create({
-      data: {
-        email: `${prefix}-instructor@example.test`,
-        role: 'Instructor',
-      },
-    });
-    userIds.push(instructor.id);
+    for (const policy of ['HIGHEST', 'LATEST', 'AVERAGE'] as const) {
+      const instructor = await prisma.user.create({
+        data: {
+          email: `${prefix}-${policy}-instructor@example.test`,
+          role: 'Instructor',
+        },
+      });
+      const student = await prisma.user.create({
+        data: {
+          email: `${prefix}-${policy}-student@example.test`,
+          role: 'Student',
+        },
+      });
+      instructors.push({ id: instructor.id, policy });
+      studentIds.push(student.id);
 
-    const student = await prisma.user.create({
-      data: { email: `${prefix}-student@example.test`, role: 'Student' },
-    });
-    userIds.push(student.id);
-
-    const policies = [
-      { policy: 'HIGHEST' as const },
-      { policy: 'LATEST' as const },
-      { policy: 'AVERAGE' as const },
-    ];
-    const unfinishedExpiresAt = new Date(
-      thirdAttemptAt.getTime() + 60 * 60_000,
-    );
-
-    for (const { policy } of policies) {
       const exam = await prisma.exam.create({
         data: {
           instructorId: instructor.id,
@@ -103,11 +124,11 @@ test('reporting counts every run and dates policy-based averages by the effectiv
           totalQuestions: 10,
           startedAt: firstAttemptAt,
           finishedAt: firstAttemptAt,
-          expiresAt: new Date(firstAttemptAt.getTime() + 60 * 60_000),
+          expiresAt,
         },
       });
 
-      // Retakes are written directly to the append-only run ledger.
+      // Attempt 2 is a finished retake inside the reporting window.
       await prisma.examAttemptRun.create({
         data: {
           examId: exam.id,
@@ -119,9 +140,11 @@ test('reporting counts every run and dates policy-based averages by the effectiv
           totalQuestions: 10,
           startedAt: secondAttemptAt,
           finishedAt: secondAttemptAt,
-          expiresAt: new Date(secondAttemptAt.getTime() + 60 * 60_000),
+          expiresAt,
         },
       });
+
+      // Attempt 3 contributes to activity, but never to the effective score.
       await prisma.examAttemptRun.create({
         data: {
           examId: exam.id,
@@ -131,76 +154,101 @@ test('reporting counts every run and dates policy-based averages by the effectiv
           correctCount: 0,
           earnedScore: 0,
           totalQuestions: 10,
-          startedAt: thirdAttemptAt,
+          startedAt: unfinishedStartedAt,
           finishedAt: null,
-          expiresAt: unfinishedExpiresAt,
+          expiresAt,
         },
       });
     }
 
-    const summaryResponse = await request(
-      `/summary?days=7&instructorId=${instructor.id}`,
-    );
-    assert.equal(
-      summaryResponse.status,
-      200,
-      await summaryResponse.clone().text(),
-    );
-    const summary = await summaryResponse.json();
+    const request = await startServer(t, createReportingApp());
+    const dayKeys = expectedDays(window.start, 7);
+    const expectedDailyActivity = dayKeys.map((day, index) => ({
+      day,
+      completed: index === 0 ? 1 : 0,
+    }));
 
-    // In-range activity includes runs 2 and 3; only run 2 is completed.
-    assert.equal(summary.started, 6);
-    assert.equal(summary.completed, 3);
-    assert.equal(
-      summary.series.reduce(
-        (count: number, row: { completed: number }) =>
-          count + row.completed,
-        0,
-      ),
-      3,
-    );
+    for (const { id, policy } of instructors) {
+      await t.test(`${policy}: computes the policy-specific effective score`, async () => {
+        const response = await request(
+          `/summary?days=7&instructorId=${id}`,
+        );
+        assert.equal(response.status, 200, await response.clone().text());
+        const summary = (await response.json()) as ReportSummaryResponse;
+        const expectedAverage = {
+          HIGHEST: null,
+          LATEST: 60,
+          AVERAGE: 75,
+        }[policy];
 
-    // HIGHEST's effective run finished before the range and is excluded.
-    // LATEST is 60%; AVERAGE is 75%, dated at its latest finished run.
-    assert.equal(summary.average, 67.5);
+        assert.equal(summary.average, expectedAverage);
+      });
+    }
 
-    const reportAttemptsResponse = await request(
-      `/attempts?days=7&instructorId=${instructor.id}&pageSize=20`,
-    );
-    assert.equal(reportAttemptsResponse.status, 200);
-    const reportAttempts = await reportAttemptsResponse.json();
-    assert.equal(reportAttempts.total, 3);
-    assert.equal(reportAttempts.items.length, 3);
-    assert.ok(
-      reportAttempts.items.every(
-        (item: { attemptNumber: number }) => item.attemptNumber === 2,
-      ),
-    );
+    await t.test('activity counters and daily series include every run', async () => {
+      const latestInstructor = instructors.find(
+        (item) => item.policy === 'LATEST',
+      );
+      assert.ok(latestInstructor);
 
-    // Instructor result history includes all runs, including the unfinished third run.
-    const instructorResultsResponse = await request(
-      `/instructors/${instructor.id}/results?pageSize=20`,
-    );
-    assert.equal(
-      instructorResultsResponse.status,
-      200,
-      await instructorResultsResponse.clone().text(),
-    );
-    const instructorResults = await instructorResultsResponse.json();
-    assert.equal(instructorResults.total, 9);
-    assert.equal(instructorResults.items.length, 9);
-    assert.deepEqual(
-      instructorResults.items
-        .map((item: { attemptNumber: number }) => item.attemptNumber)
-        .sort(),
-      [1, 1, 1, 2, 2, 2, 3, 3, 3],
-    );
-    assert.equal(
-      instructorResults.items.filter(
-        (item: { finishedAt: Date | null }) => item.finishedAt === null,
-      ).length,
-      3,
-    );
+      const response = await request(
+        `/summary?days=7&instructorId=${latestInstructor.id}`,
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      const summary = (await response.json()) as ReportSummaryResponse;
+
+      assert.equal(summary.started, 2);
+      assert.equal(summary.completed, 1);
+      assert.deepEqual(
+        summary.series.map(({ day, completed }) => ({ day, completed })),
+        expectedDailyActivity,
+      );
+    });
+
+    await t.test('date-filtered attempt list includes the finished retake', async () => {
+      const latestInstructor = instructors.find(
+        (item) => item.policy === 'LATEST',
+      );
+      assert.ok(latestInstructor);
+
+      const response = await request(
+        `/attempts?days=7&instructorId=${latestInstructor.id}&pageSize=20`,
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      const page = await response.json();
+
+      assert.equal(page.total, 1);
+      assert.equal(page.items.length, 1);
+      assert.equal(page.items[0].attemptNumber, 2);
+      assert.equal(page.items[0].earnedScore, 6);
+    });
+
+    await t.test('instructor result history includes every run, including unfinished', async () => {
+      const latestInstructor = instructors.find(
+        (item) => item.policy === 'LATEST',
+      );
+      assert.ok(latestInstructor);
+
+      const response = await request(
+        `/instructors/${latestInstructor.id}/results?pageSize=20`,
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      const page = await response.json();
+
+      assert.equal(page.total, 3);
+      assert.deepEqual(
+        page.items
+          .map((item: { attemptNumber: number }) => item.attemptNumber)
+          .sort((a: number, b: number) => a - b),
+        [1, 2, 3],
+      );
+      assert.equal(
+        page.items.filter(
+          (item: { finishedAt: string | null }) => item.finishedAt === null,
+        ).length,
+        1,
+      );
+    });
   } finally {
     if (examIds.length > 0) {
       await prisma.examAttemptRun.deleteMany({
@@ -210,6 +258,320 @@ test('reporting counts every run and dates policy-based averages by the effectiv
         where: { examId: { in: examIds } },
       });
       await prisma.exam.deleteMany({ where: { id: { in: examIds } } });
+    }
+    await prisma.user.deleteMany({
+      where: { id: { in: [...studentIds, ...instructors.map(({ id }) => id)] } },
+    });
+  }
+});
+
+test('one student result per exam is averaged while the attempt list shows both runs', async (t) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    return unavailable(t, 'Postgres unavailable');
+  }
+
+  // Capture the clock once. Both completed runs are safely inside the range.
+  const now = new Date();
+  const window = reportRange({ days: '7' }, now);
+  const firstAttemptAt = new Date(window.start.getTime() + 60 * 60_000);
+  const secondAttemptAt = new Date(window.start.getTime() + 25 * 60 * 60_000);
+  const expiresAt = new Date(now.getTime() + 60 * 60_000);
+  const prefix = `attempt-cohort-${crypto.randomUUID()}`;
+  const userIds: string[] = [];
+  let examId: string | undefined;
+
+  try {
+    const instructor = await prisma.user.create({
+      data: { email: `${prefix}-instructor@example.test`, role: 'Instructor' },
+    });
+    userIds.push(instructor.id);
+    const firstStudent = await prisma.user.create({
+      data: { email: `${prefix}-first@example.test`, role: 'Student' },
+    });
+    const secondStudent = await prisma.user.create({
+      data: { email: `${prefix}-second@example.test`, role: 'Student' },
+    });
+    userIds.push(firstStudent.id, secondStudent.id);
+
+    const exam = await prisma.exam.create({
+      data: {
+        instructorId: instructor.id,
+        title: prefix,
+        category: 'test',
+        scheduledAt: firstAttemptAt,
+        durationMinutes: 30,
+        maxAttempts: 2,
+        attemptResultPolicy: 'HIGHEST',
+      },
+    });
+    examId = exam.id;
+
+    // First student: HIGHEST is attempt 1 (90%), not the later 60% run.
+    await prisma.examAttempt.create({
+      data: {
+        examId: exam.id,
+        studentId: firstStudent.id,
+        answers: [],
+        correctCount: 9,
+        earnedScore: 9,
+        totalQuestions: 10,
+        startedAt: firstAttemptAt,
+        finishedAt: firstAttemptAt,
+        expiresAt,
+      },
+    });
+    await prisma.examAttemptRun.create({
+      data: {
+        examId: exam.id,
+        studentId: firstStudent.id,
+        attemptNumber: 2,
+        answers: [],
+        correctCount: 6,
+        earnedScore: 6,
+        totalQuestions: 10,
+        startedAt: secondAttemptAt,
+        finishedAt: secondAttemptAt,
+        expiresAt,
+      },
+    });
+
+    // Second student has a different score history: 30%, then 70%.
+    await prisma.examAttempt.create({
+      data: {
+        examId: exam.id,
+        studentId: secondStudent.id,
+        answers: [],
+        correctCount: 3,
+        earnedScore: 3,
+        totalQuestions: 10,
+        startedAt: firstAttemptAt,
+        finishedAt: firstAttemptAt,
+        expiresAt,
+      },
+    });
+    await prisma.examAttemptRun.create({
+      data: {
+        examId: exam.id,
+        studentId: secondStudent.id,
+        attemptNumber: 2,
+        answers: [],
+        correctCount: 7,
+        earnedScore: 7,
+        totalQuestions: 10,
+        startedAt: secondAttemptAt,
+        finishedAt: secondAttemptAt,
+        expiresAt,
+      },
+    });
+
+    const request = await startServer(t, createReportingApp());
+    const summaryResponse = await request(
+      `/summary?days=7&instructorId=${instructor.id}`,
+    );
+    assert.equal(
+      summaryResponse.status,
+      200,
+      await summaryResponse.clone().text(),
+    );
+    const summary = (await summaryResponse.json()) as ReportSummaryResponse;
+
+    await t.test('HIGHEST average uses one selected result per student', () => {
+      assert.equal(summary.average, 80);
+    });
+
+    await t.test('daily activity counts both runs for both students', () => {
+      const dayKeys = expectedDays(window.start, 7);
+      assert.deepEqual(
+        summary.series.map(({ day, completed }) => ({ day, completed })),
+        dayKeys.map((day, index) => ({
+          day,
+          completed: index === 0 ? 2 : index === 1 ? 2 : 0,
+        })),
+      );
+      assert.equal(summary.started, 4);
+      assert.equal(summary.completed, 4);
+    });
+
+    await t.test('attempt list returns both finished runs for each student', async () => {
+      const response = await request(
+        `/attempts?days=7&instructorId=${instructor.id}&pageSize=20`,
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      const page = await response.json();
+
+      assert.equal(page.total, 4);
+      assert.equal(page.items.length, 4);
+      assert.deepEqual(
+        page.items
+          .map(
+            (item: { student: { id: string }; attemptNumber: number }) =>
+              `${item.student.id}:${item.attemptNumber}`,
+          )
+          .sort(),
+        [
+          `${firstStudent.id}:1`,
+          `${firstStudent.id}:2`,
+          `${secondStudent.id}:1`,
+          `${secondStudent.id}:2`,
+        ].sort(),
+      );
+    });
+  } finally {
+    if (examId) {
+      await prisma.examAttemptRun.deleteMany({ where: { examId } });
+      await prisma.examAttempt.deleteMany({ where: { examId } });
+      await prisma.exam.delete({ where: { id: examId } });
+    }
+    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  }
+});
+
+test('admin dashboard counts one participant per student despite multiple runs', async (t) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    return unavailable(t, 'Postgres unavailable');
+  }
+
+  // Capture the clock once; the exam is ordered first in the recent-exam list.
+  const now = new Date();
+  const firstStartedAt = new Date(now.getTime() - 60_000);
+  const secondStartedAt = new Date(now.getTime() - 30_000);
+  const expiresAt = new Date(now.getTime() + 60 * 60_000);
+  const prefix = `admin-participants-${crypto.randomUUID()}`;
+  const userIds: string[] = [];
+  let examId: string | undefined;
+
+  const app = express();
+  app.use(adminDashboard);
+  app.use(
+    (
+      err: { statusCode?: number; message: string },
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      res.status(err.statusCode || 500).json({ error: err.message });
+    },
+  );
+
+  const request = await startServer(t, app);
+
+  try {
+    const instructor = await prisma.user.create({
+      data: {
+        email: `${prefix}-instructor@example.test`,
+        role: 'Instructor',
+      },
+    });
+    const firstStudent = await prisma.user.create({
+      data: { email: `${prefix}-first@example.test`, role: 'Student' },
+    });
+    const secondStudent = await prisma.user.create({
+      data: { email: `${prefix}-second@example.test`, role: 'Student' },
+    });
+    userIds.push(instructor.id, firstStudent.id, secondStudent.id);
+
+    const exam = await prisma.exam.create({
+      data: {
+        instructorId: instructor.id,
+        title: prefix,
+        category: 'test',
+        scheduledAt: new Date('9999-12-31T00:00:00.000Z'),
+        durationMinutes: 30,
+        status: 'Published',
+      },
+    });
+    examId = exam.id;
+
+    // The legacy table holds one row for each student/exam pair.
+    await prisma.examAttempt.create({
+      data: {
+        examId: exam.id,
+        studentId: firstStudent.id,
+        answers: [],
+        correctCount: 1,
+        earnedScore: 1,
+        totalQuestions: 10,
+        startedAt: firstStartedAt,
+        finishedAt: firstStartedAt,
+        expiresAt,
+      },
+    });
+    await prisma.examAttempt.create({
+      data: {
+        examId: exam.id,
+        studentId: secondStudent.id,
+        answers: [],
+        correctCount: 2,
+        earnedScore: 2,
+        totalQuestions: 10,
+        startedAt: secondStartedAt,
+        finishedAt: null,
+        expiresAt,
+      },
+    });
+
+    // Retakes must not inflate the participant count.
+    await prisma.examAttemptRun.createMany({
+      data: [
+        {
+          examId: exam.id,
+          studentId: firstStudent.id,
+          attemptNumber: 2,
+          answers: [],
+          correctCount: 3,
+          earnedScore: 3,
+          totalQuestions: 10,
+          startedAt: secondStartedAt,
+          finishedAt: secondStartedAt,
+          expiresAt,
+        },
+        {
+          examId: exam.id,
+          studentId: firstStudent.id,
+          attemptNumber: 3,
+          answers: [],
+          correctCount: 4,
+          earnedScore: 4,
+          totalQuestions: 10,
+          startedAt: now,
+          finishedAt: now,
+          expiresAt,
+        },
+        {
+          examId: exam.id,
+          studentId: secondStudent.id,
+          attemptNumber: 2,
+          answers: [],
+          correctCount: 5,
+          earnedScore: 5,
+          totalQuestions: 10,
+          startedAt: now,
+          finishedAt: now,
+          expiresAt,
+        },
+      ],
+    });
+
+    const response = await request('/');
+    assert.equal(response.status, 200, await response.clone().text());
+    const body = await response.json();
+    const recentExam = body.recentExams.find(
+      (item: { id: string }) => item.id === exam.id,
+    );
+
+    await t.test('participant count is distinct by student and exam', () => {
+      assert.ok(recentExam);
+      assert.equal(recentExam.participants, 2);
+    });
+  } finally {
+    if (examId) {
+      await prisma.examAttemptRun.deleteMany({ where: { examId } });
+      await prisma.examAttempt.deleteMany({ where: { examId } });
+      await prisma.exam.delete({ where: { id: examId } });
     }
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   }
