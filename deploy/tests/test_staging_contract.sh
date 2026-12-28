@@ -3,6 +3,9 @@ set -euo pipefail
 
 script="$(cd "$(dirname "$0")/.." && pwd)/staging.sh"
 sha="0123456789abcdef0123456789abcdef01234567"
+base="ghcr.io/example/online-exam-v1"
+api_digest="$base-api@sha256:$(printf 'a%.0s' {1..64})"
+web_digest="$base-web@sha256:$(printf 'b%.0s' {1..64})"
 workflow="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/staging.yml"
 grep -Fq 'branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1' "$workflow"
 grep -Fq '.workflow_runs | length == 1' "$workflow"
@@ -10,6 +13,13 @@ grep -Fq '.[0].head_sha == env.GITHUB_SHA' "$workflow"
 grep -Fq '.[0].status == "completed"' "$workflow"
 grep -Fq '.[0].conclusion == "success"' "$workflow"
 grep -Fq 'readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging --env TRUST_PROXY=1)' "$script"
+grep -Fq 'echo "api_digest=$api_digest" >> "$GITHUB_OUTPUT"' "$workflow"
+grep -Fq 'echo "web_digest=$web_digest" >> "$GITHUB_OUTPUT"' "$workflow"
+grep -Fq 'STAGING_API_IMAGE: ${{ steps.publish_images.outputs.api_digest }}' "$workflow"
+grep -Fq 'STAGING_WEB_IMAGE: ${{ steps.publish_images.outputs.web_digest }}' "$workflow"
+grep -Fq 'STAGING_COMMIT_SHA: ${{ github.sha }}' "$workflow"
+grep -Fq 'grep -Fx "$api_image"' "$script"
+grep -Fq 'grep -Fx "$web_image"' "$script"
 
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
@@ -276,31 +286,34 @@ grep -Fq 'FROM node:26-bookworm-slim' "$root/Dockerfile"
 grep -Fq 'FROM node:26-bookworm-slim AS build' "$root/deploy/Web.Dockerfile"
 [[ "$(grep -c 'node-version: 26' "$ci")" -eq 2 ]]
 
-base="ghcr.io/example/online-exam-v1"
-
-# Deployment must capture and report the registry's content digests after pull.
+# All operational image executions use the exact digest references captured by CI.
 grep -Fq "docker image inspect --format" "$script"
 grep -Fq 'API image digest: $api_digest' "$script"
 grep -Fq 'Web image digest: $web_digest' "$script"
-# All operational image executions must use digest references, not the mutable-looking SHA tags.
+grep -Fq 'Commit SHA: $commit_sha' "$script"
 grep -Fq -- '--entrypoint nginx "$web_digest" -t' "$script"
 grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" npx --no-install prisma migrate deploy' "$script"
 grep -Fq -- '--env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" >/dev/null' "$script"
 grep -Fq -- '  "$web_digest" >/dev/null' "$script"
 
-bash "$script" --validate-images "$base-api:$sha" "$base-web:$sha" >/dev/null
+bash "$script" --validate-images "$api_digest" "$web_digest" "$sha" >/dev/null
 
-if bash "$script" --validate-images "$base-api:$sha" "$base-web:ffffffffffffffffffffffffffffffffffffffff" >/dev/null 2>&1; then
-  echo "Expected mismatched image SHAs to be rejected" >&2
+if bash "$script" --validate-images "$api_digest" "$web_digest" invalid-sha >/dev/null 2>&1; then
+  echo "Expected invalid commit SHA to be rejected" >&2
   exit 1
 fi
 
-if bash "$script" --validate-images "$base-api:latest" "$base-web:latest" >/dev/null 2>&1; then
+if bash "$script" --validate-images "$base-api:latest" "$base-web:latest" "$sha" >/dev/null 2>&1; then
   echo "Expected mutable image tags to be rejected" >&2
   exit 1
 fi
 
-if bash "$script" --validate-images "ghcr.io/example/another-api:$sha" "$base-web:$sha" >/dev/null 2>&1; then
+if bash "$script" --validate-images "$base-api@sha256:$(printf 'a%.0s' {1..63})" "$web_digest" "$sha" >/dev/null 2>&1; then
+  echo "Expected incomplete image digests to be rejected" >&2
+  exit 1
+fi
+
+if bash "$script" --validate-images "ghcr.io/example/another-api@sha256:$(printf 'a%.0s' {1..64})" "$web_digest" "$sha" >/dev/null 2>&1; then
   echo "Expected images from different repositories to be rejected" >&2
   exit 1
 fi
