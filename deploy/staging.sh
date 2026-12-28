@@ -62,10 +62,6 @@ validate_images "$api_image" "$web_image" "$commit_sha"
 exec 9>/tmp/online-exam-staging.lock
 flock -n 9 || { echo "Another staging deployment is running" >&2; exit 1; }
 
-# Pull both images before changing the running deployment.
-docker pull "$api_image"
-docker pull "$web_image"
-
 # Pull and verify the exact digests captured by the CI runner after pushing.
 docker pull "$api_image"
 docker pull "$web_image"
