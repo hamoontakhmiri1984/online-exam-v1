@@ -84,7 +84,8 @@ test('retake-aware reporting', async (t) => {
     return unavailable(t, 'Postgres unavailable');
   }
 
-  // Capture the clock once so the fixture cannot cross a Tehran midnight boundary.
+  // Capture the clock once so the fixture cannot cross a Tehran midnight
+  // boundary.
   const now = new Date();
   const window = reportRange({ days: '7' }, now);
   const firstAttemptAt = new Date(
@@ -220,7 +221,9 @@ test('retake-aware reporting', async (t) => {
       assert.equal(latestSummary.completed, 1);
     });
 
-    await t.test('daily series assigns the finished run to its Tehran date', () => {
+    await t.test(
+      'daily series assigns the finished run to its Tehran date',
+      () => {
       assert.deepEqual(
         latestSummary.series.map(({ day, completed }) => ({ day, completed })),
         expectedDailyCounts(latestSummary.from, [secondAttemptAt]),
@@ -409,7 +412,9 @@ test('retake scoring with two students', async (t) => {
       assert.equal(summary.average, 80);
     });
 
-    await t.test('daily series counts each finished run on its Tehran date', () => {
+    await t.test(
+      'daily series counts each finished run on its Tehran date',
+      () => {
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
         expectedDailyCounts(summary.from, [
@@ -588,7 +593,9 @@ test('admin dashboard participant count', async (t) => {
       ],
     });
 
-    await t.test('legacy trigger and retakes create five run records', async () => {
+    await t.test(
+      'legacy trigger and retakes create five run records',
+      async () => {
       const runCount = await prisma.examAttemptRun.count({
         where: { examId: exam.id },
       });
