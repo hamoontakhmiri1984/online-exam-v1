@@ -5,7 +5,6 @@ import type { ExamAttemptRun } from '@prisma/client';
 import {
   finalizeAttempt,
   finalizeExpiredAttemptBatch,
-  notifyInstructorsAboutFinish,
 } from '../src/lib/attemptFinalize';
 
 function makeFinalizedAttempt(
@@ -20,7 +19,9 @@ function makeFinalizedAttempt(
     answersRevision: 0,
     correctCount: 1,
     totalQuestions: 1,
-    earnedScore: { toNumber: () => 1 } as unknown as ExamAttemptRun['earnedScore'],
+    earnedScore: {
+      toNumber: () => 1,
+    } as unknown as ExamAttemptRun['earnedScore'],
     startedAt: input.finishedAt,
     finishedAt: input.finishedAt,
     endedByTimeout: input.endedByTimeout,
@@ -35,16 +36,28 @@ const validSettings = {
   negativeMarkingPenalty: { toNumber: () => 0 },
 };
 
-test('a failed expired attempt does not stop later attempts in the batch', async () => {
+test('sweep continues after a finalizer error', async () => {
   const processed: string[] = [];
   const notified: string[] = [];
   const failures: string[] = [];
 
   const finalized = await finalizeExpiredAttemptBatch(
     [
-      { id: 'run-1', examId: 'exam-1', expiresAt: new Date('2026-12-01T10:00:00Z') },
-      { id: 'run-2', examId: 'exam-1', expiresAt: new Date('2026-12-01T10:01:00Z') },
-      { id: 'run-3', examId: 'exam-1', expiresAt: new Date('2026-12-01T10:02:00Z') },
+      {
+        id: 'run-1',
+        examId: 'exam-1',
+        expiresAt: new Date('2026-12-01T10:00:00Z'),
+      },
+      {
+        id: 'run-2',
+        examId: 'exam-1',
+        expiresAt: new Date('2026-12-01T10:01:00Z'),
+      },
+      {
+        id: 'run-3',
+        examId: 'exam-1',
+        expiresAt: new Date('2026-12-01T10:02:00Z'),
+      },
     ],
     new Map([['exam-1', validSettings]]),
     {
@@ -71,13 +84,21 @@ test('a failed expired attempt does not stop later attempts in the batch', async
   assert.deepEqual(notified, ['student-run-2', 'student-run-3']);
 });
 
-test('missing scoring settings only fail the affected expired attempt', async () => {
+test('missing settings only fail their own attempt', async () => {
   const processed: string[] = [];
   const failures: string[] = [];
   const finalized = await finalizeExpiredAttemptBatch(
     [
-      { id: 'run-missing', examId: 'exam-missing', expiresAt: new Date('2026-12-01T10:00:00Z') },
-      { id: 'run-valid', examId: 'exam-1', expiresAt: new Date('2026-12-01T10:01:00Z') },
+      {
+        id: 'run-missing',
+        examId: 'exam-missing',
+        expiresAt: new Date('2026-12-01T10:00:00Z'),
+      },
+      {
+        id: 'run-valid',
+        examId: 'exam-1',
+        expiresAt: new Date('2026-12-01T10:01:00Z'),
+      },
     ],
     new Map([['exam-1', validSettings]]),
     {
