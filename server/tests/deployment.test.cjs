@@ -203,6 +203,11 @@ process.exitCode = status;
           deploymentEnvIndex > 0 && call[deploymentEnvIndex - 1] === '--env',
           'every API execution must explicitly set DEPLOYMENT_ENV=staging',
         );
+        const trustProxyIndex = call.indexOf('TRUST_PROXY=1');
+        assert.ok(
+          trustProxyIndex > 0 && call[trustProxyIndex - 1] === '--env',
+          'every API execution must trust exactly the staging reverse proxy',
+        );
       }
 
       assert.equal(
