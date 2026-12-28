@@ -181,10 +181,16 @@ process.exitCode = status;
       const apiExecutionCalls = calls.filter(
         (call) => call[0] === 'run' && call.includes(apiDigest),
       );
+      const expectedApiExecutionCalls =
+        scenario === 'nginx-config-failure'
+          ? 0
+          : scenario === 'migration-failure'
+            ? 2
+            : 3;
       assert.equal(
         apiExecutionCalls.length,
-        3,
-        'staging must run index preparation, migrations and API with the immutable API image',
+        expectedApiExecutionCalls,
+        'staging must stop at the failed preflight/migration stage',
       );
       for (const call of apiExecutionCalls) {
         const nodeEnvIndex = call.indexOf('NODE_ENV=production');
