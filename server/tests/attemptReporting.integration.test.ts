@@ -519,37 +519,21 @@ test('admin dashboard participant count', async (t) => {
     });
     examId = exam.id;
 
-    // The legacy table holds one row for each student/exam pair.
-    await prisma.examAttempt.create({
-      data: {
-        examId: exam.id,
-        studentId: firstStudent.id,
-        answers: [],
-        correctCount: 1,
-        earnedScore: 1,
-        totalQuestions: 10,
-        startedAt: firstStartedAt,
-        finishedAt: firstStartedAt,
-        expiresAt,
-      },
-    });
-    await prisma.examAttempt.create({
-      data: {
-        examId: exam.id,
-        studentId: secondStudent.id,
-        answers: [],
-        correctCount: 2,
-        earnedScore: 2,
-        totalQuestions: 10,
-        startedAt: secondStartedAt,
-        finishedAt: null,
-        expiresAt,
-      },
-    });
-
-    // Retakes must not inflate the participant count.
+    // Five run rows belong to two students; no legacy rows are created.
     await prisma.examAttemptRun.createMany({
       data: [
+        {
+          examId: exam.id,
+          studentId: firstStudent.id,
+          attemptNumber: 1,
+          answers: [],
+          correctCount: 1,
+          earnedScore: 1,
+          totalQuestions: 10,
+          startedAt: firstStartedAt,
+          finishedAt: firstStartedAt,
+          expiresAt,
+        },
         {
           examId: exam.id,
           studentId: firstStudent.id,
@@ -577,6 +561,18 @@ test('admin dashboard participant count', async (t) => {
         {
           examId: exam.id,
           studentId: secondStudent.id,
+          attemptNumber: 1,
+          answers: [],
+          correctCount: 2,
+          earnedScore: 2,
+          totalQuestions: 10,
+          startedAt: secondStartedAt,
+          finishedAt: null,
+          expiresAt,
+        },
+        {
+          examId: exam.id,
+          studentId: secondStudent.id,
           attemptNumber: 2,
           answers: [],
           correctCount: 5,
@@ -589,7 +585,7 @@ test('admin dashboard participant count', async (t) => {
       ],
     });
 
-    await t.test('trigger and retakes create five run records', async () => {
+    await t.test('five run records belong to two students', async () => {
       const runCount = await prisma.examAttemptRun.count({
         where: { examId: exam.id },
       });
