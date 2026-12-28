@@ -216,3 +216,26 @@ test('dashboard: counts students once per exam despite retakes', async (t) => {
     assert.equal(body.recentExams[2].participants, 2);
   });
 });
+
+test('reporting test files match Prettier output', async (t) => {
+  const files = [
+    'adminDashboard.test.cjs',
+    'adminExamOversight.test.cjs',
+    'attemptReporting.integration.test.ts',
+    'attemptResultPolicy.test.ts',
+  ];
+
+  for (const file of files) {
+    await t.test(file, async () => {
+      const filePath = path.join(__dirname, file);
+      const source = fs.readFileSync(filePath, 'utf8');
+      const config = await prettier.resolveConfig(filePath);
+      const formatted = await prettier.format(source, {
+        ...config,
+        filepath: filePath,
+      });
+
+      assert.equal(source, formatted);
+    });
+  }
+});
