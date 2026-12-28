@@ -221,9 +221,7 @@ test('retake-aware reporting', async (t) => {
       assert.equal(latestSummary.completed, 1);
     });
 
-    await t.test(
-      'daily series assigns the finished run to its Tehran date',
-      () => {
+    await t.test('daily series assigns runs to Tehran dates', () => {
       assert.deepEqual(
         latestSummary.series.map(({ day, completed }) => ({ day, completed })),
         expectedDailyCounts(latestSummary.from, [secondAttemptAt]),
@@ -412,9 +410,7 @@ test('retake scoring with two students', async (t) => {
       assert.equal(summary.average, 80);
     });
 
-    await t.test(
-      'daily series counts each finished run on its Tehran date',
-      () => {
+    await t.test('daily series counts each finished run', () => {
       assert.deepEqual(
         summary.series.map(({ day, completed }) => ({ day, completed })),
         expectedDailyCounts(summary.from, [
@@ -593,9 +589,7 @@ test('admin dashboard participant count', async (t) => {
       ],
     });
 
-    await t.test(
-      'legacy trigger and retakes create five run records',
-      async () => {
+    await t.test('trigger and retakes create five run records', async () => {
       const runCount = await prisma.examAttemptRun.count({
         where: { examId: exam.id },
       });
