@@ -63,8 +63,9 @@ test('staging uses production runtime checks while allowing the payment sandbox'
   assert.equal(parsed.ZARINPAL_SANDBOX, true);
 });
 
-test('staging deployment identity cannot run with a development runtime', () => {
+test('deployment identities cannot run with a development runtime', () => {
   assert.throws(() => parse({ ...base, DEPLOYMENT_ENV: 'staging' }));
+  assert.throws(() => parse({ ...base, DEPLOYMENT_ENV: 'production' }));
 });
 
 test('staging does not bypass production storage or HTTPS checks', () => {
