@@ -154,7 +154,7 @@ function run(handler) {
   });
 }
 
-test('dashboard: returns stats, attention queues and recent exams', async () => {
+test('dashboard: stats, queues and recent exams', async () => {
   const { handler, routes } = setup();
   assert.equal(routes.length, 1);
   assert.equal(routes[0].path, '/');
@@ -176,7 +176,7 @@ test('dashboard: returns stats, attention queues and recent exams', async () => 
   assert.equal(body.recentExams[0].instructorName, 'ali');
 });
 
-test('dashboard: limits queries, orders oldest-first and stays read-only', async () => {
+test('dashboard: limits and orders read-only queries', async () => {
   const { handler, calls } = setup();
   await run(handler);
   const q = (key) => calls.filter((c) => c.key === key);
