@@ -93,19 +93,23 @@ router.get(
       }),
     ]);
 
-    // Participants count started attempts, including unfinished ones.
+    // Count each student once per exam, including unfinished runs.
     const examIds = recentExams.map((e) => e.id);
     const attemptRows =
       examIds.length === 0
         ? []
-        : await prisma.examAttempt.groupBy({
-            by: ['examId'],
+        : await prisma.examAttemptRun.groupBy({
+            by: ['examId', 'studentId'],
             where: { examId: { in: examIds } },
             _count: { _all: true },
           });
-    const participants = new Map(
-      attemptRows.map((r) => [r.examId, r._count._all]),
-    );
+    const participants = new Map<string, number>();
+    for (const row of attemptRows) {
+      participants.set(
+        row.examId,
+        (participants.get(row.examId) ?? 0) + 1,
+      );
+    }
 
     res.json({
       stats: {
