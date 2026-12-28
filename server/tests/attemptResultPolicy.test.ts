@@ -45,7 +45,7 @@ test('HIGHEST breaks equal-score ties in favor of the newer run', () => {
   assert.equal(summary?.percentage, 70);
 });
 
-test('LATEST selects the greatest attempt number, independent of input order', () => {
+test('LATEST selects greatest attempt number regardless of input order', () => {
   const summary = summarizeAttemptResults(
     [run(3, 6, 10), run(1, 9, 10), run(2, 8, 10)],
     'LATEST',
@@ -56,7 +56,7 @@ test('LATEST selects the greatest attempt number, independent of input order', (
   assert.equal(summary?.percentage, 60);
 });
 
-test('AVERAGE averages completed percentages and uses the latest run scale', () => {
+test('AVERAGE uses completed percentages and the latest run scale', () => {
   const summary = summarizeAttemptResults(
     [run(1, 8, 10), run(2, 9, 20), run(3, 0, 10, false)],
     'AVERAGE',
@@ -72,7 +72,7 @@ test('AVERAGE averages completed percentages and uses the latest run scale', () 
   });
 });
 
-test('unfinished runs are excluded and Decimal-like scores are supported', () => {
+test('unfinished runs are excluded; Decimal-like scores are supported', () => {
   const summary = summarizeAttemptResults(
     [
       {
@@ -89,6 +89,21 @@ test('unfinished runs are excluded and Decimal-like scores are supported', () =>
   assert.equal(summary?.attemptCount, 1);
   assert.equal(summary?.earnedScore, 7.25);
   assert.equal(summary?.selectedAttemptNumber, 1);
+});
+
+test('90%, 60%, and an unfinished run distinguish the policies', () => {
+  const attempts = [run(1, 9, 10), run(2, 6, 10), run(3, 0, 10, false)];
+
+  const highest = summarizeAttemptResults(attempts, 'HIGHEST');
+  const latest = summarizeAttemptResults(attempts, 'LATEST');
+  const average = summarizeAttemptResults(attempts, 'AVERAGE');
+
+  assert.equal(highest?.percentage, 90);
+  assert.equal(highest?.selectedAttemptNumber, 1);
+  assert.equal(latest?.percentage, 60);
+  assert.equal(latest?.selectedAttemptNumber, 2);
+  assert.equal(average?.percentage, 75);
+  assert.equal(average?.attemptCount, 2);
 });
 
 test('no completed run produces no result summary', () => {

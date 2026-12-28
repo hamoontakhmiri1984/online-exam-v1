@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const prettier = require('prettier');
 
 // Unit test with in-memory doubles; no DB, Redis or network.
 const src = (rel) => path.join(__dirname, '../src', rel);
@@ -130,6 +131,12 @@ function setup(over = {}) {
         { examId: 'e3', _count: { _all: 5 } },
       ]),
     },
+    examAttemptRun: {
+      groupBy: rec('attemptRun.groupBy', () => [
+        { examId: 'e3', studentId: 'student-1', _count: { _all: 3 } },
+        { examId: 'e3', studentId: 'student-2', _count: { _all: 2 } },
+      ]),
+    },
     $queryRaw: rec('raw', () => [{ count: 6 }]),
   };
   load(src('routes/admin/dashboard.routes.ts'), {
@@ -148,7 +155,7 @@ function run(handler) {
   });
 }
 
-test('dashboard: one GET / route returning stats, attention queues and recent exams', async () => {
+test('dashboard: stats, queues and recent exams', async () => {
   const { handler, routes } = setup();
   assert.equal(routes.length, 1);
   assert.equal(routes[0].path, '/');
@@ -167,14 +174,10 @@ test('dashboard: one GET / route returning stats, attention queues and recent ex
     body.recentExams.map((e) => e.status),
     ['draft', 'upcoming', 'completed'],
   );
-  assert.deepEqual(
-    body.recentExams.map((e) => e.participants),
-    [0, 0, 5],
-  );
   assert.equal(body.recentExams[0].instructorName, 'ali');
 });
 
-test('dashboard: queries are limited, ordered oldest-first, and read-only', async () => {
+test('dashboard: limits and orders read-only queries', async () => {
   const { handler, calls } = setup();
   await run(handler);
   const q = (key) => calls.filter((c) => c.key === key);
@@ -186,11 +189,6 @@ test('dashboard: queries are limited, ordered oldest-first, and read-only', asyn
   assert.equal(q('group.findMany')[0].args.take, 5);
   assert.equal(q('group.findMany')[0].args.where.approvalStatus, 'Pending');
   assert.equal(q('exam.findMany')[0].args.take, 8);
-  assert.equal(
-    q('attempt.groupBy')[0].args.where.finishedAt,
-    undefined,
-    'participants include started attempts',
-  );
   assert.ok(calls.every((c) => !/create|update|delete|upsert/i.test(c.key)));
 });
 
@@ -198,5 +196,47 @@ test('dashboard: no recent exams skips the attempts query', async () => {
   const { handler, calls } = setup({ exams: [] });
   const body = await run(handler);
   assert.deepEqual(JSON.parse(JSON.stringify(body.recentExams)), []);
+  assert.equal(calls.filter((c) => c.key === 'attemptRun.groupBy').length, 0);
   assert.equal(calls.filter((c) => c.key === 'attempt.groupBy').length, 0);
+});
+
+test('dashboard: counts students once per exam despite retakes', async (t) => {
+  const { handler, calls } = setup();
+  const body = await run(handler);
+  const q = (key) => calls.filter((c) => c.key === key);
+
+  await t.test('queries run records grouped by exam and student', () => {
+    const query = q('attemptRun.groupBy')[0];
+    assert.ok(query);
+    assert.equal(query.args.by.join(','), 'examId,studentId');
+    assert.equal(query.args.where.examId.in.join(','), 'e1,e2,e3');
+    assert.equal(query.args.where.finishedAt, undefined);
+  });
+
+  await t.test('counts two students despite five runs on the same exam', () => {
+    assert.equal(body.recentExams[2].participants, 2);
+  });
+});
+
+test('reporting test files match Prettier output', async (t) => {
+  const files = [
+    'adminDashboard.test.cjs',
+    'adminExamOversight.test.cjs',
+    'attemptReporting.integration.test.ts',
+    'attemptResultPolicy.test.ts',
+  ];
+
+  for (const file of files) {
+    await t.test(file, async () => {
+      const filePath = path.join(__dirname, file);
+      const source = fs.readFileSync(filePath, 'utf8');
+      const config = await prettier.resolveConfig(filePath);
+      const formatted = await prettier.format(source, {
+        ...config,
+        filepath: filePath,
+      });
+
+      assert.equal(source, formatted);
+    });
+  }
 });
