@@ -105,6 +105,13 @@ async function withAdminApi(t, run, basePath = '/admin/users/instructors') {
     earnedScore: { toNumber: () => 0.5 },
     totalQuestions: 2,
   }));
+  rows.examAttemptRun = rows.examAttempt.map((attempt) => ({
+    ...attempt,
+    attemptNumber: 1,
+    startedAt: new Date('2026-01-01T10:00:00.000Z'),
+    finishedAt: new Date('2026-01-01T10:30:00.000Z'),
+    endedByTimeout: false,
+  }));
   rows.lessonAttachment = teachers.map((teacher, index) => ({
     id: `a${teacher.id}`,
     fileName: `File ${teacher.id}`,
