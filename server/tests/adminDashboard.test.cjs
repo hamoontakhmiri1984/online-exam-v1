@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const prettier = require('prettier');
 
 // Unit test with in-memory doubles; no DB, Redis or network.
 const src = (rel) => path.join(__dirname, '../src', rel);
