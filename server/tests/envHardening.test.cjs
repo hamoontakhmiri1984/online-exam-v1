@@ -74,6 +74,12 @@ test('staging does not bypass production storage or HTTPS checks', () => {
   assert.throws(() =>
     parse({ ...staging, CLIENT_URL: 'http://staging.example.com' }),
   );
+  assert.throws(() =>
+    parse({
+      ...staging,
+      ZARINPAL_MERCHANT_ID: '00000000-0000-0000-0000-000000000000',
+    }),
+  );
 });
 
 test('production rejects sandbox payments, including an explicit production identity', () => {
