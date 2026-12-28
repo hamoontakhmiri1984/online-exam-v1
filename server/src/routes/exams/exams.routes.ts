@@ -102,7 +102,7 @@ router.get(
         SELECT
           "examId",
           COUNT(DISTINCT "studentId")::int AS "participants"
-        FROM "exam_attempts"
+        FROM "exam_attempt_runs"
         WHERE "examId" IN (${Prisma.join(examIds)})
           AND "finishedAt" IS NOT NULL
           ${studentFilter}
@@ -113,28 +113,87 @@ router.get(
           month: Date;
           averageScore: number | null;
           attemptCount: number;
+          scoreCount: number;
         }>
       >(Prisma.sql`
-        SELECT
-          DATE_TRUNC('month', "finishedAt") AS "month",
-          (
+        WITH scoped_runs AS (
+          SELECT
+            a."examId",
+            a."studentId",
+            a."attemptNumber",
+            a."finishedAt",
+            a."earnedScore",
+            a."totalQuestions",
+            e."attemptResultPolicy"
+          FROM "exam_attempt_runs" a
+          JOIN "exams" e ON e.id = a."examId"
+          WHERE a."examId" IN (${Prisma.join(examIds)})
+            AND a."finishedAt" IS NOT NULL
+            ${studentFilter}
+        ),
+        ranked_results AS (
+          SELECT
+            *,
+            ROW_NUMBER() OVER (
+              PARTITION BY "examId", "studentId"
+              ORDER BY
+                CASE
+                  WHEN "attemptResultPolicy" = 'HIGHEST'
+                  THEN COALESCE(
+                    100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+                    0
+                  )
+                END DESC,
+                CASE
+                  WHEN "attemptResultPolicy" = 'LATEST'
+                  THEN "attemptNumber"
+                END DESC,
+                "attemptNumber" DESC
+            ) AS "policyRank",
+            AVG(
+              COALESCE(
+                100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+                0
+              )
+            ) OVER (PARTITION BY "examId", "studentId") AS "averagePercentage",
+            COALESCE(
+              100.0 * "earnedScore" / NULLIF("totalQuestions", 0),
+              0
+            ) AS "scorePercentage"
+          FROM scoped_runs
+        ),
+        run_monthly AS (
+          SELECT
+            DATE_TRUNC('month', "finishedAt") AS "month",
+            COUNT(*)::int AS "attemptCount"
+          FROM scoped_runs
+          GROUP BY DATE_TRUNC('month', "finishedAt")
+        ),
+        score_monthly AS (
+          SELECT
+            DATE_TRUNC('month', "finishedAt") AS "month",
             AVG(
               CASE
-                WHEN "totalQuestions" = 0 THEN "earnedScore"::numeric
-                ELSE "earnedScore"::numeric / "totalQuestions"
+                WHEN "attemptResultPolicy" = 'AVERAGE'
+                THEN "averagePercentage"
+                ELSE "scorePercentage"
               END
-            ) * 100
-          )::double precision AS "averageScore",
-          COUNT(*)::int AS "attemptCount"
-        FROM "exam_attempts"
-        WHERE "examId" IN (${Prisma.join(examIds)})
-          AND "finishedAt" IS NOT NULL
-          ${studentFilter}
-        GROUP BY DATE_TRUNC('month', "finishedAt")
+            )::double precision AS "averageScore",
+            COUNT(*)::int AS "scoreCount"
+          FROM ranked_results
+          WHERE "policyRank" = 1
+          GROUP BY DATE_TRUNC('month', "finishedAt")
+        )
+        SELECT
+          COALESCE(r."month", s."month") AS "month",
+          s."averageScore",
+          COALESCE(r."attemptCount", 0)::int AS "attemptCount",
+          COALESCE(s."scoreCount", 0)::int AS "scoreCount"
+        FROM run_monthly r
+        FULL OUTER JOIN score_monthly s USING ("month")
         ORDER BY "month" ASC
       `),
     ]);
-
     // Counts, score averages, and monthly progress only; no per-attempt data leaves PostgreSQL.
     res.json(serializeDashboardSummary(participants, monthlyRows));
   }),

@@ -4,6 +4,7 @@ export type DashboardMonthlyAggregate = {
   month: Date;
   averageScore: number | null;
   attemptCount: number;
+  scoreCount?: number;
 };
 
 export type DashboardParticipantAggregate = {
@@ -54,17 +55,21 @@ export function serializeDashboardSummary(
     (total, row) => total + row.attemptCount,
     0,
   );
+  const scoreCount = monthlyRows.reduce(
+    (total, row) => total + (row.scoreCount ?? row.attemptCount),
+    0,
+  );
   const weightedScore = monthlyRows.reduce(
-    (total, row) => total + Number(row.averageScore ?? 0) * row.attemptCount,
+    (total, row) =>
+      total +
+      Number(row.averageScore ?? 0) * (row.scoreCount ?? row.attemptCount),
     0,
   );
 
   return {
     completedAttemptCount,
     averageScorePercent:
-      completedAttemptCount > 0
-        ? Math.round(weightedScore / completedAttemptCount)
-        : 0,
+      scoreCount > 0 ? Math.round(weightedScore / scoreCount) : 0,
     participantsByExam: participants.map((row) => ({
       examId: row.examId,
       participants: row.participants,
