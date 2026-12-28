@@ -56,12 +56,15 @@ const staging = {
   ZARINPAL_MERCHANT_ID: 'sandbox-merchant',
 };
 
-test('staging uses production runtime checks while allowing the payment sandbox', () => {
-  const parsed = parse(staging);
-  assert.equal(parsed.NODE_ENV, 'production');
-  assert.equal(parsed.DEPLOYMENT_ENV, 'staging');
-  assert.equal(parsed.ZARINPAL_SANDBOX, true);
-});
+test(
+  'staging uses production runtime checks while allowing the payment sandbox',
+  () => {
+    const parsed = parse(staging);
+    assert.equal(parsed.NODE_ENV, 'production');
+    assert.equal(parsed.DEPLOYMENT_ENV, 'staging');
+    assert.equal(parsed.ZARINPAL_SANDBOX, true);
+  },
+);
 
 test('deployment identities cannot run with a development runtime', () => {
   assert.throws(() => parse({ ...base, DEPLOYMENT_ENV: 'staging' }));
@@ -83,16 +86,19 @@ test('staging does not bypass production storage or HTTPS checks', () => {
   );
 });
 
-test('production rejects sandbox payments, including an explicit production identity', () => {
-  assert.throws(() => parse({ ...prod, ZARINPAL_SANDBOX: 'true' }));
-  assert.throws(() =>
-    parse({
-      ...prod,
-      DEPLOYMENT_ENV: 'production',
-      ZARINPAL_SANDBOX: 'true',
-    }),
-  );
-});
+test(
+  'production rejects sandbox payments, including an explicit production identity',
+  () => {
+    assert.throws(() => parse({ ...prod, ZARINPAL_SANDBOX: 'true' }));
+    assert.throws(() =>
+      parse({
+        ...prod,
+        DEPLOYMENT_ENV: 'production',
+        ZARINPAL_SANDBOX: 'true',
+      }),
+    );
+  },
+);
 
 test('unknown deployment environments are rejected', () => {
   assert.throws(() =>
