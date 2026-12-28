@@ -20,6 +20,8 @@ grep -Fq 'STAGING_WEB_IMAGE: ${{ steps.publish_images.outputs.web_digest }}' "$w
 grep -Fq 'STAGING_COMMIT_SHA: ${{ github.sha }}' "$workflow"
 grep -Fq 'grep -Fx "$api_image"' "$script"
 grep -Fq 'grep -Fx "$web_image"' "$script"
+grep -Fq 'docker pull "$api_image"' "$script"
+grep -Fq 'docker pull "$web_image"' "$script"
 
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
