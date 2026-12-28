@@ -226,7 +226,7 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
       },
     );
     await t.test(
-      'completed activity counts every finished run and score average uses exam policy',
+      'run activity count and policy score average stay separate',
       () => {
         const query = calls.dashboard.queries[1].sql;
         assert.match(query, /FROM "exam_attempt_runs"/);
