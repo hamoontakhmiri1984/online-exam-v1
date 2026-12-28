@@ -35,7 +35,7 @@ jobs:
           [[ "$STAGING_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
           [[ "$STAGING_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
 
-      - name: Build and publish immutable API and web images
+      - name: Build API and Web images and capture registry digests
         id: publish_images
         env:
           GH_TOKEN: ${{ github.token }}
