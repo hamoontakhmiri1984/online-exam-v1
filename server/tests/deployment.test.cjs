@@ -177,6 +177,28 @@ process.exitCode = status;
         fs.readFileSync(path.join(dir, 'state.json'), 'utf8'),
       );
 
+      const apiDigest = `ghcr.io/owner/exam-api@sha256:${'a'.repeat(64)}`;
+      const apiExecutionCalls = calls.filter(
+        (call) => call[0] === 'run' && call.includes(apiDigest),
+      );
+      assert.equal(
+        apiExecutionCalls.length,
+        3,
+        'staging must run index preparation, migrations and API with the immutable API image',
+      );
+      for (const call of apiExecutionCalls) {
+        const nodeEnvIndex = call.indexOf('NODE_ENV=production');
+        const deploymentEnvIndex = call.indexOf('DEPLOYMENT_ENV=staging');
+        assert.ok(
+          nodeEnvIndex > 0 && call[nodeEnvIndex - 1] === '--env',
+          'every API execution must explicitly set NODE_ENV=production',
+        );
+        assert.ok(
+          deploymentEnvIndex > 0 && call[deploymentEnvIndex - 1] === '--env',
+          'every API execution must explicitly set DEPLOYMENT_ENV=staging',
+        );
+      }
+
       assert.equal(
         calls.some((call) => call[0] === 'stop'),
         scenario !== 'migration-failure' && scenario !== 'nginx-config-failure',
