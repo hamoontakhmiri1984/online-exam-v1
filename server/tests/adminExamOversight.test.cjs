@@ -143,9 +143,7 @@ async function withApi(t, run) {
     });
   await run(request, calls);
 }
-test(
-  'HTTP exam oversight: teacher identity is selected and exposed only to SuperAdmin',
-  (t) =>
+test('HTTP exam oversight: teacher identity is selected and exposed only to SuperAdmin', (t) =>
   withApi(t, async (request, calls) => {
     for (const role of ['SuperAdmin', 'Instructor', 'Student']) {
       const response = await request(role);
@@ -177,9 +175,7 @@ test(
     assert.equal((await request(null)).status, 401);
   }));
 
-test(
-  'HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or import questions',
-  (t) =>
+test('HTTP exam oversight: SuperAdmin cannot create, change, publish, delete or import questions', (t) =>
   withApi(t, async (request) => {
     const paths = [
       ['POST', '/exams'],
@@ -246,9 +242,7 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
     );
   }));
 
-test(
-  'HTTP dashboard attempts: student scope remains limited to approved groups and own attempts',
-  (t) =>
+test('HTTP dashboard attempts: student scope remains limited to approved groups and own attempts', (t) =>
   withApi(t, async (request, calls) => {
     const response = await request('Student', '/exams/dashboard-attempts');
     const responseBody = await response.text();
