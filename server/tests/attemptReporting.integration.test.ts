@@ -187,7 +187,7 @@ test('retake-aware reporting', async (t) => {
       });
     }
 
-    await t.test('activity totals and daily series count all runs', async () => {
+    await t.test('activity totals and daily series count runs', async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
