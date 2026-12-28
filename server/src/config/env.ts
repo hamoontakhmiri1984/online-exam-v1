@@ -144,10 +144,7 @@ if (parsedEnv.NODE_ENV === 'production') {
   ) {
     throw new Error('CLIENT_URL must be a public HTTPS origin in production');
   }
-  if (
-    parsedEnv.ZARINPAL_SANDBOX &&
-    parsedEnv.DEPLOYMENT_ENV !== 'staging'
-  ) {
+  if (parsedEnv.ZARINPAL_SANDBOX && parsedEnv.DEPLOYMENT_ENV !== 'staging') {
     throw new Error(
       'ZARINPAL_SANDBOX فقط در محیط staging مجاز است؛ production باید از درگاه واقعی استفاده کند',
     );
