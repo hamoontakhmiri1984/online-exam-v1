@@ -154,9 +154,7 @@ function run(handler) {
   });
 }
 
-test(
-  'dashboard: one GET / route returning stats, attention queues and recent exams',
-  async () => {
+test('dashboard: returns stats, attention queues and recent exams', async () => {
   const { handler, routes } = setup();
   assert.equal(routes.length, 1);
   assert.equal(routes[0].path, '/');
@@ -178,9 +176,7 @@ test(
   assert.equal(body.recentExams[0].instructorName, 'ali');
 });
 
-test(
-  'dashboard: queries are limited, ordered oldest-first, and read-only',
-  async () => {
+test('dashboard: limits queries, orders oldest-first and stays read-only', async () => {
   const { handler, calls } = setup();
   await run(handler);
   const q = (key) => calls.filter((c) => c.key === key);
@@ -203,9 +199,7 @@ test('dashboard: no recent exams skips the attempts query', async () => {
   assert.equal(calls.filter((c) => c.key === 'attempt.groupBy').length, 0);
 });
 
-test(
-  'dashboard: participant counts use unique students, not runs',
-  async (t) => {
+test('dashboard: counts students once per exam despite retakes', async (t) => {
   const { handler, calls } = setup();
   const body = await run(handler);
   const q = (key) => calls.filter((c) => c.key === key);
