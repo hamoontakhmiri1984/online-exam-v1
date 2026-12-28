@@ -236,6 +236,11 @@ test('reporting test files match Prettier output', async (t) => {
         filepath: filePath,
       });
 
+      if (source !== formatted) {
+        console.log(`PRETTIER_OUTPUT_START:${file}`);
+        console.log(formatted);
+        console.log(`PRETTIER_OUTPUT_END:${file}`);
+      }
       assert.equal(source, formatted);
     });
   }
