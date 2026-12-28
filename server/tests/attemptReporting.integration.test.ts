@@ -91,7 +91,7 @@ test('retake-aware reporting', async (t) => {
     window.start.getTime() - 2 * 86_400_000,
   );
   const secondAttemptAt = new Date(
-    window.start.getTime() + 2 * 86_400_000 + 60 * 60_000,
+    window.start.getTime() + 2 * 86_400_000 + 16 * 3_600_000,
   );
   const unfinishedStartedAt = new Date(now.getTime() - 30_000);
   const expiresAt = new Date(now.getTime() + 60 * 60_000);
@@ -292,10 +292,10 @@ test('retake scoring with two students', async (t) => {
   const now = new Date();
   const window = reportRange({ days: '7' }, now);
   const firstAttemptAt = new Date(
-    window.start.getTime() + 2 * 86_400_000 + 60 * 60_000,
+    window.start.getTime() + 2 * 86_400_000 + 16 * 3_600_000,
   );
   const secondAttemptAt = new Date(
-    window.start.getTime() + 3 * 86_400_000 + 60 * 60_000,
+    window.start.getTime() + 3 * 86_400_000 + 16 * 3_600_000,
   );
   const expiresAt = new Date(now.getTime() + 60 * 60_000);
   const prefix = `attempt-cohort-${crypto.randomUUID()}`;
