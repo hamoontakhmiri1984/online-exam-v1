@@ -514,6 +514,7 @@ test('admin dashboard participant count', async (t) => {
         category: 'test',
         scheduledAt: new Date('9999-12-31T00:00:00.000Z'),
         durationMinutes: 30,
+        maxAttempts: 3,
         status: 'Published',
       },
     });
