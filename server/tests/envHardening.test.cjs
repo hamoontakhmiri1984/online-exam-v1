@@ -101,9 +101,7 @@ test(
 );
 
 test('unknown deployment environments are rejected', () => {
-  assert.throws(() =>
-    parse({ ...prod, DEPLOYMENT_ENV: 'preview' }),
-  );
+  assert.throws(() => parse({ ...prod, DEPLOYMENT_ENV: 'preview' }));
 });
 test('signed URL expiry defaults to five minutes and accepts the SigV4 limits', () => {
   assert.equal(parse(base).SIGNED_URL_EXPIRES_IN, 300);
@@ -146,7 +144,8 @@ for (const CLIENT_URL of [
   'not-a-url',
 ]) {
   test(`production rejects unsafe CLIENT_URL ${CLIENT_URL}`, () =>
-    assert.throws(() => parse({ ...prod, CLIENT_URL })));
+    assert.throws(() => parse({ ...prod, CLIENT_URL })),
+  );
 }
 for (const key of ['S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) {
   test(`production rejects missing/default ${key}`, () => {
