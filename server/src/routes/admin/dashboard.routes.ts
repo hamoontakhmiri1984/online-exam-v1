@@ -105,10 +105,7 @@ router.get(
           });
     const participants = new Map<string, number>();
     for (const row of attemptRows) {
-      participants.set(
-        row.examId,
-        (participants.get(row.examId) ?? 0) + 1,
-      );
+      participants.set(row.examId, (participants.get(row.examId) ?? 0) + 1);
     }
 
     res.json({
