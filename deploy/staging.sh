@@ -87,7 +87,8 @@ docker run --rm --network bridge --add-host api:host-gateway \
 
 # Staging must use production security behavior even when its payment gateway is sandboxed.
 # The explicit deployment identity is the only permission to use Zarinpal sandbox mode.
-readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging)
+# Trust the single Nginx proxy; it overwrites client-supplied forwarding headers.
+readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging --env TRUST_PROXY=1)
 
 # Run schema/index preparation before replacing containers. Rollback never reverses migrations.
 docker run --rm --network host --env-file "$DEPLOY_ENV_FILE" "${staging_runtime_env[@]}" "$api_digest" node scripts/prepare-concurrency-indexes.cjs

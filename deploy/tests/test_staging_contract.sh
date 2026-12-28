@@ -9,7 +9,7 @@ grep -Fq '.workflow_runs | length == 1' "$workflow"
 grep -Fq '.[0].head_sha == env.GITHUB_SHA' "$workflow"
 grep -Fq '.[0].status == "completed"' "$workflow"
 grep -Fq '.[0].conclusion == "success"' "$workflow"
-grep -Fq 'readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging)' "$script"
+grep -Fq 'readonly staging_runtime_env=(--env NODE_ENV=production --env DEPLOYMENT_ENV=staging --env TRUST_PROXY=1)' "$script"
 
 ci="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/ci.yml"
 grep -A1 -Fx 'permissions:' "$ci" | grep -Fxq '  contents: read'
@@ -32,6 +32,9 @@ if [[ "$actual_hsts" != "$expected_hsts" ]]; then
   exit 1
 fi
 grep -Fq 'add_header Content-Security-Policy-Report-Only' "$nginx_config"
+# Express trusts exactly the one Nginx proxy, which must overwrite client-supplied IP headers.
+grep -Fq 'proxy_set_header X-Forwarded-For $remote_addr;' "$nginx_config"
+grep -Fq 'proxy_set_header X-Real-IP $remote_addr;' "$nginx_config"
 grep -Fq "default-src 'self'" "$nginx_config"
 grep -Fq "base-uri 'self'" "$nginx_config"
 grep -Fq "object-src 'none'" "$nginx_config"

@@ -28,6 +28,7 @@ Workflow از مسیر Actions → Deploy staging و روی شاخهٔ `main` ب
 
 - سه کلید مستقل و تصادفی حداقل ۳۲ کاراکتری برای `JWT_ACCESS_SECRET`، `JWT_REFRESH_SECRET` و `JWT_RESET_SECRET`.
 - `CLIENT_URL` با origin عمومی HTTPS و `SERVER_URL` با آدرس عمومی callback.
+- اسکریپت deploy مقدار `TRUST_PROXY=1` را صریحاً اعمال می‌کند؛ در توپولوژی فعلی فقط یک Nginx مورداعتماد جلوی API است و Nginx هدرهای `X-Forwarded-For` و `X-Real-IP` ورودی را با IP اتصال بازنویسی می‌کند. افزودن proxy/CDN دیگر نیازمند بازبینی تعداد proxyهای مورداعتماد است.
 - کلیدهای غیرپیش‌فرض S3 متعلق به bucket مخصوص staging؛ استفاده از `minioadmin` مجاز نیست.
 - `OTP_EMAIL_FROM` روی دامنهٔ تأییدشده و کلیدهای واقعی ارائه‌دهندگان SMS/Email محیط staging.
 - `ZARINPAL_SANDBOX=true` و شناسهٔ پذیرندهٔ sandbox معتبر و غیرپیش‌فرض.
