@@ -91,6 +91,21 @@ test('unfinished runs are excluded and Decimal-like scores are supported', () =>
   assert.equal(summary?.selectedAttemptNumber, 1);
 });
 
+test('90%, then 60%, then an unfinished run distinguish every result policy', () => {
+  const attempts = [run(1, 9, 10), run(2, 6, 10), run(3, 0, 10, false)];
+
+  const highest = summarizeAttemptResults(attempts, 'HIGHEST');
+  const latest = summarizeAttemptResults(attempts, 'LATEST');
+  const average = summarizeAttemptResults(attempts, 'AVERAGE');
+
+  assert.equal(highest?.percentage, 90);
+  assert.equal(highest?.selectedAttemptNumber, 1);
+  assert.equal(latest?.percentage, 60);
+  assert.equal(latest?.selectedAttemptNumber, 2);
+  assert.equal(average?.percentage, 75);
+  assert.equal(average?.attemptCount, 2);
+});
+
 test('no completed run produces no result summary', () => {
   assert.equal(
     summarizeAttemptResults([run(1, 0, 10, false)], 'HIGHEST'),
