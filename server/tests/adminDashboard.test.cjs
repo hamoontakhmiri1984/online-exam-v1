@@ -188,7 +188,7 @@ test('dashboard: queries are limited, ordered oldest-first, and read-only', asyn
   assert.equal(q('group.findMany')[0].args.take, 5);
   assert.equal(q('group.findMany')[0].args.where.approvalStatus, 'Pending');
   assert.equal(q('exam.findMany')[0].args.take, 8);
-  assert.equal(q('attemptRun.groupBy').length, 0);
+  assert.equal(q('attemptRun.groupBy').length, 1);
   assert.ok(calls.every((c) => !/create|update|delete|upsert/i.test(c.key)));
 });
 
@@ -208,8 +208,8 @@ test('dashboard: participant counts use unique students, not runs', async (t) =>
   await t.test('queries run records grouped by exam and student', () => {
     const query = q('attemptRun.groupBy')[0];
     assert.ok(query);
-    assert.deepEqual(query.args.by, ['examId', 'studentId']);
-    assert.deepEqual(query.args.where.examId.in, ['e1', 'e2', 'e3']);
+    assert.equal(query.args.by.join(','), 'examId,studentId');
+    assert.equal(query.args.where.examId.in.join(','), 'e1,e2,e3');
     assert.equal(query.args.where.finishedAt, undefined);
   });
 
