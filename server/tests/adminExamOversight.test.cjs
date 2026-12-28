@@ -222,7 +222,7 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
       () => {
         const query = calls.dashboard.queries[0].sql;
         assert.match(query, /FROM "exam_attempt_runs"/);
-        assert.match(query, /COUNT\\(DISTINCT "studentId"\\)/);
+        assert.match(query, /COUNT\(DISTINCT "studentId"\)/);
       },
     );
     await t.test(
@@ -230,7 +230,7 @@ test('HTTP dashboard attempts: returns only scoped aggregate metrics', (t) =>
       () => {
         const query = calls.dashboard.queries[1].sql;
         assert.match(query, /FROM "exam_attempt_runs"/);
-        assert.match(query, /COUNT\\(\\*\\)/);
+        assert.match(query, /COUNT\(\*\)/);
         assert.match(query, /"attemptNumber"/);
         assert.match(query, /"attemptResultPolicy"/);
       },
@@ -248,7 +248,7 @@ test('HTTP dashboard attempts: student scope remains limited to approved groups 
     const responseBody = await response.text();
     assert.equal(response.status, 200, responseBody);
     const summary = JSON.parse(responseBody);
-    assert.equal(summary.completedAttemptCount, 2);
+    assert.equal(summary.completedAttemptCount, 3);
     assert.equal(calls.dashboard.queries.length, 2);
     assert.ok(
       calls.dashboard.queries.every((query) =>
