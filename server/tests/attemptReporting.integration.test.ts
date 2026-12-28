@@ -63,7 +63,9 @@ async function startServer(
   return (path: string) => fetch(`http://127.0.0.1:${address.port}${path}`);
 }
 
-test('retake-aware reporting uses a separate instructor for each result policy', async (t) => {
+test(
+  'report summary applies each exam attemptResultPolicy independently',
+  async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -78,8 +80,10 @@ test('retake-aware reporting uses a separate instructor for each result policy',
   const unfinishedStartedAt = new Date(now.getTime() - 30_000);
   const expiresAt = new Date(now.getTime() + 60 * 60_000);
   const prefix = `attempt-policy-${crypto.randomUUID()}`;
-  const instructors: { id: string; policy: 'HIGHEST' | 'LATEST' | 'AVERAGE' }[] =
-    [];
+  const instructors: {
+    id: string;
+    policy: 'HIGHEST' | 'LATEST' | 'AVERAGE';
+  }[] = [];
   const studentIds: string[] = [];
   const examIds: string[] = [];
 
@@ -169,7 +173,9 @@ test('retake-aware reporting uses a separate instructor for each result policy',
     }));
 
     for (const { id, policy } of instructors) {
-      await t.test(`${policy}: computes the policy-specific effective score`, async () => {
+      await t.test(
+        `${policy}: returns its policy-specific effective score`,
+        async () => {
         const response = await request(
           `/summary?days=7&instructorId=${id}`,
         );
@@ -185,7 +191,9 @@ test('retake-aware reporting uses a separate instructor for each result policy',
       });
     }
 
-    await t.test('activity counters and daily series include every run', async () => {
+    await t.test(
+      'activity totals and daily series count all runs',
+      async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -205,7 +213,9 @@ test('retake-aware reporting uses a separate instructor for each result policy',
       );
     });
 
-    await t.test('date-filtered attempt list includes the finished retake', async () => {
+    await t.test(
+      'date-filtered attempt list includes the finished retake',
+      async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -223,7 +233,9 @@ test('retake-aware reporting uses a separate instructor for each result policy',
       assert.equal(page.items[0].earnedScore, 6);
     });
 
-    await t.test('instructor result history includes every run, including unfinished', async () => {
+    await t.test(
+      'instructor history includes all runs, including unfinished',
+      async () => {
       const latestInstructor = instructors.find(
         (item) => item.policy === 'LATEST',
       );
@@ -260,12 +272,16 @@ test('retake-aware reporting uses a separate instructor for each result policy',
       await prisma.exam.deleteMany({ where: { id: { in: examIds } } });
     }
     await prisma.user.deleteMany({
-      where: { id: { in: [...studentIds, ...instructors.map(({ id }) => id)] } },
+      where: {
+        id: { in: [...studentIds, ...instructors.map(({ id }) => id)] },
+      },
     });
   }
 });
 
-test('one student result per exam is averaged while the attempt list shows both runs', async (t) => {
+test(
+  'effective score counts one result per student while the attempt list keeps both runs',
+  async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
@@ -394,7 +410,9 @@ test('one student result per exam is averaged while the attempt list shows both 
       assert.equal(summary.completed, 4);
     });
 
-    await t.test('attempt list returns both finished runs for each student', async () => {
+    await t.test(
+      'attempt list returns both runs for each student',
+      async () => {
       const response = await request(
         `/attempts?days=7&instructorId=${instructor.id}&pageSize=20`,
       );
@@ -428,7 +446,9 @@ test('one student result per exam is averaged while the attempt list shows both 
   }
 });
 
-test('admin dashboard counts one participant per student despite multiple runs', async (t) => {
+test(
+  'admin dashboard counts unique students, not runs',
+  async (t) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
   } catch {
