@@ -19,6 +19,9 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'production', 'test'])
     .default('development'),
+  // A production-mode staging deployment may use the payment sandbox only
+  // when the deployment identity is explicitly set by the staging deployer.
+  DEPLOYMENT_ENV: z.enum(['staging', 'production']).optional(),
 
   KAVENEGAR_API_KEY: z.string().default(''),
   RESEND_API_KEY: z.string().default(''),
@@ -61,6 +64,13 @@ const envSchema = z.object({
 
 const parsedEnv = envSchema.parse(process.env);
 
+if (
+  parsedEnv.DEPLOYMENT_ENV === 'staging' &&
+  parsedEnv.NODE_ENV !== 'production'
+) {
+  throw new Error('DEPLOYMENT_ENV=staging requires NODE_ENV=production');
+}
+
 if (parsedEnv.RESEND_API_KEY || parsedEnv.NODE_ENV === 'production') {
   const domain = parsedEnv.OTP_EMAIL_FROM.split('@')[1]?.toLowerCase();
   if (
@@ -75,7 +85,8 @@ if (parsedEnv.RESEND_API_KEY || parsedEnv.NODE_ENV === 'production') {
   }
 }
 
-// Production must not accept sandbox payments or default storage credentials.
+// Staging inherits production security checks; only its explicitly selected
+// deployment identity may use the payment sandbox.
 if (parsedEnv.NODE_ENV === 'production') {
   for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
     const value = parsedEnv[key].trim();
@@ -136,9 +147,12 @@ if (parsedEnv.NODE_ENV === 'production') {
   ) {
     throw new Error('CLIENT_URL must be a public HTTPS origin in production');
   }
-  if (parsedEnv.ZARINPAL_SANDBOX) {
+  if (
+    parsedEnv.ZARINPAL_SANDBOX &&
+    parsedEnv.DEPLOYMENT_ENV !== 'staging'
+  ) {
     throw new Error(
-      'ZARINPAL_SANDBOX در production باید false باشه (sandbox=true یعنی پرداخت واقعی انجام نمی‌شه)',
+      'ZARINPAL_SANDBOX فقط در محیط staging مجاز است؛ production باید از درگاه واقعی استفاده کند',
     );
   }
   if (
