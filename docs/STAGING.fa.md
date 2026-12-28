@@ -17,6 +17,23 @@
 
 Workflow از مسیر Actions → Deploy staging و روی شاخهٔ `main` به‌صورت دستی اجرا می‌شود. قبل از build، وجود CI موفق برای دقیقاً همان `GITHUB_SHA` را بررسی می‌کند.
 
+## حالت اجرایی امن و پرداخت آزمایشی
+
+اسکریپت deploy برای تمام فرمان‌های اجرای API (آماده‌سازی index، migration و کانتینر اصلی) این دو متغیر را صریحاً تنظیم می‌کند:
+
+- `NODE_ENV=production`: کوکی refresh دارای Secure است، استثناهای CORS و Origin مربوط به توسعه فعال نیستند و اعتبارسنجی‌های production اجرا می‌شوند.
+- `DEPLOYMENT_ENV=staging`: فقط این هویت صریح اجازه می‌دهد `ZARINPAL_SANDBOX=true` باشد. مقدار `NODE_ENV` در فایل `server.env` نمی‌تواند حالت امن را به development برگرداند.
+
+بنابراین فایل `/opt/online-exam/server.env` باید از اعتبارنامه‌ها و زیرساخت جداگانهٔ staging استفاده کند، اما همچنان الزامات امنیتی production را رعایت کند:
+
+- سه کلید مستقل و تصادفی حداقل ۳۲ کاراکتری برای `JWT_ACCESS_SECRET`، `JWT_REFRESH_SECRET` و `JWT_RESET_SECRET`.
+- `CLIENT_URL` با origin عمومی HTTPS و `SERVER_URL` با آدرس عمومی callback.
+- کلیدهای غیرپیش‌فرض S3 متعلق به bucket مخصوص staging؛ استفاده از `minioadmin` مجاز نیست.
+- `OTP_EMAIL_FROM` روی دامنهٔ تأییدشده و کلیدهای واقعی ارائه‌دهندگان SMS/Email محیط staging.
+- `ZARINPAL_SANDBOX=true` و شناسهٔ پذیرندهٔ sandbox معتبر و غیرپیش‌فرض.
+
+در production واقعی، `DEPLOYMENT_ENV` را روی `staging` قرار ندهید؛ sandbox در production واقعی رد می‌شود. استقرار staging نباید از دیتابیس، Redis، bucket، کلیدهای امضا یا حساب‌های مشتری production استفاده کند.
+
 ## آماده‌سازی میزبان
 
 پیش‌نیازها:
