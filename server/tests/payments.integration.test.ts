@@ -167,98 +167,95 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
   }
 });
 
-test(
-  'پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود',
-  async (t) => {
-    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
-    const suffix = crypto.randomUUID();
-    const instructor = await prisma.user.create({
-      data: {
-        email: `stale-checkout-${suffix}@example.test`,
-        role: 'Instructor',
-      },
-    });
-    const currentSubscription = await prisma.subscription.create({
-      data: {
-        instructorId: instructor.id,
-        planId: 'vip',
-        startDate: new Date(Date.now() - DAY_MS),
-        endDate: new Date(Date.now() + DAY_MS),
-      },
-    });
-    const authority = `STALE-GOLD-${suffix}`;
-    const payment = await prisma.payment.create({
-      data: {
-        instructorId: instructor.id,
-        planId: 'gold',
-        amount: 99000,
-        authority,
-        status: 'Pending',
-      },
-    });
+test('پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود', async (t) => {
+  if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
+  const suffix = crypto.randomUUID();
+  const instructor = await prisma.user.create({
+    data: {
+      email: `stale-checkout-${suffix}@example.test`,
+      role: 'Instructor',
+    },
+  });
+  const currentSubscription = await prisma.subscription.create({
+    data: {
+      instructorId: instructor.id,
+      planId: 'vip',
+      startDate: new Date(Date.now() - DAY_MS),
+      endDate: new Date(Date.now() + DAY_MS),
+    },
+  });
+  const authority = `STALE-GOLD-${suffix}`;
+  const payment = await prisma.payment.create({
+    data: {
+      instructorId: instructor.id,
+      planId: 'gold',
+      amount: 99000,
+      authority,
+      status: 'Pending',
+    },
+  });
 
-    try {
-      assert.equal(
-        await handlePaymentCallback({ authority, status: 'OK' }),
-        'manual_review',
-      );
-      const reviewRequired = await prisma.payment.findUniqueOrThrow({
-        where: { id: payment.id },
-      });
-      assert.equal(reviewRequired.status, 'ReviewRequired');
-      assert.equal(reviewRequired.refId, 12345);
-      assert.equal(reviewRequired.subscriptionId, null);
-      assert.equal(
-        await prisma.subscription.count({
-          where: { instructorId: instructor.id },
-        }),
-        1,
-      );
+  try {
+    assert.equal(
+      await handlePaymentCallback({ authority, status: 'OK' }),
+      'manual_review',
+    );
+    const reviewRequired = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    assert.equal(reviewRequired.status, 'ReviewRequired');
+    assert.equal(reviewRequired.refId, 12345);
+    assert.equal(reviewRequired.subscriptionId, null);
+    assert.equal(
+      await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      }),
+      1,
+    );
 
-      const alerts = await prisma.notification.findMany({
+    const alerts = await prisma.notification.findMany({
+      where: {
+        targetRoles: { has: 'SuperAdmin' },
+        title: { contains: authority },
+      },
+    });
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0].title, /کد پیگیری زرین‌پال: 12345/);
+
+    // Repeated callbacks do not create a second alert or activate the lower plan.
+    assert.equal(
+      await handlePaymentCallback({ authority, status: 'OK' }),
+      'manual_review',
+    );
+    assert.equal(
+      await prisma.notification.count({
         where: {
           targetRoles: { has: 'SuperAdmin' },
           title: { contains: authority },
         },
-      });
-      assert.equal(alerts.length, 1);
-      assert.match(alerts[0].title, /کد پیگیری زرین‌پال: 12345/);
+      }),
+      1,
+    );
 
-      // Repeated callbacks do not create a second alert or activate the lower plan.
-      assert.equal(
-        await handlePaymentCallback({ authority, status: 'OK' }),
-        'manual_review',
-      );
-      assert.equal(
-        await prisma.notification.count({
-          where: {
-            targetRoles: { has: 'SuperAdmin' },
-            title: { contains: authority },
-          },
-        }),
-        1,
-      );
-
-      await prisma.subscription.update({
-        where: { id: currentSubscription.id },
-        data: { endDate: new Date(Date.now() - 1000) },
-      });
-      assert.equal(
-        await handlePaymentCallback({ authority, status: 'OK' }),
-        'manual_review',
-      );
-      assert.equal(
-        await prisma.subscription.count({
-          where: { instructorId: instructor.id },
-        }),
-        1,
-        'a payment moved to manual review is never silently activated later',
-      );
-    } finally {
-      await cleanup(instructor.id, authority);
-    }
-  },
-);
+    await prisma.subscription.update({
+      where: { id: currentSubscription.id },
+      data: { endDate: new Date(Date.now() - 1000) },
+    });
+    assert.equal(
+      await handlePaymentCallback({ authority, status: 'OK' }),
+      'manual_review',
+    );
+    assert.equal(
+      await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      }),
+      1,
+      'a payment moved to manual review is never silently activated later',
+    );
+  } finally {
+    await cleanup(instructor.id, authority);
+  }
+});
 
 test('callback تکراریِ یه authority فقط یک اشتراک می‌سازه', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
