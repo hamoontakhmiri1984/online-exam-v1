@@ -1,16 +1,20 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
-const { resolve } = require('node:path');
+const { dirname, resolve } = require('node:path');
 const test = require('node:test');
 
 test('temporary Prettier diagnostic for attemptFinalize', () => {
   const cwd = resolve(__dirname, '..');
   const path = 'src/lib/attemptFinalize.ts';
+  const prettierBin = resolve(
+    dirname(require.resolve('prettier')),
+    'bin/prettier.cjs',
+  );
   const source = readFileSync(resolve(cwd, path), 'utf8');
   const result = spawnSync(
     process.execPath,
-    ['node_modules/prettier/bin/prettier.cjs', path],
+    [prettierBin, path],
     { cwd, encoding: 'utf8' },
   );
 
