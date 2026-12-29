@@ -170,7 +170,7 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
 test(
   'پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود',
   async (t) => {
-    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');  
+    if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
     const suffix = crypto.randomUUID();
     const instructor = await prisma.user.create({
       data: {
@@ -196,7 +196,7 @@ test(
         status: 'Pending',
       },
     });
-  
+
     try {
       assert.equal(
         await handlePaymentCallback({ authority, status: 'OK' }),
@@ -214,7 +214,7 @@ test(
         }),
         1,
       );
-  
+
       const alerts = await prisma.notification.findMany({
         where: {
           targetRoles: { has: 'SuperAdmin' },
@@ -223,7 +223,7 @@ test(
       });
       assert.equal(alerts.length, 1);
       assert.match(alerts[0].title, /کد پیگیری زرین‌پال: 12345/);
-  
+
       // Repeated callbacks do not create a second alert or activate the lower plan.
       assert.equal(
         await handlePaymentCallback({ authority, status: 'OK' }),
@@ -238,7 +238,7 @@ test(
         }),
         1,
       );
-  
+
       await prisma.subscription.update({
         where: { id: currentSubscription.id },
         data: { endDate: new Date(Date.now() - 1000) },
