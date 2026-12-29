@@ -264,4 +264,3 @@ export function startAttemptSweeper(intervalMs = 60_000) {
     logEvent('error', 'attempt_sweep_failed', error),
   );
 }
-
