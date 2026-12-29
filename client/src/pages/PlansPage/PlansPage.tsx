@@ -80,6 +80,13 @@ function PlansPage() {
           'نتیجه‌ی پرداخت هنوز تایید نشده. اگه مبلغ از حسابت کسر شده، چند دقیقه بعد دوباره سر بزن یا با پشتیبانی تماس بگیر',
         tone: 'warning',
       });
+    } else if (payment === 'manual_review') {
+      setToast({
+        message:
+          'پرداخت شما تأیید شد، اما به‌دلیل فعال بودن پلن بالاتر، اشتراک جدید فعال نشد. پرداخت برای بررسی مدیر ثبت شد؛ لطفاً دوباره پرداخت نکنید.',
+        tone: 'warning',
+      });
+      setPaymentsRefreshKey((key) => key + 1);
     }
 
     params.delete('payment');

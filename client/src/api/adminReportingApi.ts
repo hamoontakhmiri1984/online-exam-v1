@@ -33,7 +33,8 @@ export type ReportPayment = {
   id: string;
   amount: number;
   planId: PlanId;
-  status: 'Pending' | 'Success' | 'Failed' | 'Refunded';
+  status: 'Pending' | 'Success' | 'Failed' | 'Refunded' | 'ReviewRequired';
+  refId: number | null;
   createdAt: string;
   instructor: Person;
 };

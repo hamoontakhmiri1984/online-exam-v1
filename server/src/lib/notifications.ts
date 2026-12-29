@@ -44,6 +44,14 @@ function pushLive(notification: ReturnType<typeof serializeNotification>) {
   } catch {}
 }
 
+export function publishNotification(
+  notification: Parameters<typeof serializeNotification>[0],
+) {
+  const serialized = serializeNotification(notification, false);
+  pushLive(serialized);
+  return serialized;
+}
+
 export async function notifyUser(
   userId: string,
   title: string,

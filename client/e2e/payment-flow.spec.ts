@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-for (const outcome of ['success', 'failed', 'pending']) test(`subscription checkout and ${outcome} return`, async ({ page }) => {
+for (const outcome of ['success', 'failed', 'pending', 'manual_review']) test(`subscription checkout and ${outcome} return`, async ({ page }) => {
   let checkoutCount = 0;
   const user = { id: 'teacher', role: 'Instructor', name: 'مدرس آزمایشی', username: 'teacher', approvalStatus: 'Approved', onboardingCompleted: true };
   await page.route('http://127.0.0.1:4109/**', async route => {
@@ -30,7 +30,14 @@ for (const outcome of ['success', 'failed', 'pending']) test(`subscription check
   await page.getByRole('button', { name: 'پرداخت و ادامه' }).click();
   await expect(page).toHaveURL('https://sandbox-gateway.example.test/pay');
   await page.getByRole('link', { name: 'بازگشت به سایت' }).click();
-  const message = outcome === 'success' ? 'پرداخت با موفقیت انجام شد' : outcome === 'failed' ? 'پرداخت ناموفق بود یا لغو شد' : /نتیجه‌ی پرداخت هنوز تایید نشده/;
+  const message =
+    outcome === 'success'
+      ? 'پرداخت با موفقیت انجام شد'
+      : outcome === 'failed'
+        ? 'پرداخت ناموفق بود یا لغو شد'
+        : outcome === 'manual_review'
+          ? 'پرداخت شما تأیید شد، اما به‌دلیل فعال بودن پلن بالاتر، اشتراک جدید فعال نشد. پرداخت برای بررسی مدیر ثبت شد؛ لطفاً دوباره پرداخت نکنید.'
+          : /نتیجه‌ی پرداخت هنوز تایید نشده/;
   await expect(page.getByText(message, { exact: typeof message === 'string' })).toBeVisible();
   expect(checkoutCount).toBe(1);
   await expect(page).toHaveURL(/\/plans$/);
