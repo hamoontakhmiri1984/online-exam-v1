@@ -159,8 +159,7 @@ async function applyVerifiedPayment(
         data: {
           targetRoles: ['SuperAdmin'],
           icon: 'info',
-          title:
-            `پرداخت تأییدشده نیازمند بررسی دستی است. مدرس: ${instructorIdentity}؛ پلن: ${payment.planId}؛ مبلغ: ${payment.amount.toLocaleString('fa-IR')} تومان؛ کد پیگیری زرین‌پال: ${refId}؛ شناسه سفارش: ${payment.authority}`,
+          title: `پرداخت تأییدشده نیازمند بررسی دستی است. مدرس: ${instructorIdentity}؛ پلن: ${payment.planId}؛ مبلغ: ${payment.amount.toLocaleString('fa-IR')} تومان؛ کد پیگیری زرین‌پال: ${refId}؛ شناسه سفارش: ${payment.authority}`,
         },
       });
       return { kind: 'manual_review', notification };
