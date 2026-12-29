@@ -17,11 +17,7 @@ import {
 } from './subscriptions';
 
 export type PaymentStatus =
-  | 'Pending'
-  | 'Success'
-  | 'Failed'
-  | 'Refunded'
-  | 'ReviewRequired';
+  'Pending' | 'Success' | 'Failed' | 'Refunded' | 'ReviewRequired';
 
 export type PaymentRow = {
   id: string;
@@ -91,10 +87,7 @@ export async function startCheckout(
 
 // Unknown verification outcomes remain pending and can be retried safely.
 export type PaymentCallbackResult =
-  | 'success'
-  | 'failed'
-  | 'pending'
-  | 'manual_review';
+  'success' | 'failed' | 'pending' | 'manual_review';
 
 function resultFromStatus(status: PaymentStatus): PaymentCallbackResult {
   if (status === 'Success') return 'success';
