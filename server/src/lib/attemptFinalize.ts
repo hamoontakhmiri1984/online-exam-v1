@@ -157,10 +157,7 @@ type ExpiredAttemptScoringSettings = {
 type ExpiredAttemptSweepDependencies = {
   finalizeAttempt?: typeof finalizeAttempt;
   notifyInstructors?: typeof notifyInstructorsAboutFinish;
-  onAttemptError?: (
-    attempt: ExpiredAttemptCandidate,
-    error: unknown,
-  ) => void;
+  onAttemptError?: (attempt: ExpiredAttemptCandidate, error: unknown) => void;
 };
 
 // Keep failures isolated: one damaged/stale run must not block other students.
@@ -170,8 +167,7 @@ export async function finalizeExpiredAttemptBatch(
   dependencies: ExpiredAttemptSweepDependencies = {},
 ): Promise<number> {
   const finalize = dependencies.finalizeAttempt ?? finalizeAttempt;
-  const notify =
-    dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
+  const notify = dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
   const reportAttemptError =
     dependencies.onAttemptError ??
     ((candidate, error) => {
@@ -264,3 +260,4 @@ export function startAttemptSweeper(intervalMs = 60_000) {
     logEvent('error', 'attempt_sweep_failed', error),
   );
 }
+
