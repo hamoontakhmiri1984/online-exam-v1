@@ -167,7 +167,9 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
   }
 });
 
-test('پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود', async (t) => {
+test(
+  'پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود',
+  async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const suffix = crypto.randomUUID();
   const instructor = await prisma.user.create({
@@ -255,7 +257,8 @@ test('پرداخت تأییدشده برای پلن پایین‌تر به بر�
   } finally {
     await cleanup(instructor.id, authority);
   }
-});
+  },
+);
 
 test('callback تکراریِ یه authority فقط یک اشتراک می‌سازه', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
