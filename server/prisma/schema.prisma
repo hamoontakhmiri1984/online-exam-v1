@@ -97,6 +97,7 @@ enum PaymentStatus {
   Success
   Failed
   Refunded
+  ReviewRequired
 }
 
 model User {

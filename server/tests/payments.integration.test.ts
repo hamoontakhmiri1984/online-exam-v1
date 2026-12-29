@@ -73,7 +73,12 @@ async function createInstructorWithPendingGold(paymentCount: number) {
   return { instructor, authorities };
 }
 
-async function cleanup(instructorId: string) {
+async function cleanup(instructorId: string, notificationAuthority?: string) {
+  if (notificationAuthority) {
+    await prisma.notification.deleteMany({
+      where: { title: { contains: notificationAuthority } },
+    });
+  }
   await prisma.payment.deleteMany({ where: { instructorId } });
   await prisma.subscription.deleteMany({ where: { instructorId } });
   await prisma.user
@@ -162,7 +167,7 @@ test('دو پرداختِ هم‌زمانِ یه مدرس برای یه پلن: 
   }
 });
 
-test('callback قدیمی پلن پایین‌تر تا پایان پلن بالاتر را فعال نمی‌کند', async (t) => {
+test('پرداخت تأییدشده برای پلن پایین‌تر به بررسی دستی می‌رود و refId و اعلان مدیر ثبت می‌شود', async (t) => {
   if (!dbAvailable) return unavailable(t, 'Postgres در دسترس نیست');
   const suffix = crypto.randomUUID();
   const instructor = await prisma.user.create({
@@ -193,15 +198,41 @@ test('callback قدیمی پلن پایین‌تر تا پایان پلن بال
   try {
     assert.equal(
       await handlePaymentCallback({ authority, status: 'OK' }),
-      'pending',
+      'manual_review',
     );
-    const stillPending = await prisma.payment.findUniqueOrThrow({
+    const reviewRequired = await prisma.payment.findUniqueOrThrow({
       where: { id: payment.id },
     });
-    assert.equal(stillPending.status, 'Pending');
+    assert.equal(reviewRequired.status, 'ReviewRequired');
+    assert.equal(reviewRequired.refId, 12345);
+    assert.equal(reviewRequired.subscriptionId, null);
     assert.equal(
       await prisma.subscription.count({
         where: { instructorId: instructor.id },
+      }),
+      1,
+    );
+
+    const alerts = await prisma.notification.findMany({
+      where: {
+        targetRoles: { has: 'SuperAdmin' },
+        title: { contains: authority },
+      },
+    });
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0].title, /کد پیگیری زرین‌پال: 12345/);
+
+    // Repeated callbacks do not create a second alert or activate the lower plan.
+    assert.equal(
+      await handlePaymentCallback({ authority, status: 'OK' }),
+      'manual_review',
+    );
+    assert.equal(
+      await prisma.notification.count({
+        where: {
+          targetRoles: { has: 'SuperAdmin' },
+          title: { contains: authority },
+        },
       }),
       1,
     );
@@ -210,19 +241,19 @@ test('callback قدیمی پلن پایین‌تر تا پایان پلن بال
       where: { id: currentSubscription.id },
       data: { endDate: new Date(Date.now() - 1000) },
     });
-
     assert.equal(
       await handlePaymentCallback({ authority, status: 'OK' }),
-      'success',
+      'manual_review',
     );
-    const subscriptions = await prisma.subscription.findMany({
-      where: { instructorId: instructor.id },
-      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
-    });
-    assert.equal(subscriptions.length, 2);
-    assert.equal(subscriptions[0].planId, 'gold');
+    assert.equal(
+      await prisma.subscription.count({
+        where: { instructorId: instructor.id },
+      }),
+      1,
+      'a payment moved to manual review is never silently activated later',
+    );
   } finally {
-    await cleanup(instructor.id);
+    await cleanup(instructor.id, authority);
   }
 });
 

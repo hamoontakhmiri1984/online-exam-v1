@@ -18,6 +18,7 @@ const statuses = {
   Success: 'موفق',
   Failed: 'ناموفق',
   Refunded: 'بازپرداخت‌شده',
+  ReviewRequired: 'نیازمند بررسی مدیر',
 };
 export default function PaymentsPage() {
   const [days, setDays] = useState(30);
@@ -57,6 +58,11 @@ export default function PaymentsPage() {
             render: (p) => p.amount.toLocaleString('fa-IR'),
           },
           {
+            key: 'reference',
+            label: 'کد پیگیری زرین‌پال',
+            render: (p) => p.refId?.toLocaleString('fa-IR') ?? '—',
+          },
+          {
             key: 'status',
             label: 'وضعیت',
             render: (p) => (
@@ -66,7 +72,9 @@ export default function PaymentsPage() {
                     ? 'success'
                     : p.status === 'Failed'
                       ? 'danger'
-                      : 'neutral'
+                      : p.status === 'ReviewRequired'
+                        ? 'warning'
+                        : 'neutral'
                 }
               >
                 {statuses[p.status]}

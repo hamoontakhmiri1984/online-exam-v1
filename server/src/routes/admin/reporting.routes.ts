@@ -242,6 +242,7 @@ router.get(
           amount: true,
           planId: true,
           status: true,
+          refId: true,
           createdAt: true,
           instructor: { select: identity },
         },

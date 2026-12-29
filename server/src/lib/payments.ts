@@ -1,3 +1,4 @@
+import type { Notification } from '@prisma/client';
 import { periodicTask } from './periodicTask';
 import { logEvent } from './logger';
 import { prisma } from './prisma';
@@ -5,6 +6,7 @@ import { PLAN_ORDER, getPlan, type PlanId } from './plans';
 import { requestPayment, verifyPayment } from './zarinpal';
 import { env } from '../config/env';
 import { lockInstructorForUpdate } from './instructorLock';
+import { publishNotification } from './notifications';
 import { badRequest, notFound } from './errors';
 import {
   assertPlanChangeAllowed,
@@ -14,7 +16,8 @@ import {
   type SubscriptionRow,
 } from './subscriptions';
 
-export type PaymentStatus = 'Pending' | 'Success' | 'Failed' | 'Refunded';
+export type PaymentStatus =
+  'Pending' | 'Success' | 'Failed' | 'Refunded' | 'ReviewRequired';
 
 export type PaymentRow = {
   id: string;
@@ -83,10 +86,12 @@ export async function startCheckout(
 }
 
 // Unknown verification outcomes remain pending and can be retried safely.
-export type PaymentCallbackResult = 'success' | 'failed' | 'pending';
+export type PaymentCallbackResult =
+  'success' | 'failed' | 'pending' | 'manual_review';
 
 function resultFromStatus(status: PaymentStatus): PaymentCallbackResult {
   if (status === 'Success') return 'success';
+  if (status === 'ReviewRequired') return 'manual_review';
   if (status === 'Pending') return 'pending';
   return 'failed';
 }
@@ -100,10 +105,15 @@ async function markFailed(authority: string): Promise<void> {
 }
 
 // Provider verification is authoritative; a locally failed payment may still settle successfully.
+type ApplyVerifiedPaymentResult =
+  | { kind: 'activated' }
+  | { kind: 'manual_review'; notification: Notification }
+  | { kind: 'already_processed' };
+
 async function applyVerifiedPayment(
   payment: PaymentRow,
   refId: number,
-): Promise<boolean> {
+): Promise<ApplyVerifiedPaymentResult> {
   return prisma.$transaction(async (tx) => {
     // Lock the instructor before checking the plan and creating its subscription.
     await lockInstructorForUpdate(tx, payment.instructorId);
@@ -114,23 +124,45 @@ async function applyVerifiedPayment(
       orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
     });
 
-    // A delayed callback must not bypass a downgrade restriction that became
-    // active after checkout began. Leave it pending so reconciliation can retry
-    // after the current paid period expires.
+    // A verified payment cannot silently become a downgrade when a higher plan
+    // was activated after checkout began. Preserve the provider reference and
+    // persist the SuperAdmin alert in the same transaction.
     if (
       current &&
       getPlan(current.planId).price > 0 &&
       !isSubscriptionExpired(current) &&
       PLAN_ORDER.indexOf(payment.planId) < PLAN_ORDER.indexOf(current.planId)
     ) {
-      return false;
+      const { count } = await tx.payment.updateMany({
+        where: { id: payment.id, status: { in: ['Pending', 'Failed'] } },
+        data: { status: 'ReviewRequired', refId },
+      });
+      if (count !== 1) return { kind: 'already_processed' };
+
+      const instructor = await tx.user.findUnique({
+        where: { id: payment.instructorId },
+        select: { name: true, email: true, phone: true },
+      });
+      const instructorIdentity =
+        instructor?.name?.trim() ||
+        instructor?.email ||
+        instructor?.phone ||
+        payment.instructorId;
+      const notification = await tx.notification.create({
+        data: {
+          targetRoles: ['SuperAdmin'],
+          icon: 'info',
+          title: `پرداخت تأییدشده نیازمند بررسی دستی است. مدرس: ${instructorIdentity}؛ پلن: ${payment.planId}؛ مبلغ: ${payment.amount.toLocaleString('fa-IR')} تومان؛ کد پیگیری زرین‌پال: ${refId}؛ شناسه سفارش: ${payment.authority}`,
+        },
+      });
+      return { kind: 'manual_review', notification };
     }
 
     const { count } = await tx.payment.updateMany({
       where: { id: payment.id, status: { in: ['Pending', 'Failed'] } },
       data: { status: 'Success', refId },
     });
-    if (count !== 1) return false;
+    if (count !== 1) return { kind: 'already_processed' };
     const subscription = await tx.subscription.create({
       data: {
         instructorId: payment.instructorId,
@@ -143,7 +175,7 @@ async function applyVerifiedPayment(
       where: { id: payment.id },
       data: { subscriptionId: subscription.id },
     });
-    return true;
+    return { kind: 'activated' };
   });
 }
 
@@ -168,7 +200,12 @@ async function settlePendingPayment(
   }
 
   try {
-    if (await applyVerifiedPayment(payment, verified.refId)) return 'success';
+    const applied = await applyVerifiedPayment(payment, verified.refId);
+    if (applied.kind === 'activated') return 'success';
+    if (applied.kind === 'manual_review') {
+      publishNotification(applied.notification);
+      return 'manual_review';
+    }
 
     const latest = await prisma.payment.findUnique({
       where: { id: payment.id },

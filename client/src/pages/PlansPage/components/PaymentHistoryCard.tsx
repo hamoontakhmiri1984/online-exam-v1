@@ -10,6 +10,8 @@ const STATUS_STYLES: Record<PaymentStatus, string> = {
   Failed: 'bg-danger-50 text-danger-600 dark:bg-danger-950/40 dark:text-danger-400',
   Refunded:
     'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+  ReviewRequired:
+    'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
 };
 
 const STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -17,6 +19,7 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
   Success: 'موفق',
   Failed: 'ناموفق',
   Refunded: 'استرداد شده',
+  ReviewRequired: 'نیازمند بررسی مدیر',
 };
 
 function formatAmount(amount: number): string {
@@ -44,6 +47,7 @@ function PaymentHistoryCard({ payments }: { payments: PaymentRecord[] }) {
             <tr className="border-b border-gray-100 text-gray-500 dark:border-gray-800 dark:text-gray-400">
               <th className="py-2">پلن</th>
               <th className="py-2">مبلغ (تومان)</th>
+              <th className="py-2">کد پیگیری</th>
               <th className="py-2">وضعیت</th>
               <th className="py-2">تاریخ</th>
             </tr>
@@ -58,6 +62,9 @@ function PaymentHistoryCard({ payments }: { payments: PaymentRecord[] }) {
                   {PLANS[payment.planId].name}
                 </td>
                 <td className="py-3">{formatAmount(payment.amount)}</td>
+                <td className="py-3 text-xs">
+                  {payment.refId?.toLocaleString('fa-IR') ?? '—'}
+                </td>
                 <td className="py-3">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[payment.status]}`}

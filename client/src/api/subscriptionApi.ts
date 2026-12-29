@@ -122,7 +122,12 @@ export function getSubscriptionHistory(): Promise<Subscription[]> {
   return apiRequest<Subscription[]>('/subscriptions/me/history');
 }
 
-export type PaymentStatus = 'Pending' | 'Success' | 'Failed' | 'Refunded';
+export type PaymentStatus =
+  | 'Pending'
+  | 'Success'
+  | 'Failed'
+  | 'Refunded'
+  | 'ReviewRequired';
 
 export type PaymentRecord = {
   id: string;
