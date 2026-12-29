@@ -160,6 +160,20 @@ type ExpiredAttemptSweepDependencies = {
   onAttemptError?: (attempt: ExpiredAttemptCandidate, error: unknown) => void;
 };
 
+function reportExpiredAttemptError(
+  candidate: ExpiredAttemptCandidate,
+  error: unknown,
+): void {
+  const message = error instanceof Error ? error.message : String(error);
+  logEvent(
+    'error',
+    'attempt_sweep_attempt_failed',
+    new Error(
+      `Expired attempt ${candidate.id} for exam ${candidate.examId}: ${message}`,
+    ),
+  );
+}
+
 // Keep failures isolated: one damaged/stale run must not block other students.
 export async function finalizeExpiredAttemptBatch(
   stale: readonly ExpiredAttemptCandidate[],
@@ -169,17 +183,7 @@ export async function finalizeExpiredAttemptBatch(
   const finalize = dependencies.finalizeAttempt ?? finalizeAttempt;
   const notify = dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
   const reportAttemptError =
-    dependencies.onAttemptError ??
-    ((candidate, error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      logEvent(
-        'error',
-        'attempt_sweep_attempt_failed',
-        new Error(
-          `Expired attempt ${candidate.id} for exam ${candidate.examId}: ${message}`,
-        ),
-      );
-    });
+    dependencies.onAttemptError ?? reportExpiredAttemptError;
 
   let finalized = 0;
   for (const attempt of stale) {
