@@ -169,7 +169,7 @@ function reportExpiredAttemptError(
     'error',
     'attempt_sweep_attempt_failed',
     new Error(
-      `Expired attempt ${candidate.id} for exam ${candidate.examId}: ${message}`,
+      `Expired attempt ${candidate.id} for exam ${candidate.examId}: ${message}`
     ),
   );
 }
@@ -181,7 +181,8 @@ export async function finalizeExpiredAttemptBatch(
   dependencies: ExpiredAttemptSweepDependencies = {},
 ): Promise<number> {
   const finalize = dependencies.finalizeAttempt ?? finalizeAttempt;
-  const notify = dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
+  const notify =
+    dependencies.notifyInstructors ?? notifyInstructorsAboutFinish;
   const reportAttemptError =
     dependencies.onAttemptError ?? reportExpiredAttemptError;
 
